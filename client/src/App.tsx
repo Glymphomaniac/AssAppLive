@@ -6,6 +6,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import LandingPage from "@/pages/landing";
 import AppPreview from "@/pages/app-preview";
 import RadarMatch from "@/pages/radar-match";
+import DarkStarDrift from "@/pages/drift";
+import BootyVote from "@/pages/vote";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -14,6 +16,8 @@ function Router() {
       <Route path="/" component={LandingPage} />
       <Route path="/app" component={AppPreview} />
       <Route path="/radar" component={RadarMatch} />
+      <Route path="/drift" component={DarkStarDrift} />
+      <Route path="/vote" component={BootyVote} />
       <Route component={NotFound} />
     </Switch>
   );
