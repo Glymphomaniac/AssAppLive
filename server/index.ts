@@ -1,10 +1,8 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
-import { createServer } from "http";
 
 const app = express();
-const httpServer = createServer(app);
 
 declare module "http" {
   interface IncomingMessage {
@@ -60,9 +58,7 @@ app.use((req, res, next) => {
 });
 
 (async () => {
-  const registeredServer = await registerRoutes(app);
-  httpServer.close(); // Close the empty one
-  const actualHttpServer = registeredServer; // Use the one from registerRoutes
+  const httpServer = await registerRoutes(app);
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
@@ -79,7 +75,7 @@ app.use((req, res, next) => {
     serveStatic(app);
   } else {
     const { setupVite } = await import("./vite");
-    await setupVite(actualHttpServer, app);
+    await setupVite(httpServer, app);
   }
 
   // ALWAYS serve the app on the port specified in the environment variable PORT
@@ -87,7 +83,7 @@ app.use((req, res, next) => {
   // this serves both the API and the client.
   // It is the only port that is not firewalled.
   const port = parseInt(process.env.PORT || "5000", 10);
-  actualHttpServer.listen(
+  httpServer.listen(
     {
       port,
       host: "0.0.0.0",
