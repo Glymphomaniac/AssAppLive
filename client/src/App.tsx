@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import LandingPage from "@/pages/landing";
 import AppPreview from "@/pages/app-preview";
+import RadarMatch from "@/pages/radar-match";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -12,6 +13,7 @@ function Router() {
     <Switch>
       <Route path="/" component={LandingPage} />
       <Route path="/app" component={AppPreview} />
+      <Route path="/radar" component={RadarMatch} />
       <Route component={NotFound} />
     </Switch>
   );

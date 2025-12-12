@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { ChevronLeft, Check, Lock, Star, Zap, Shield } from "lucide-react";
+import { ChevronLeft, Check, Lock, Star, Zap, Shield, Radar } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
@@ -74,10 +74,17 @@ export default function AppPreview() {
         <div className="flex items-center gap-2">
            <span className="font-display font-bold text-xl tracking-tighter">ASSAPP</span>
         </div>
-        <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-primary to-accent p-[2px]">
-           <div className="w-full h-full rounded-full bg-black flex items-center justify-center">
-              <span className="font-heading font-bold text-xs">YOU</span>
-           </div>
+        <div className="flex items-center gap-4">
+            <Link href="/radar">
+                <Button variant="ghost" size="icon" className="text-accent hover:text-accent/80 hover:bg-accent/10">
+                    <Radar className="w-6 h-6" />
+                </Button>
+            </Link>
+            <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-primary to-accent p-[2px]">
+               <div className="w-full h-full rounded-full bg-black flex items-center justify-center">
+                  <span className="font-heading font-bold text-xs">YOU</span>
+               </div>
+            </div>
         </div>
       </header>
 
