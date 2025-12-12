@@ -37,7 +37,7 @@ function Router() {
   }
 
   // Authenticated but profile incomplete - show onboarding
-  if (!user?.age || !user?.latitude || !user?.longitude) {
+  if (!user?.age || user?.latitude === null || user?.latitude === undefined || user?.longitude === null || user?.longitude === undefined) {
     return (
       <Switch>
         <Route path="/onboarding" component={Onboarding} />

@@ -36,7 +36,7 @@ export function getSession() {
     proxy: true,
     cookie: {
       httpOnly: true,
-      secure: true,
+      secure: isProduction,
       sameSite: "lax",
       maxAge: sessionTtl,
     },
