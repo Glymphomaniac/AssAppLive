@@ -18,7 +18,7 @@ export default function Onboarding() {
   const queryClient = useQueryClient();
   
   const [formData, setFormData] = useState({
-    age: 25,
+    age: 21,
     bio: "",
     latitude: null as number | null,
     longitude: null as number | null,
@@ -129,7 +129,7 @@ export default function Onboarding() {
                 <Slider
                   value={[formData.age]}
                   onValueChange={(value) => setFormData({ ...formData, age: value[0] })}
-                  min={18}
+                  min={21}
                   max={99}
                   step={1}
                 />

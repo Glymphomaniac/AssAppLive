@@ -26,6 +26,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims.sub;
       const updates = req.body;
       
+      // Enforce minimum age of 21
+      if (updates.age !== undefined && updates.age < 21) {
+        return res.status(400).json({ message: "You must be at least 21 years old to use ASSAPP" });
+      }
+      
       const user = await storage.updateUserProfile(userId, updates);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
