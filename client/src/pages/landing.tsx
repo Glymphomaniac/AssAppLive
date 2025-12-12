@@ -114,13 +114,11 @@ export default function LandingPage() {
                     </div>
                     
                     <div className="flex flex-col md:flex-row items-center gap-6 mt-8">
-                        <Link href="/app">
-                            <div className="w-64">
-                                <PulseButton>
-                                    JOIN ASSAPP
-                                </PulseButton>
-                            </div>
-                        </Link>
+                        <a href="/api/login" className="w-64">
+                            <PulseButton data-testid="button-join">
+                                JOIN ASSAPP
+                            </PulseButton>
+                        </a>
                         
                         <div className="flex items-center gap-2 text-sm text-gray-400 bg-black/50 backdrop-blur-md px-4 py-2 rounded-full border border-white/10">
                             <DarkStarBadge className="w-8 h-8 -ml-2" />

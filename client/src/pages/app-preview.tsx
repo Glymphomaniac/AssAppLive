@@ -66,11 +66,11 @@ export default function AppPreview() {
 
       {/* Header */}
       <header className="relative z-20 flex items-center justify-between p-4 md:p-6 border-b border-white/5 backdrop-blur-md bg-black/50 sticky top-0">
-        <Link href="/">
-          <Button variant="ghost" size="icon" className="text-gray-400 hover:text-white">
-            <ChevronLeft className="w-6 h-6" />
+        <a href="/api/logout">
+          <Button variant="ghost" size="sm" className="text-gray-400 hover:text-white">
+            Logout
           </Button>
-        </Link>
+        </a>
         <div className="flex items-center gap-2">
            <span className="font-display font-bold text-xl tracking-tighter">ASSAPP</span>
         </div>
