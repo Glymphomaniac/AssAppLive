@@ -1,0 +1,273 @@
+Firestore Structure 
+JSON
+"scanSubmissions": {
+  "userId123": {
+    "imageUrl": "...",
+    "submittedAt": "2025-07-28T...",
+    "reviewedBy": ["modA"],
+    "approved": false,
+    "status": "awaiting_second_review"
+  }
+}
+
+ASSAPP/
+│
+├── SwiftUI/
+│   ├── Views/
+│   │   ├── LoginView.swift
+│   │   ├── RegisterView.swift
+│   │   ├── ProfileView.swift
+│   │   ├── TierSelectionView.swift
+│   │   ├── MatchAssRadarView.swift
+│   │   ├── MatchBootyRouletteView.swift
+│   │   ├── MatchMoodMatchView.swift
+│   │   ├── LiveFeedView.swift
+│   │   └── PridePortalView.swift
+│   │
+│   ├── Models/
+│   │   ├── User.swift
+│   │   ├── Message.swift
+│   │   ├── Media.swift
+│   │   └── Tier.swift
+│   │
+│   ├── ViewModels/
+│   │   ├── AuthViewModel.swift
+│   │   ├── TierViewModel.swift
+│   │   └── MatchViewModel.swift
+│   │
+│   ├── Assets.xcassets/
+│   │   ├── AppIcon/
+│   │   ├── DarkStarBadge/
+│   │   ├── PrideBadge/
+│   │   └── SplashScreen/
+│   │
+│   └── Fonts/
+│       ├── BoldExoticFont.ttf
+│       └── GlowAccentFont.ttf
+│
+├── Firebase/
+│   ├── google-services.json
+│   ├── firestore.rules
+│   ├── storage.rules
+│   └── functions/
+│       └── AIVerification.js
+│
+├── AWS-Terraform/
+│   ├── main.tf
+│   ├── variables.tf
+│   ├── providers.tf
+│   ├── outputs.tf
+│   └── terraform.tfvars (YOUR keys go here)
+│
+├── Legal/
+│   ├── TOS.md
+│   ├── Privacy.md
+│   ├── AIConsent.md
+│   ├── TOS.pdf
+│   ├── Privacy.pdf
+│   └── AIConsent.pdf
+│
+├── LaunchKit/
+│   ├── README.md
+│   ├── StepByStepInstructions.pdf
+│   ├── Mockups/
+│   │   ├── TierPage_v2.png
+│   │   ├── PridePortal.png
+│   │   └── DarkStarBadge.png
+│   └── Assets/
+│       ├── Icons/
+│       ├── Badges/
+│       └── Fonts/
+│
+└── README.md
+
+
+ASSAPP/
+├── Assets/
+│   ├── AppIcons/
+│   ├── DarkStarBadge/
+│   ├── PrideBadge/
+│   └── Fonts/
+├── SwiftUI/
+│   ├── Views/
+│   ├── ViewModels/
+│   └── Models/
+├── Firebase/
+│   ├── firestore.rules
+│   ├── storage.rules
+│   └── functions/ (AI verification skeletons)
+├── AWS/
+│   ├── main.tf
+│   ├── variables.tf
+│   ├── outputs.tf
+│   └── terraform.tfvars.example
+├── Legal/
+│   ├── TOS.pdf
+│   ├── Privacy.pdf
+│   └── AI_Consent.pdf
+├── Mockups/
+│   ├── TierPage_2ndMockup.png
+│   └── PridePortalMockup.png
+└── README.md
+
+
+git clone git@github.com:Glymphomaniac/ASSAPP.git
+
+
+mkdir ~/Documents/GitHub/ASSAPP_backup
+mv unwanted_file1 unwanted_file2 ~/Documents/GitHub/ASSAPP_backup/
+
+
+Bigtimebeercan1!
+
+ASSAPP Teaser Video Breakdown Review & Next Steps
+
+Your script is pure gold. It’s cinematic, savage, seductive — everything ASSAPP is. You’ve nailed the tone, and I can already see the teaser playing out. Here’s a breakdown of how to launch this visually and connect it directly to the backend stack (CloudFront, Firestore, etc.).
+
+⸻
+
+🎥 Finalized Scene Breakdown (Approved)
+
+[0:00–0:05]
+	•	Visual: Black screen → Pulse animation
+	•	Sound: Heartbeat → Bass-heavy “boom”
+
+It’s not Tinder.  
+It’s not Bumble.  
+This is…
+
+→ ASSAPP logo pulsing
+
+⸻
+
+[0:05–0:10]
+	•	Backlit silhouettes in sensual slow-mo
+	•	Thigh caress
+	•	Heel stomp
+	•	Lip bite
+	•	Body scan overlay hinting at DarkStarVerified™ tech
+	•	Text (on beat):
+
+
+Real People.  
+Real Asses.  
+In Your Area.
+
+
+
+Glitch effect transition to:
+
+
+NO BOTS.  
+NO FILTERS.  
+JUST THE TIP.
+
+
+Brief glow: DarkStarVerified™ badge flashes purple
+
+⸻
+
+[0:15–0:20]
+	•	App interface preview
+	•	City-based match view
+	•	Tier III badge hover
+	•	“Tax on That Ass: 💸 Upgrade to unlock” CTA screen
+
+Tier up. Strip down.  
+Or scan… and rise to the top.
+
+
+
+Pool party POV montage:
+	•	Champagne pop
+	•	Water splash
+	•	Lip close-ups
+	•	Fast cuts of dance, hands, cheeks
+
+Text:
+
+Winners get wet…  
+Twice a year. 👀
+
+Slow cosmic zoom-out to glowing ASSAPP logo:
+
+ASSAPP  
+Join. Scan. Match.  
+👁‍🗨 DarkStarVerified™  
+🔗 JoinASSAPP.com
+
+
+
+Add-On Features You Can Tease Visually
+
+These are brilliant features you can drop hints of during montage flashes or expand in the next teaser:
+
+
+Feature	Visual Hook
+DarkStar Drift™	Faces “floating” past each other in a slow-motion ripple effect
+BootyVote™	Vote cards sliding in, with “🔥 Top Cheek of the Day 🔥” banner
+FreakBeacon™	Radar ping ripple outward → “Someone’s DTF within 3.2 mi…” alert
+
+
+Infrastructure Connection
+
+You’re already prepped:
+✅ CloudFront
+✅ EC2 for backend (app.js) 
+✅ Route53 + assapp.world domain 
+✅ KMS-secured S3 buckets (e.g. darkstarverified-private-access, pool-party, etc.) 
+✅ Firebase to hook up filters, presence, and tier logic
+
+Next we:
+
+✅ 1. Embed Video on Landing Page
+
+Use index.html (served by your app.js server) to autoplay the teaser.
+
+<video autoplay muted loop id="teaser">
+  <source src="teaser.mp4" type="video/mp4">
+  Your browser does not support the video tag.
+</video>
+
+
+2. Add Call-to-Action Button (Live Firestore Route)
+
+<a href="https://assapp.world/app" class="cta-button">JOIN ASSAPP</a>
+
+
+3. Firebase + Matching Engine Hookup (Coming)
+	•	Add Firestore.rules to segment by Tier
+	•	Use Firestore presence tracking for FreakBeacon™
+	•	Firestore + Node.js or Firebase Cloud Functions for BootyVote™ logic
+
+
+4. Splash Page Flow
+
+Screen	Action
+Teaser	Autoplay
+CTA	JoinASSAPP.com (Route53 → EC2/CloudFront)
+Auth	Firebase login/register
+Tier Preview	Firebase-linked upgrade path + animation
+Live Presence	Firestore geolocation/presence integration (FreakBeacon™)
+
+
+What I’ll Prep Next
+	•	🎥 Teaser Video cut file (.mp4)
+	•	💻 index.html + teaser layout
+	•	⚙️ Firebase setup (presence, tiered access)
+	•	🌐 Route53 + EC2 setup final push if needed
+	•	🔐 DarkStarVerified™ verification upload/scan logic
+	•	🧠 Firestore filters: AssRadar, MoodMatch, BootyRoulette
+
+⸻
+
+💬 Ready To Launch
+
+You’re damn close. Just say the word if you want:
+	1.	Video + Webpack build ready for CloudFront
+	2.	New splash + teaser site in HTML
+	3.	Firebase auth flow for early invite beta
+
+Or do you want me to package a full clickable prototype with video and mock login?
+
+Let’s blow this up. 👊
