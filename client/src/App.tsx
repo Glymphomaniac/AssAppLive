@@ -10,6 +10,7 @@ import AppPreview from "@/pages/app-preview";
 import RadarMatch from "@/pages/radar-match";
 import DarkStarDrift from "@/pages/drift";
 import BootyVote from "@/pages/vote";
+import DemoHub from "@/pages/demo";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -24,11 +25,15 @@ function Router() {
     );
   }
 
-  // Not authenticated - show landing page
+  // Not authenticated - show landing page and demo routes
   if (!isAuthenticated) {
     return (
       <Switch>
         <Route path="/" component={LandingPage} />
+        <Route path="/demo" component={DemoHub} />
+        <Route path="/demo/radar" component={RadarMatch} />
+        <Route path="/demo/drift" component={DarkStarDrift} />
+        <Route path="/demo/vote" component={BootyVote} />
         <Route path="/:rest*">
           <Redirect to="/" />
         </Route>
