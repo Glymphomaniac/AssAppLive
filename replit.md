@@ -1,89 +1,67 @@
-# Overview
+# ASSAPP
 
-This is a full-stack web application template built with React on the frontend and Express on the backend. The project uses a modern TypeScript-first approach with Vite for development and bundling, and is designed to run on Replit with PostgreSQL database support via Drizzle ORM.
+## Overview
 
-The application appears to be in an early/template state, ready for feature development. An attached asset suggests future plans for a social/dating app with features like user matching, live feeds, and moderation systems using Firebase integration.
+ASSAPP is an adults-only (21+) social matching and dating application with a bold, cyberpunk aesthetic. The app features location-based matching ("Radar"), roulette-style profile streaming ("DarkStar Drift"), and a voting/ranking system ("BootyVote"). It implements a tiered membership model (Guest, VIP, DarkStar) with verification requirements for premium tiers.
 
-# User Preferences
+## User Preferences
 
 Preferred communication style: Simple, everyday language.
 
-# System Architecture
+## System Architecture
 
-## Frontend Architecture
+### Frontend Architecture
 - **Framework**: React 18 with TypeScript
 - **Routing**: Wouter (lightweight React router)
 - **State Management**: TanStack React Query for server state
-- **Styling**: Tailwind CSS with CSS variables for theming
-- **Component Library**: shadcn/ui (new-york style) built on Radix UI primitives
-- **Build Tool**: Vite with hot module replacement
+- **Styling**: Tailwind CSS with shadcn/ui component library (New York style)
+- **Animations**: Framer Motion for UI transitions and effects
+- **Build Tool**: Vite with custom plugins for Replit integration
 
-The frontend lives in `client/src/` with path aliases:
-- `@/*` → `client/src/*`
-- `@shared/*` → `shared/*`
+The frontend follows a page-based architecture with reusable UI components. Authentication state determines routing flow: unauthenticated users see landing/demo pages, authenticated users without complete profiles go through onboarding, and fully onboarded users access the main app features.
 
-## Backend Architecture
+### Backend Architecture
 - **Framework**: Express.js with TypeScript
-- **HTTP Server**: Node.js http module (supports WebSocket upgrades)
-- **Development**: tsx for TypeScript execution
-- **Production Build**: esbuild bundles server code to `dist/index.cjs`
+- **API Design**: RESTful JSON API with `/api` prefix
+- **Authentication**: Replit OpenID Connect (OIDC) with Passport.js
+- **Session Management**: Express sessions stored in PostgreSQL via connect-pg-simple
 
-Key server files:
-- `server/index.ts` - Express app setup and middleware
-- `server/routes.ts` - API route registration (prefix with `/api`)
-- `server/storage.ts` - Data access layer with in-memory storage (swappable to PostgreSQL)
-- `server/vite.ts` - Vite dev server integration for development
-- `server/static.ts` - Static file serving for production
+The server handles authentication, user profiles, matching logic, messaging, and voting. Routes are protected with `isAuthenticated` middleware for authenticated endpoints.
 
-## Data Storage
-- **ORM**: Drizzle ORM with PostgreSQL dialect
-- **Schema Location**: `shared/schema.ts`
-- **Migrations**: Output to `./migrations` directory
-- **Current Schema**: Basic users table with id, username, password
-- **Default Storage**: In-memory storage (`MemStorage` class) that can be replaced with database implementation
+### Data Storage
+- **Database**: PostgreSQL
+- **ORM**: Drizzle ORM with Zod validation schemas
+- **Schema Location**: `shared/schema.ts` (shared between frontend and backend)
 
-The storage interface (`IStorage`) provides an abstraction layer for data operations, making it easy to swap between in-memory and PostgreSQL implementations.
+Core tables include:
+- `sessions` - Session storage for authentication
+- `users` - User profiles with tier system, location, and verification status
+- `matches` - User matching relationships
+- `messages` - Chat messages between matched users
+- `votes` - Rating/voting system for profiles
 
-## Authentication
-- Basic user schema exists with username/password fields
-- Session support available via `connect-pg-simple` and `express-session` (dependencies present)
-- Passport.js available for authentication strategies
+### Authentication Flow
+Replit Auth provides the OIDC authentication layer. Users authenticate via Replit, and the app creates/updates user records on first login. Session cookies maintain authentication state with 1-week TTL.
 
-## Build Process
-- Development: `npm run dev` starts Express server with Vite middleware
-- Client build: Vite outputs to `dist/public`
-- Server build: esbuild bundles to `dist/index.cjs` with select dependencies inlined for faster cold starts
-- Database sync: `npm run db:push` uses Drizzle Kit
+### Client-Server Communication
+- Frontend uses TanStack Query with custom `apiRequest` utility for API calls
+- Credentials are included in all requests for session-based auth
+- 401 responses can either return null or throw based on query configuration
 
-# External Dependencies
+## External Dependencies
 
-## Database
-- **PostgreSQL**: Required for production (configured via `DATABASE_URL` environment variable)
-- **Drizzle Kit**: Database schema management and migrations
+### Third-Party Services
+- **Replit Auth**: OpenID Connect authentication via Replit's identity provider
+- **PostgreSQL**: Primary database (provisioned via Replit)
 
-## UI Libraries
-- **Radix UI**: Full suite of accessible UI primitives (dialog, dropdown, tabs, etc.)
-- **Lucide React**: Icon library
-- **Embla Carousel**: Carousel component
-- **React Day Picker**: Calendar/date picker
-- **cmdk**: Command palette component
-- **Vaul**: Drawer component
-- **Recharts**: Charting library
+### Key Libraries
+- **UI Components**: Radix UI primitives wrapped by shadcn/ui
+- **Forms**: React Hook Form with Zod resolvers
+- **Dates**: date-fns for date manipulation
+- **Database**: Drizzle ORM with node-postgres driver
 
-## Form & Validation
-- **React Hook Form**: Form state management
-- **Zod**: Schema validation
-- **drizzle-zod**: Generates Zod schemas from Drizzle tables
-
-## Replit-Specific
-- `@replit/vite-plugin-runtime-error-modal`: Error overlay for development
-- `@replit/vite-plugin-cartographer`: Development tooling
-- `@replit/vite-plugin-dev-banner`: Development banner
-- Custom `vite-plugin-meta-images`: OpenGraph image handling for Replit deployments
-
-## Potential Future Integrations (from attached assets)
-- Firebase/Firestore for real-time data
-- OpenAI and Google Generative AI (dependencies present)
-- Stripe for payments
-- Nodemailer for email
-- Multer for file uploads
+### Environment Requirements
+- `DATABASE_URL` - PostgreSQL connection string (required)
+- `SESSION_SECRET` - Secret for session encryption (required)
+- `REPL_ID` - Replit environment identifier (auto-provided)
+- `ISSUER_URL` - OIDC issuer URL (defaults to Replit)
