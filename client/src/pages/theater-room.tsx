@@ -2,11 +2,12 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, Link } from "wouter";
-import { ChevronLeft, Send, Users, Video, Settings } from "lucide-react";
+import { ChevronLeft, Send, Users, Video, Volume2, VolumeX, Smile } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/hooks/useAuth";
+import { useTheaterSounds } from "@/hooks/useTheaterSounds";
 import { cn } from "@/lib/utils";
 import type { TheaterRoom, TheaterMessage } from "@shared/schema";
 
@@ -31,9 +32,16 @@ export default function TheaterRoomPage() {
   const [users, setUsers] = useState<RoomUser[]>([]);
   const [inputMessage, setInputMessage] = useState("");
   const [isConnected, setIsConnected] = useState(false);
+  const [soundMuted, setSoundMuted] = useState(true);
+  const [showEmoji, setShowEmoji] = useState(false);
+  
+  const quickEmojis = ["😂", "🔥", "❤️", "👀", "😍", "🙌", "💀", "😈"];
   
   const wsRef = useRef<WebSocket | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const prevUsersCountRef = useRef(0);
+  
+  const { playNotification, playJoin, playLeave, playSend } = useTheaterSounds({ muted: soundMuted });
 
   const { data: room, isLoading: roomLoading } = useQuery<TheaterRoom>({
     queryKey: [`/api/theater/rooms/${roomId}`],
@@ -83,7 +91,19 @@ export default function TheaterRoomPage() {
             content: data.content,
             timestamp: data.timestamp,
           }]);
+          if (data.userId !== user?.id) {
+            playNotification();
+          }
         } else if (data.type === "users") {
+          const newCount = data.users.length;
+          if (prevUsersCountRef.current > 0) {
+            if (newCount > prevUsersCountRef.current) {
+              playJoin();
+            } else if (newCount < prevUsersCountRef.current) {
+              playLeave();
+            }
+          }
+          prevUsersCountRef.current = newCount;
           setUsers(data.users);
         }
       } catch (e) {
@@ -104,7 +124,7 @@ export default function TheaterRoomPage() {
     return () => {
       ws.close();
     };
-  }, [roomId, user]);
+  }, [roomId, user, playNotification, playJoin, playLeave]);
 
   useEffect(() => {
     const cleanup = connectWebSocket();
@@ -125,6 +145,7 @@ export default function TheaterRoomPage() {
       content: inputMessage.trim(),
     }));
 
+    playSend();
     setInputMessage("");
   };
 
@@ -194,6 +215,18 @@ export default function TheaterRoomPage() {
           )}
         </div>
         <div className="flex items-center gap-2">
+          <button
+            onClick={() => setSoundMuted(!soundMuted)}
+            className="p-1.5 rounded-full bg-white/5 hover:bg-white/10 transition-colors"
+            data-testid="button-toggle-sound"
+            title={soundMuted ? "Unmute sounds" : "Mute sounds"}
+          >
+            {soundMuted ? (
+              <VolumeX className="w-4 h-4 text-gray-500" />
+            ) : (
+              <Volume2 className="w-4 h-4 text-purple-400" />
+            )}
+          </button>
           <div className={cn(
             "flex items-center gap-1 text-xs px-2 py-1 rounded-full",
             isConnected ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"
@@ -268,8 +301,40 @@ export default function TheaterRoomPage() {
             </div>
           </ScrollArea>
 
-          <div className="p-3 border-t border-white/5">
+          <div className="p-3 border-t border-white/5 space-y-2">
+            {showEmoji && (
+              <motion.div 
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="flex flex-wrap gap-1 p-2 bg-white/5 rounded-lg"
+              >
+                {quickEmojis.map((emoji) => (
+                  <button
+                    key={emoji}
+                    onClick={() => {
+                      setInputMessage(prev => prev + emoji);
+                      setShowEmoji(false);
+                    }}
+                    className="text-xl p-1 hover:bg-white/10 rounded transition-colors"
+                    data-testid={`button-emoji-${emoji}`}
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </motion.div>
+            )}
             <div className="flex gap-2">
+              <button
+                onClick={() => setShowEmoji(!showEmoji)}
+                disabled={!isAuthenticated || !isConnected}
+                className={cn(
+                  "p-2 rounded-lg transition-colors shrink-0",
+                  showEmoji ? "bg-purple-600/30 text-purple-400" : "bg-white/5 text-gray-400 hover:text-white"
+                )}
+                data-testid="button-emoji-picker"
+              >
+                <Smile className="w-5 h-5" />
+              </button>
               <Input
                 value={inputMessage}
                 onChange={(e) => setInputMessage(e.target.value)}

@@ -5,6 +5,21 @@ import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { insertMatchSchema, insertMessageSchema, insertVoteSchema, insertTheaterRoomSchema, insertTheaterMessageSchema } from "@shared/schema";
 
+const MAX_MESSAGE_LENGTH = 2000;
+
+function sanitizeInput(input: string): string {
+  if (typeof input !== 'string') return '';
+  
+  return input
+    .trim()
+    .slice(0, MAX_MESSAGE_LENGTH)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;');
+}
+
 interface TheaterClient {
   ws: WebSocket;
   roomId: number;
@@ -127,8 +142,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/messages', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
+      
+      const sanitizedContent = sanitizeInput(req.body.content);
+      if (!sanitizedContent) {
+        return res.status(400).json({ message: "Message content is required" });
+      }
+      
       const validatedData = insertMessageSchema.parse({
         ...req.body,
+        content: sanitizedContent,
         senderId: userId,
       });
 
@@ -296,10 +318,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Room not found" });
       }
 
+      const sanitizedContent = sanitizeInput(req.body.content);
+      if (!sanitizedContent) {
+        return res.status(400).json({ message: "Message content is required" });
+      }
+
       const validatedData = insertTheaterMessageSchema.parse({
         roomId,
         userId,
-        content: req.body.content,
+        content: sanitizedContent,
       });
 
       const message = await storage.createTheaterMessage(validatedData);
@@ -340,11 +367,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const client = theaterClients.get(ws);
             if (!client) return;
 
+            const sanitizedContent = sanitizeInput(message.content);
+            if (!sanitizedContent) return;
+
             const chatMessage = {
               type: "chat",
               userId: client.userId,
               userName: client.userName,
-              content: message.content,
+              content: sanitizedContent,
               timestamp: new Date().toISOString(),
             };
 
@@ -352,7 +382,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               await storage.createTheaterMessage({
                 roomId: client.roomId,
                 userId: client.userId,
-                content: message.content,
+                content: sanitizedContent,
               });
             }
 
