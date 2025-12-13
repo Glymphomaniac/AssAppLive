@@ -3,6 +3,8 @@ import {
   matches,
   messages,
   votes,
+  theaterRooms,
+  theaterMessages,
   type User,
   type UpsertUser,
   type Match,
@@ -11,6 +13,10 @@ import {
   type InsertMessage,
   type Vote,
   type InsertVote,
+  type TheaterRoom,
+  type InsertTheaterRoom,
+  type TheaterMessage,
+  type InsertTheaterMessage,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, sql, desc } from "drizzle-orm";
@@ -39,6 +45,17 @@ export interface IStorage {
   createVote(vote: InsertVote): Promise<Vote>;
   getUserVoteScore(userId: string): Promise<number>;
   getTopVotedUsers(limit: number): Promise<Array<User & { score: number }>>;
+
+  // Theater room operations
+  createTheaterRoom(room: InsertTheaterRoom): Promise<TheaterRoom>;
+  getTheaterRoom(id: number): Promise<TheaterRoom | undefined>;
+  getAllTheaterRooms(): Promise<TheaterRoom[]>;
+  updateTheaterRoom(id: number, updates: Partial<InsertTheaterRoom>): Promise<TheaterRoom | undefined>;
+  deleteTheaterRoom(id: number): Promise<boolean>;
+
+  // Theater message operations
+  createTheaterMessage(message: InsertTheaterMessage): Promise<TheaterMessage>;
+  getTheaterRoomMessages(roomId: number, limit?: number): Promise<TheaterMessage[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -205,6 +222,53 @@ export class DatabaseStorage implements IStorage {
         score: Number(score.toFixed(1)),
       };
     });
+  }
+
+  // Theater room operations
+  async createTheaterRoom(roomData: InsertTheaterRoom): Promise<TheaterRoom> {
+    const [room] = await db.insert(theaterRooms).values(roomData as any).returning();
+    return room;
+  }
+
+  async getTheaterRoom(id: number): Promise<TheaterRoom | undefined> {
+    const [room] = await db.select().from(theaterRooms).where(eq(theaterRooms.id, id));
+    return room;
+  }
+
+  async getAllTheaterRooms(): Promise<TheaterRoom[]> {
+    return await db
+      .select()
+      .from(theaterRooms)
+      .orderBy(desc(theaterRooms.createdAt));
+  }
+
+  async updateTheaterRoom(id: number, updates: Partial<InsertTheaterRoom>): Promise<TheaterRoom | undefined> {
+    const [room] = await db
+      .update(theaterRooms)
+      .set(updates)
+      .where(eq(theaterRooms.id, id))
+      .returning();
+    return room;
+  }
+
+  async deleteTheaterRoom(id: number): Promise<boolean> {
+    const result = await db.delete(theaterRooms).where(eq(theaterRooms.id, id));
+    return true;
+  }
+
+  // Theater message operations
+  async createTheaterMessage(messageData: InsertTheaterMessage): Promise<TheaterMessage> {
+    const [message] = await db.insert(theaterMessages).values(messageData as any).returning();
+    return message;
+  }
+
+  async getTheaterRoomMessages(roomId: number, limit: number = 100): Promise<TheaterMessage[]> {
+    return await db
+      .select()
+      .from(theaterMessages)
+      .where(eq(theaterMessages.roomId, roomId))
+      .orderBy(desc(theaterMessages.createdAt))
+      .limit(limit);
   }
 }
 
