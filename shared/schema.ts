@@ -153,3 +153,69 @@ export const votesRelations = relations(votes, ({ one }) => ({
     relationName: "target",
   }),
 }));
+
+// Theater Rooms table
+export const theaterRooms = pgTable("theater_rooms", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  name: varchar("name", { length: 100 }).notNull(),
+  description: text("description"),
+  category: varchar("category", { length: 50 }).default("general"), // general, movies, music, live, adult
+  videoUrl: text("video_url"), // YouTube embed or video URL
+  videoTitle: text("video_title"),
+  isLive: boolean("is_live").default(false),
+  hostId: varchar("host_id").references(() => users.id, { onDelete: "set null" }),
+  maxUsers: integer("max_users").default(50),
+  isPrivate: boolean("is_private").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertTheaterRoomSchema = createInsertSchema(theaterRooms, {
+  name: z.string().min(1).max(100),
+  description: z.string().optional(),
+  category: z.string().optional(),
+  videoUrl: z.string().optional(),
+  videoTitle: z.string().optional(),
+}).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertTheaterRoom = z.infer<typeof insertTheaterRoomSchema>;
+export type TheaterRoom = typeof theaterRooms.$inferSelect;
+
+// Theater Chat Messages table
+export const theaterMessages = pgTable("theater_messages", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  roomId: integer("room_id").notNull().references(() => theaterRooms.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  content: text("content").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertTheaterMessageSchema = createInsertSchema(theaterMessages, {
+  content: z.string().min(1).max(500),
+}).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertTheaterMessage = z.infer<typeof insertTheaterMessageSchema>;
+export type TheaterMessage = typeof theaterMessages.$inferSelect;
+
+// Theater Relations
+export const theaterRoomsRelations = relations(theaterRooms, ({ one, many }) => ({
+  host: one(users, {
+    fields: [theaterRooms.hostId],
+    references: [users.id],
+  }),
+  messages: many(theaterMessages),
+}));
+
+export const theaterMessagesRelations = relations(theaterMessages, ({ one }) => ({
+  room: one(theaterRooms, {
+    fields: [theaterMessages.roomId],
+    references: [theaterRooms.id],
+  }),
+  user: one(users, {
+    fields: [theaterMessages.userId],
+    references: [users.id],
+  }),
+}));
