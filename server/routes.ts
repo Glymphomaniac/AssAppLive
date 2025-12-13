@@ -2,7 +2,7 @@ import type { Express, Request } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
-import { insertMatchSchema, insertMessageSchema, insertVoteSchema } from "@shared/schema";
+import { insertMatchSchema, insertMessageSchema, insertVoteSchema, insertTheaterRoomSchema, insertTheaterMessageSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -177,6 +177,126 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching vote score:", error);
       res.status(500).json({ message: "Failed to fetch vote score" });
+    }
+  });
+
+  // Theater room routes
+  app.get('/api/theater/rooms', async (req, res) => {
+    try {
+      const rooms = await storage.getAllTheaterRooms();
+      res.json(rooms);
+    } catch (error) {
+      console.error("Error fetching theater rooms:", error);
+      res.status(500).json({ message: "Failed to fetch theater rooms" });
+    }
+  });
+
+  app.get('/api/theater/rooms/:id', async (req, res) => {
+    try {
+      const roomId = parseInt(req.params.id);
+      const room = await storage.getTheaterRoom(roomId);
+      if (!room) {
+        return res.status(404).json({ message: "Room not found" });
+      }
+      res.json(room);
+    } catch (error) {
+      console.error("Error fetching theater room:", error);
+      res.status(500).json({ message: "Failed to fetch theater room" });
+    }
+  });
+
+  app.post('/api/theater/rooms', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validatedData = insertTheaterRoomSchema.parse({
+        ...req.body,
+        hostId: userId,
+      });
+      const room = await storage.createTheaterRoom(validatedData);
+      res.status(201).json(room);
+    } catch (error) {
+      console.error("Error creating theater room:", error);
+      res.status(500).json({ message: "Failed to create theater room" });
+    }
+  });
+
+  app.patch('/api/theater/rooms/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const roomId = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      
+      const room = await storage.getTheaterRoom(roomId);
+      if (!room) {
+        return res.status(404).json({ message: "Room not found" });
+      }
+      if (room.hostId !== userId) {
+        return res.status(403).json({ message: "Only the host can update this room" });
+      }
+
+      const validatedData = insertTheaterRoomSchema.partial().parse(req.body);
+      const updatedRoom = await storage.updateTheaterRoom(roomId, validatedData);
+      res.json(updatedRoom);
+    } catch (error) {
+      console.error("Error updating theater room:", error);
+      res.status(500).json({ message: "Failed to update theater room" });
+    }
+  });
+
+  app.delete('/api/theater/rooms/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const roomId = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      
+      const room = await storage.getTheaterRoom(roomId);
+      if (!room) {
+        return res.status(404).json({ message: "Room not found" });
+      }
+      if (room.hostId !== userId) {
+        return res.status(403).json({ message: "Only the host can delete this room" });
+      }
+
+      await storage.deleteTheaterRoom(roomId);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting theater room:", error);
+      res.status(500).json({ message: "Failed to delete theater room" });
+    }
+  });
+
+  // Theater message routes
+  app.get('/api/theater/rooms/:id/messages', async (req, res) => {
+    try {
+      const roomId = parseInt(req.params.id);
+      const limit = parseInt(req.query.limit as string) || 100;
+      const messages = await storage.getTheaterRoomMessages(roomId, limit);
+      res.json(messages);
+    } catch (error) {
+      console.error("Error fetching theater messages:", error);
+      res.status(500).json({ message: "Failed to fetch messages" });
+    }
+  });
+
+  app.post('/api/theater/rooms/:id/messages', isAuthenticated, async (req: any, res) => {
+    try {
+      const roomId = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      
+      const room = await storage.getTheaterRoom(roomId);
+      if (!room) {
+        return res.status(404).json({ message: "Room not found" });
+      }
+
+      const validatedData = insertTheaterMessageSchema.parse({
+        roomId,
+        userId,
+        content: req.body.content,
+      });
+
+      const message = await storage.createTheaterMessage(validatedData);
+      res.status(201).json(message);
+    } catch (error) {
+      console.error("Error creating theater message:", error);
+      res.status(500).json({ message: "Failed to send message" });
     }
   });
 
