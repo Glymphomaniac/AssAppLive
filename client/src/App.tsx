@@ -10,6 +10,8 @@ import AppPreview from "@/pages/app-preview";
 import RadarMatch from "@/pages/radar-match";
 import DarkStarDrift from "@/pages/drift";
 import BootyVote from "@/pages/vote";
+import Theater from "@/pages/theater";
+import TheaterRoom from "@/pages/theater-room";
 import DemoHub from "@/pages/demo";
 import NotFound from "@/pages/not-found";
 
@@ -34,6 +36,8 @@ function Router() {
         <Route path="/demo/radar" component={RadarMatch} />
         <Route path="/demo/drift" component={DarkStarDrift} />
         <Route path="/demo/vote" component={BootyVote} />
+        <Route path="/theater" component={Theater} />
+        <Route path="/theater/:id" component={TheaterRoom} />
         <Route path="/:rest*">
           <Redirect to="/" />
         </Route>
@@ -61,6 +65,8 @@ function Router() {
       <Route path="/radar" component={RadarMatch} />
       <Route path="/drift" component={DarkStarDrift} />
       <Route path="/vote" component={BootyVote} />
+      <Route path="/theater" component={Theater} />
+      <Route path="/theater/:id" component={TheaterRoom} />
       <Route component={NotFound} />
     </Switch>
   );
