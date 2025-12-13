@@ -1,8 +1,18 @@
 import type { Express, Request } from "express";
 import { createServer, type Server } from "http";
+import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { insertMatchSchema, insertMessageSchema, insertVoteSchema, insertTheaterRoomSchema, insertTheaterMessageSchema } from "@shared/schema";
+
+interface TheaterClient {
+  ws: WebSocket;
+  roomId: number;
+  userId?: string;
+  userName?: string;
+}
+
+const theaterClients: Map<WebSocket, TheaterClient> = new Map();
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -301,5 +311,87 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   const httpServer = createServer(app);
+
+  // WebSocket server for theater real-time chat
+  const wss = new WebSocketServer({ server: httpServer, path: "/ws/theater" });
+
+  wss.on("connection", (ws) => {
+    ws.on("message", async (data) => {
+      try {
+        const message = JSON.parse(data.toString());
+
+        switch (message.type) {
+          case "join": {
+            const { roomId, userId, userName } = message;
+            theaterClients.set(ws, { ws, roomId, userId, userName });
+            
+            const roomClients = [...theaterClients.values()].filter(c => c.roomId === roomId);
+            const userList = roomClients.map(c => ({ userId: c.userId, userName: c.userName }));
+            
+            roomClients.forEach(client => {
+              if (client.ws.readyState === WebSocket.OPEN) {
+                client.ws.send(JSON.stringify({ type: "users", users: userList }));
+              }
+            });
+            break;
+          }
+
+          case "chat": {
+            const client = theaterClients.get(ws);
+            if (!client) return;
+
+            const chatMessage = {
+              type: "chat",
+              userId: client.userId,
+              userName: client.userName,
+              content: message.content,
+              timestamp: new Date().toISOString(),
+            };
+
+            if (client.userId) {
+              await storage.createTheaterMessage({
+                roomId: client.roomId,
+                userId: client.userId,
+                content: message.content,
+              });
+            }
+
+            const roomClients = [...theaterClients.values()].filter(c => c.roomId === client.roomId);
+            roomClients.forEach(c => {
+              if (c.ws.readyState === WebSocket.OPEN) {
+                c.ws.send(JSON.stringify(chatMessage));
+              }
+            });
+            break;
+          }
+
+          case "leave": {
+            theaterClients.delete(ws);
+            break;
+          }
+        }
+      } catch (error) {
+        console.error("WebSocket message error:", error);
+      }
+    });
+
+    ws.on("close", () => {
+      const client = theaterClients.get(ws);
+      if (client) {
+        const roomId = client.roomId;
+        theaterClients.delete(ws);
+        
+        const roomClients = [...theaterClients.values()].filter(c => c.roomId === roomId);
+        const userList = roomClients.map(c => ({ userId: c.userId, userName: c.userName }));
+        
+        roomClients.forEach(c => {
+          if (c.ws.readyState === WebSocket.OPEN) {
+            c.ws.send(JSON.stringify({ type: "users", users: userList }));
+          }
+        });
+      }
+    });
+  });
+
   return httpServer;
 }
