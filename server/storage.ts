@@ -5,6 +5,10 @@ import {
   votes,
   theaterRooms,
   theaterMessages,
+  poolPartyAttendees,
+  poolPartyVotes,
+  poolPartySuggestions,
+  verificationRequests,
   type User,
   type UpsertUser,
   type Match,
@@ -17,6 +21,14 @@ import {
   type InsertTheaterRoom,
   type TheaterMessage,
   type InsertTheaterMessage,
+  type PoolPartyAttendee,
+  type InsertPoolPartyAttendee,
+  type PoolPartyVote,
+  type InsertPoolPartyVote,
+  type PoolPartySuggestion,
+  type InsertPoolPartySuggestion,
+  type VerificationRequest,
+  type InsertVerificationRequest,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, sql, desc } from "drizzle-orm";
@@ -56,6 +68,20 @@ export interface IStorage {
   // Theater message operations
   createTheaterMessage(message: InsertTheaterMessage): Promise<TheaterMessage>;
   getTheaterRoomMessages(roomId: number, limit?: number): Promise<TheaterMessage[]>;
+
+  // Pool party operations
+  getPoolPartyAttendees(isPride?: boolean): Promise<PoolPartyAttendee[]>;
+  createPoolPartyAttendee(attendee: InsertPoolPartyAttendee): Promise<PoolPartyAttendee>;
+  createPoolPartyVote(vote: InsertPoolPartyVote): Promise<PoolPartyVote>;
+  getAttendeeVoteCount(attendeeId: number, isPride?: boolean): Promise<number>;
+  hasUserVoted(userId: string, attendeeId: number, isPride?: boolean): Promise<boolean>;
+  createPoolPartySuggestion(suggestion: InsertPoolPartySuggestion): Promise<PoolPartySuggestion>;
+  getPoolPartySuggestions(isPride?: boolean): Promise<PoolPartySuggestion[]>;
+
+  // Verification operations
+  createVerificationRequest(request: InsertVerificationRequest): Promise<VerificationRequest>;
+  getUserVerificationRequest(userId: string): Promise<VerificationRequest | undefined>;
+  updateVerificationStatus(id: number, status: string): Promise<VerificationRequest | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -269,6 +295,94 @@ export class DatabaseStorage implements IStorage {
       .where(eq(theaterMessages.roomId, roomId))
       .orderBy(desc(theaterMessages.createdAt))
       .limit(limit);
+  }
+
+  // Pool party operations
+  async getPoolPartyAttendees(isPride: boolean = false): Promise<PoolPartyAttendee[]> {
+    return await db
+      .select()
+      .from(poolPartyAttendees)
+      .where(eq(poolPartyAttendees.isPride, isPride))
+      .orderBy(desc(poolPartyAttendees.createdAt));
+  }
+
+  async createPoolPartyAttendee(attendeeData: InsertPoolPartyAttendee): Promise<PoolPartyAttendee> {
+    const [attendee] = await db.insert(poolPartyAttendees).values(attendeeData as any).returning();
+    return attendee;
+  }
+
+  async createPoolPartyVote(voteData: InsertPoolPartyVote): Promise<PoolPartyVote> {
+    const [vote] = await db
+      .insert(poolPartyVotes)
+      .values(voteData as any)
+      .onConflictDoUpdate({
+        target: [poolPartyVotes.voterId, poolPartyVotes.attendeeId, poolPartyVotes.isPride],
+        set: { voteCount: (voteData as any).voteCount, createdAt: new Date() },
+      })
+      .returning();
+    return vote;
+  }
+
+  async getAttendeeVoteCount(attendeeId: number, isPride: boolean = false): Promise<number> {
+    const result = await db
+      .select({
+        totalVotes: sql<number>`COALESCE(SUM(${poolPartyVotes.voteCount}), 0)`,
+      })
+      .from(poolPartyVotes)
+      .where(and(
+        eq(poolPartyVotes.attendeeId, attendeeId),
+        eq(poolPartyVotes.isPride, isPride)
+      ));
+    return Number(result[0]?.totalVotes || 0);
+  }
+
+  async hasUserVoted(userId: string, attendeeId: number, isPride: boolean = false): Promise<boolean> {
+    const [vote] = await db
+      .select()
+      .from(poolPartyVotes)
+      .where(and(
+        eq(poolPartyVotes.voterId, userId),
+        eq(poolPartyVotes.attendeeId, attendeeId),
+        eq(poolPartyVotes.isPride, isPride)
+      ));
+    return !!vote;
+  }
+
+  async createPoolPartySuggestion(suggestionData: InsertPoolPartySuggestion): Promise<PoolPartySuggestion> {
+    const [suggestion] = await db.insert(poolPartySuggestions).values(suggestionData as any).returning();
+    return suggestion;
+  }
+
+  async getPoolPartySuggestions(isPride: boolean = false): Promise<PoolPartySuggestion[]> {
+    return await db
+      .select()
+      .from(poolPartySuggestions)
+      .where(eq(poolPartySuggestions.isPride, isPride))
+      .orderBy(desc(poolPartySuggestions.createdAt));
+  }
+
+  // Verification operations
+  async createVerificationRequest(requestData: InsertVerificationRequest): Promise<VerificationRequest> {
+    const [request] = await db.insert(verificationRequests).values(requestData as any).returning();
+    return request;
+  }
+
+  async getUserVerificationRequest(userId: string): Promise<VerificationRequest | undefined> {
+    const [request] = await db
+      .select()
+      .from(verificationRequests)
+      .where(eq(verificationRequests.userId, userId))
+      .orderBy(desc(verificationRequests.createdAt));
+    return request;
+  }
+
+  async updateVerificationStatus(id: number, status: string): Promise<VerificationRequest | undefined> {
+    const [request] = await db
+      .update(verificationRequests)
+      .set({ status, reviewedAt: new Date() })
+      .where(eq(verificationRequests.id, id))
+      .returning();
+    return request;
   }
 }
 

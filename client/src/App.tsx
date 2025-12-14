@@ -12,6 +12,10 @@ import DarkStarDrift from "@/pages/drift";
 import BootyVote from "@/pages/vote";
 import Theater from "@/pages/theater";
 import TheaterRoom from "@/pages/theater-room";
+import PoolParty from "@/pages/pool-party";
+import PrideCommunity from "@/pages/pride";
+import DarkStarVerification from "@/pages/verification";
+import LegalPages from "@/pages/legal";
 import DemoHub from "@/pages/demo";
 import NotFound from "@/pages/not-found";
 
@@ -38,6 +42,10 @@ function Router() {
         <Route path="/demo/vote" component={BootyVote} />
         <Route path="/theater" component={Theater} />
         <Route path="/theater/:id" component={TheaterRoom} />
+        <Route path="/pool-party" component={PoolParty} />
+        <Route path="/pride" component={PrideCommunity} />
+        <Route path="/verification" component={DarkStarVerification} />
+        <Route path="/legal" component={LegalPages} />
         <Route path="/:rest*">
           <Redirect to="/" />
         </Route>
@@ -67,6 +75,10 @@ function Router() {
       <Route path="/vote" component={BootyVote} />
       <Route path="/theater" component={Theater} />
       <Route path="/theater/:id" component={TheaterRoom} />
+      <Route path="/pool-party" component={PoolParty} />
+      <Route path="/pride" component={PrideCommunity} />
+      <Route path="/verification" component={DarkStarVerification} />
+      <Route path="/legal" component={LegalPages} />
       <Route component={NotFound} />
     </Switch>
   );
