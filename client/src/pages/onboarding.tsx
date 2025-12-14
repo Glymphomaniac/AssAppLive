@@ -12,11 +12,13 @@ import { useToast } from "@/hooks/use-toast";
 import { Loader2, MapPin, Upload } from "lucide-react";
 
 export default function Onboarding() {
+  console.log("[Onboarding] Component mounting...");
   const { user } = useAuth();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  console.log("[Onboarding] Hooks initialized, user:", user?.id);
   
   const [formData, setFormData] = useState({
     age: 21,
