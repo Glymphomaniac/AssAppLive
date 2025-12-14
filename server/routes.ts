@@ -558,11 +558,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
             };
 
             if (client.userId) {
-              await storage.createTheaterMessage({
-                roomId: client.roomId,
-                userId: client.userId,
-                content: sanitizedContent,
-              });
+              try {
+                await storage.createTheaterMessage({
+                  roomId: client.roomId,
+                  userId: client.userId,
+                  content: sanitizedContent,
+                });
+              } catch (dbError) {
+                console.error("Failed to save theater message:", dbError);
+              }
             }
 
             const roomClients = [...theaterClients.values()].filter(c => c.roomId === client.roomId);

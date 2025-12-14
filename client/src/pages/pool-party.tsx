@@ -36,7 +36,7 @@ export default function PoolParty() {
   const [votedFor, setVotedFor] = useState<Set<number>>(new Set());
   const suggestionBoxRef = useRef<HTMLDivElement>(null);
 
-  const { data: attendees = DEMO_ATTENDEES } = useQuery<Attendee[]>({
+  const { data: attendees = DEMO_ATTENDEES, isError } = useQuery<Attendee[]>({
     queryKey: ["/api/pool-party/attendees"],
     enabled: isAuthenticated,
   });
