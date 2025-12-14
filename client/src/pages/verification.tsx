@@ -313,7 +313,7 @@ export default function DarkStarVerification() {
 
           <Button
             onClick={handleSubmit}
-            disabled={!username.trim() || !capturedImage || isSubmitting}
+            disabled={!username.trim() || !capturedImage || isSubmitting || submitMutation.isSuccess}
             className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 py-6"
             data-testid="button-submit-verification"
           >

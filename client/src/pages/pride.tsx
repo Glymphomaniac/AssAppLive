@@ -60,7 +60,7 @@ export default function PrideCommunity() {
     },
     onSuccess: (_, attendeeId) => {
       setVotedFor(prev => new Set(Array.from(prev).concat([attendeeId])));
-      queryClient.invalidateQueries({ queryKey: ["/api/pool-party/attendees"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/pool-party/attendees", { pride: true }] });
     },
   });
 
