@@ -18,12 +18,53 @@ import DarkStarVerification from "@/pages/verification";
 import LegalPages from "@/pages/legal";
 import DemoHub from "@/pages/demo";
 import NotFound from "@/pages/not-found";
+import React from "react";
+
+class ErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean; error: Error | null }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+    console.error("[ASSAPP Error]", error, errorInfo);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen bg-black flex items-center justify-center p-4">
+          <div className="bg-red-900/50 border border-red-500 rounded-lg p-6 max-w-md text-center">
+            <h1 className="text-white text-2xl font-bold mb-4">Something went wrong</h1>
+            <p className="text-red-200 mb-4">{this.state.error?.message}</p>
+            <button
+              onClick={() => window.location.reload()}
+              className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded"
+            >
+              Reload App
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 function Router() {
   const { isAuthenticated, isLoading, user, error } = useAuth();
 
-  // Show loading state only on initial check
+  console.log("[Router] Auth state:", { isAuthenticated, isLoading, user: user ? "exists" : "null", error });
+
   if (isLoading && user === undefined && error === undefined) {
+    console.log("[Router] Showing loading state");
     return (
       <div className="min-h-screen bg-black flex items-center justify-center">
         <div className="text-white font-display text-2xl">ASSAPP</div>
@@ -31,8 +72,8 @@ function Router() {
     );
   }
 
-  // Not authenticated - show landing page and demo routes
   if (!isAuthenticated) {
+    console.log("[Router] Not authenticated, showing landing/demo routes");
     return (
       <Switch>
         <Route path="/" component={LandingPage} />
@@ -53,17 +94,12 @@ function Router() {
     );
   }
 
-  // Authenticated but profile incomplete - show onboarding
   const profileIncomplete = !user?.age || user?.latitude === null || user?.latitude === undefined || user?.longitude === null || user?.longitude === undefined;
+  console.log("[Router] Profile check:", { age: user?.age, lat: user?.latitude, lng: user?.longitude, incomplete: profileIncomplete });
+  
   if (profileIncomplete) {
-    return (
-      <Switch>
-        <Route path="/onboarding" component={Onboarding} />
-        <Route path="/:rest*">
-          <Redirect to="/onboarding" />
-        </Route>
-      </Switch>
-    );
+    console.log("[Router] Profile incomplete, showing Onboarding directly");
+    return <Onboarding />;
   }
 
   // Fully authenticated with complete profile
@@ -87,12 +123,14 @@ function Router() {
 
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Router />
-      </TooltipProvider>
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <Toaster />
+          <Router />
+        </TooltipProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 }
 
