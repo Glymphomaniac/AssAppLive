@@ -61,10 +61,7 @@ class ErrorBoundary extends React.Component<
 function Router() {
   const { isAuthenticated, isLoading, user, error } = useAuth();
 
-  console.log("[Router] Auth state:", { isAuthenticated, isLoading, user: user ? "exists" : "null", error });
-
   if (isLoading && user === undefined && error === undefined) {
-    console.log("[Router] Showing loading state");
     return (
       <div className="min-h-screen bg-black flex items-center justify-center">
         <div className="text-white font-display text-2xl">ASSAPP</div>
@@ -73,7 +70,6 @@ function Router() {
   }
 
   if (!isAuthenticated) {
-    console.log("[Router] Not authenticated, showing landing/demo routes");
     return (
       <Switch>
         <Route path="/" component={LandingPage} />
@@ -95,10 +91,8 @@ function Router() {
   }
 
   const profileIncomplete = !user?.age || user?.latitude === null || user?.latitude === undefined || user?.longitude === null || user?.longitude === undefined;
-  console.log("[Router] Profile check:", { age: user?.age, lat: user?.latitude, lng: user?.longitude, incomplete: profileIncomplete });
   
   if (profileIncomplete) {
-    console.log("[Router] Profile incomplete, showing Onboarding directly");
     return <Onboarding />;
   }
 

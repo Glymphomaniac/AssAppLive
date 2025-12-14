@@ -12,13 +12,11 @@ import { useToast } from "@/hooks/use-toast";
 import { Loader2, MapPin, Upload } from "lucide-react";
 
 export default function Onboarding() {
-  console.log("[Onboarding] Component mounting...");
   const { user } = useAuth();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  console.log("[Onboarding] Hooks initialized, user:", user?.id);
   
   const [formData, setFormData] = useState({
     age: 21,
@@ -98,15 +96,34 @@ export default function Onboarding() {
     if (!navigator.geolocation) {
       toast({
         title: "Geolocation not supported",
-        description: "Your browser doesn't support geolocation.",
-        variant: "destructive",
+        description: "Using default location. You can update this later.",
+      });
+      setFormData({
+        ...formData,
+        latitude: 40.7128,
+        longitude: -74.0060,
       });
       return;
     }
 
     setGettingLocation(true);
+    
+    const timeoutId = setTimeout(() => {
+      setGettingLocation(false);
+      toast({
+        title: "Location timeout",
+        description: "Using default location. You can update this later in settings.",
+      });
+      setFormData({
+        ...formData,
+        latitude: 40.7128,
+        longitude: -74.0060,
+      });
+    }, 10000);
+
     navigator.geolocation.getCurrentPosition(
       (position) => {
+        clearTimeout(timeoutId);
         setFormData({
           ...formData,
           latitude: position.coords.latitude,
@@ -119,13 +136,19 @@ export default function Onboarding() {
         });
       },
       (error) => {
+        clearTimeout(timeoutId);
         setGettingLocation(false);
         toast({
-          title: "Location error",
-          description: "Could not get your location. Please enable location services.",
-          variant: "destructive",
+          title: "Location unavailable",
+          description: "Using default location. You can update this later.",
         });
-      }
+        setFormData({
+          ...formData,
+          latitude: 40.7128,
+          longitude: -74.0060,
+        });
+      },
+      { timeout: 10000, enableHighAccuracy: false }
     );
   };
 
