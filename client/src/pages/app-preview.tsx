@@ -24,7 +24,7 @@ const tiers = [
     buttonVariant: "outline" as const,
   },
   {
-    name: "VIP Access",
+    name: "Just The Taint",
     price: "$19.99/mo",
     description: "Get wet.",
     features: [
@@ -39,7 +39,7 @@ const tiers = [
     popular: true,
   },
   {
-    name: "DarkStar",
+    name: "Just The Tip",
     price: "Invite Only",
     description: "Elites only. Verified status.",
     features: [
