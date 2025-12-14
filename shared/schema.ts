@@ -32,6 +32,7 @@ export const users = pgTable("users", {
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
+  photoUrl: varchar("photo_url"), // ASSAPP profile photo
   // ASSAPP specific fields
   age: integer("age"),
   bio: text("bio"),
