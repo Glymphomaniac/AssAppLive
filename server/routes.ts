@@ -668,6 +668,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const session = await stripeService.createIdentityVerificationSession(
+        userId,
         customerId,
         `${req.protocol}://${req.get('host')}/verification/complete`
       );
@@ -681,8 +682,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/stripe/identity/status/:sessionId', isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user.claims.sub;
       const { sessionId } = req.params;
       const session = await stripeService.getVerificationSession(sessionId);
+      
+      if (session.metadata?.userId !== userId) {
+        return res.status(403).json({ message: "This verification session does not belong to you" });
+      }
+      
+      if (session.status === 'verified') {
+        await storage.updateUserProfile(userId, { 
+          ageVerified: true, 
+          ageVerifiedAt: new Date() 
+        });
+      }
       
       res.json({ 
         status: session.status,

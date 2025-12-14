@@ -2,7 +2,7 @@ import { useState, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { ChevronLeft, Camera, Star, Clock, CheckCircle, XCircle, Sparkles, Shield } from "lucide-react";
+import { ChevronLeft, Camera, Star, Clock, CheckCircle, XCircle, Sparkles, Shield, CreditCard, IdCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,6 +19,7 @@ export default function DarkStarVerification() {
   const [isCameraActive, setIsCameraActive] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+  const [isStartingIdVerification, setIsStartingIdVerification] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -100,6 +101,23 @@ export default function DarkStarVerification() {
   const resetCapture = () => {
     setCapturedImage(null);
     setShowSuccess(false);
+  };
+
+  const startIdVerification = async () => {
+    setIsStartingIdVerification(true);
+    try {
+      const response = await apiRequest("POST", "/api/stripe/identity/start");
+      const data = await response.json();
+      if (data.url && data.sessionId) {
+        localStorage.setItem("stripeIdentitySessionId", data.sessionId);
+        window.location.href = data.url;
+      }
+    } catch (error) {
+      console.error("Failed to start ID verification:", error);
+      alert("Failed to start ID verification. Please try again.");
+    } finally {
+      setIsStartingIdVerification(false);
+    }
   };
 
   if (!isAuthenticated) {
@@ -198,6 +216,8 @@ export default function DarkStarVerification() {
     );
   }
 
+  const isAgeVerified = user?.ageVerified === true;
+
   return (
     <div className="min-h-screen bg-black text-white">
       <header className="p-4 flex items-center justify-between border-b border-white/10">
@@ -218,34 +238,118 @@ export default function DarkStarVerification() {
           <Shield className="w-16 h-16 text-purple-400 mx-auto mb-4" />
           <h2 className="text-xl font-bold mb-2">Become Just The Tip</h2>
           <p className="text-gray-400 text-sm">
-            Scan your DarkStar to unlock 2x voting power and exclusive benefits.
+            Complete both verification steps to unlock 2x voting power and exclusive benefits.
           </p>
         </div>
 
-        <div className="bg-gradient-to-br from-purple-900/30 to-pink-900/30 border border-purple-500/40 rounded-xl p-4 mb-6">
-          <h3 className="text-sm font-bold text-purple-300 mb-2 flex items-center gap-2">
+        <div className="flex items-center justify-center gap-4 mb-6">
+          <div className={cn(
+            "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium",
+            isAgeVerified ? "bg-green-600/20 text-green-400 border border-green-500/40" : "bg-purple-600/20 text-purple-300 border border-purple-500/40"
+          )}>
+            <IdCard className="w-4 h-4" />
+            <span>1. ID Verify</span>
+            {isAgeVerified && <CheckCircle className="w-4 h-4" />}
+          </div>
+          <div className={cn(
+            "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium",
+            !isAgeVerified ? "bg-gray-800 text-gray-500 border border-gray-700" : "bg-purple-600/20 text-purple-300 border border-purple-500/40"
+          )}>
             <Star className="w-4 h-4" />
-            EXCLUSIVE ACCESS DISCLAIMER
-          </h3>
-          <p className="text-xs text-gray-300 leading-relaxed mb-3">
-            Not everyone will be able to join this exclusive community. When you submit your personal "DarkStar" pic, 
-            it will be scanned by our proprietary AI scanner. You'll be approved or denied based on your submission.
-          </p>
-          <p className="text-xs text-gray-300 leading-relaxed mb-3">
-            The DarkStar is unique, but everyone has one. If you're bold enough to make this choice legitimately, 
-            you'll gain access to this awesome community. Your DarkStar will be attached to your profile on our 
-            secret verification server, keeping bots and fake profiles to a minimum.
-          </p>
-          <div className="bg-red-900/30 border border-red-500/40 rounded-lg p-3 mt-3">
-            <p className="text-xs text-red-300 font-bold mb-1">IF DENIED:</p>
-            <p className="text-xs text-red-200">
-              Figure it out, decide if this is the choice for you, then submit again after 48 hours. 
-              <span className="font-bold text-red-400"> DO NOT submit same day or you will be denied indefinitely.</span>
-            </p>
+            <span>2. DarkStar</span>
           </div>
         </div>
 
-        <div className="space-y-6">
+        {!isAgeVerified ? (
+          <div className="space-y-6">
+            <div className="bg-gradient-to-br from-blue-900/30 to-purple-900/30 border border-blue-500/40 rounded-xl p-6">
+              <div className="text-center">
+                <IdCard className="w-16 h-16 text-blue-400 mx-auto mb-4" />
+                <h3 className="text-lg font-bold mb-2">Step 1: ID Verification</h3>
+                <p className="text-gray-400 text-sm mb-4">
+                  ASSAPP is 21+ only. Verify your age by scanning your government-issued ID.
+                  Your information is securely processed and never stored.
+                </p>
+                <div className="bg-blue-900/20 border border-blue-500/30 rounded-lg p-3 mb-4">
+                  <p className="text-xs text-blue-300">
+                    We use secure identity verification to confirm you're 21 or older.
+                    This is a one-time verification.
+                  </p>
+                </div>
+                <Button
+                  onClick={startIdVerification}
+                  disabled={isStartingIdVerification}
+                  className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 py-6"
+                  data-testid="button-start-id-verification"
+                >
+                  {isStartingIdVerification ? (
+                    <span className="flex items-center gap-2">
+                      <motion.div
+                        animate={{ rotate: 360 }}
+                        transition={{ repeat: Infinity, duration: 1 }}
+                      >
+                        <IdCard className="w-5 h-5" />
+                      </motion.div>
+                      Starting Verification...
+                    </span>
+                  ) : (
+                    <span className="flex items-center gap-2">
+                      <IdCard className="w-5 h-5" />
+                      Verify Your Age (21+)
+                    </span>
+                  )}
+                </Button>
+              </div>
+            </div>
+
+            <div className="opacity-50">
+              <div className="bg-gray-900/50 border border-gray-700 rounded-xl p-4">
+                <h3 className="text-sm font-bold text-gray-400 mb-2 flex items-center gap-2">
+                  <Star className="w-4 h-4" />
+                  STEP 2: DARKSTAR VERIFICATION
+                </h3>
+                <p className="text-xs text-gray-500">
+                  Complete ID verification first to unlock DarkStar verification.
+                </p>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="bg-green-900/20 border border-green-500/30 rounded-xl p-4 mb-6">
+              <div className="flex items-center gap-3">
+                <CheckCircle className="w-6 h-6 text-green-400 flex-shrink-0" />
+                <div>
+                  <h3 className="text-sm font-bold text-green-400">Age Verified!</h3>
+                  <p className="text-xs text-green-300/70">Your identity has been confirmed. Now complete Step 2.</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-gradient-to-br from-purple-900/30 to-pink-900/30 border border-purple-500/40 rounded-xl p-4 mb-6">
+              <h3 className="text-sm font-bold text-purple-300 mb-2 flex items-center gap-2">
+                <Star className="w-4 h-4" />
+                EXCLUSIVE ACCESS DISCLAIMER
+              </h3>
+              <p className="text-xs text-gray-300 leading-relaxed mb-3">
+                Not everyone will be able to join this exclusive community. When you submit your personal "DarkStar" pic, 
+                it will be scanned by our proprietary AI scanner. You'll be approved or denied based on your submission.
+              </p>
+              <p className="text-xs text-gray-300 leading-relaxed mb-3">
+                The DarkStar is unique, but everyone has one. If you're bold enough to make this choice legitimately, 
+                you'll gain access to this awesome community. Your DarkStar will be attached to your profile on our 
+                secret verification server, keeping bots and fake profiles to a minimum.
+              </p>
+              <div className="bg-red-900/30 border border-red-500/40 rounded-lg p-3 mt-3">
+                <p className="text-xs text-red-300 font-bold mb-1">IF DENIED:</p>
+                <p className="text-xs text-red-200">
+                  Figure it out, decide if this is the choice for you, then submit again after 48 hours. 
+                  <span className="font-bold text-red-400"> DO NOT submit same day or you will be denied indefinitely.</span>
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-6">
           <div>
             <Label htmlFor="username" className="text-gray-300">Username</Label>
             <Input
@@ -361,7 +465,9 @@ export default function DarkStarVerification() {
             By submitting, your username will be sent to Darkstarverified@assapp.world for review.
             Verification can take up to 72 hours. We have standards.
           </p>
-        </div>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
