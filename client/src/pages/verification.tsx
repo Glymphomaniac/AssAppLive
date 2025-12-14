@@ -214,13 +214,35 @@ export default function DarkStarVerification() {
       </header>
 
       <div className="p-4 max-w-md mx-auto">
-        <div className="text-center mb-8">
+        <div className="text-center mb-6">
           <Shield className="w-16 h-16 text-purple-400 mx-auto mb-4" />
           <h2 className="text-xl font-bold mb-2">Become Just The Tip</h2>
           <p className="text-gray-400 text-sm">
             Scan your DarkStar to unlock 2x voting power and exclusive benefits.
-            Verification is sent to our secure review team.
           </p>
+        </div>
+
+        <div className="bg-gradient-to-br from-purple-900/30 to-pink-900/30 border border-purple-500/40 rounded-xl p-4 mb-6">
+          <h3 className="text-sm font-bold text-purple-300 mb-2 flex items-center gap-2">
+            <Star className="w-4 h-4" />
+            EXCLUSIVE ACCESS DISCLAIMER
+          </h3>
+          <p className="text-xs text-gray-300 leading-relaxed mb-3">
+            Not everyone will be able to join this exclusive community. When you submit your personal "DarkStar" pic, 
+            it will be scanned by our proprietary AI scanner. You'll be approved or denied based on your submission.
+          </p>
+          <p className="text-xs text-gray-300 leading-relaxed mb-3">
+            The DarkStar is unique, but everyone has one. If you're bold enough to make this choice legitimately, 
+            you'll gain access to this awesome community. Your DarkStar will be attached to your profile on our 
+            secret verification server, keeping bots and fake profiles to a minimum.
+          </p>
+          <div className="bg-red-900/30 border border-red-500/40 rounded-lg p-3 mt-3">
+            <p className="text-xs text-red-300 font-bold mb-1">IF DENIED:</p>
+            <p className="text-xs text-red-200">
+              Figure it out, decide if this is the choice for you, then submit again after 48 hours. 
+              <span className="font-bold text-red-400"> DO NOT submit same day or you will be denied indefinitely.</span>
+            </p>
+          </div>
         </div>
 
         <div className="space-y-6">
