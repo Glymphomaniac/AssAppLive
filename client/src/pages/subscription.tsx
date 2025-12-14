@@ -219,7 +219,7 @@ export default function SubscriptionPage() {
           <p className="text-gray-400 text-lg font-heading max-w-2xl mx-auto">
             Unlock the full experience. Your current tier:{" "}
             <span className="text-primary font-bold">
-              {user?.tier === 1 ? "Guest List" : user?.tier === 2 ? "Just The Taint" : "Just The Tip"}
+              {user?.tier === 1 ? "Guest List" : user?.tier === 2 ? "Just The Taint" : user?.tier === 3 ? "Just The Tip" : "DarkStarVerified"}
             </span>
           </p>
         </motion.div>
@@ -378,7 +378,7 @@ export default function SubscriptionPage() {
                             ? "bg-primary text-white hover:bg-primary/80 box-glow"
                             : "hover:bg-white/10 text-white"
                         )}
-                        variant={tier.buttonVariant === "ghost" ? "default" : tier.buttonVariant}
+                        variant={tier.buttonVariant}
                         disabled={isCurrent || checkoutMutation.isPending || !price}
                         onClick={() => handleSelectPlan(tier.name)}
                         data-testid={`button-select-tier-${tier.tier}`}
