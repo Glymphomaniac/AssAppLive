@@ -65,6 +65,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "You must be at least 21 years old to use ASSAPP" });
       }
       
+      // If photoUrl is a data URL, store it as-is (base64 encoded)
+      if (updates.photoUrl && typeof updates.photoUrl === 'string' && updates.photoUrl.startsWith('data:')) {
+        // Keep it as data URL for now
+      }
+      
       const user = await storage.updateUserProfile(userId, updates);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
