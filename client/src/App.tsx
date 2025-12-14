@@ -22,8 +22,8 @@ import NotFound from "@/pages/not-found";
 function Router() {
   const { isAuthenticated, isLoading, user, error } = useAuth();
 
-  // Show loading state while checking auth
-  if (isLoading && !user && !error) {
+  // Show loading state only on initial check
+  if (isLoading && user === undefined && error === undefined) {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center">
         <div className="text-white font-display text-2xl">ASSAPP</div>
@@ -54,7 +54,8 @@ function Router() {
   }
 
   // Authenticated but profile incomplete - show onboarding
-  if (!user?.age || user?.latitude === null || user?.latitude === undefined || user?.longitude === null || user?.longitude === undefined) {
+  const profileIncomplete = !user?.age || user?.latitude === null || user?.latitude === undefined || user?.longitude === null || user?.longitude === undefined;
+  if (profileIncomplete) {
     return (
       <Switch>
         <Route path="/onboarding" component={Onboarding} />
