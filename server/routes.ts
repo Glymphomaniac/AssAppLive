@@ -3,7 +3,16 @@ import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
-import { insertMatchSchema, insertMessageSchema, insertVoteSchema, insertTheaterRoomSchema, insertTheaterMessageSchema } from "@shared/schema";
+import { 
+  insertMatchSchema, 
+  insertMessageSchema, 
+  insertVoteSchema, 
+  insertTheaterRoomSchema, 
+  insertTheaterMessageSchema,
+  insertPoolPartyVoteSchema,
+  insertPoolPartySuggestionSchema,
+  insertVerificationRequestSchema,
+} from "@shared/schema";
 
 const MAX_MESSAGE_LENGTH = 2000;
 
@@ -334,6 +343,176 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error creating theater message:", error);
       res.status(500).json({ message: "Failed to send message" });
+    }
+  });
+
+  // Pool Party routes
+  app.get('/api/pool-party/attendees', async (req, res) => {
+    try {
+      const isPride = req.query.pride === 'true';
+      const attendees = await storage.getPoolPartyAttendees(isPride);
+      
+      // Get vote counts for each attendee
+      const attendeesWithVotes = await Promise.all(
+        attendees.map(async (attendee) => {
+          const voteCount = await storage.getAttendeeVoteCount(attendee.id, isPride);
+          return { ...attendee, voteCount };
+        })
+      );
+      
+      res.json(attendeesWithVotes);
+    } catch (error) {
+      console.error("Error fetching pool party attendees:", error);
+      res.status(500).json({ message: "Failed to fetch attendees" });
+    }
+  });
+
+  app.post('/api/pool-party/vote', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const { attendeeId, isPride } = req.body;
+      
+      // Check if user already voted
+      const hasVoted = await storage.hasUserVoted(userId, attendeeId, isPride || false);
+      if (hasVoted) {
+        return res.status(400).json({ message: "You have already voted for this attendee" });
+      }
+
+      // Determine vote count based on tier (1 = Guest, 2 = The Taint, 3 = Just The Tip)
+      const voteCount = user.tier === 3 ? 2 : 1;
+
+      const validatedData = insertPoolPartyVoteSchema.parse({
+        voterId: userId,
+        attendeeId,
+        voteCount,
+        isPride: isPride || false,
+      });
+
+      const vote = await storage.createPoolPartyVote(validatedData);
+      res.status(201).json({ vote, voteCount });
+    } catch (error) {
+      console.error("Error creating pool party vote:", error);
+      res.status(500).json({ message: "Failed to vote" });
+    }
+  });
+
+  app.post('/api/pool-party/suggestion', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { content, isPride } = req.body;
+
+      const sanitizedContent = sanitizeInput(content);
+      if (!sanitizedContent) {
+        return res.status(400).json({ message: "Suggestion content is required" });
+      }
+
+      const validatedData = insertPoolPartySuggestionSchema.parse({
+        userId,
+        content: sanitizedContent,
+        isPride: isPride || false,
+      });
+
+      const suggestion = await storage.createPoolPartySuggestion(validatedData);
+      res.status(201).json(suggestion);
+    } catch (error) {
+      console.error("Error creating suggestion:", error);
+      res.status(500).json({ message: "Failed to submit suggestion" });
+    }
+  });
+
+  app.get('/api/pool-party/suggestions', async (req, res) => {
+    try {
+      const isPride = req.query.pride === 'true';
+      const suggestions = await storage.getPoolPartySuggestions(isPride);
+      res.json(suggestions);
+    } catch (error) {
+      console.error("Error fetching suggestions:", error);
+      res.status(500).json({ message: "Failed to fetch suggestions" });
+    }
+  });
+
+  // DarkStar Verification routes
+  app.post('/api/verification/request', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Check if user already has a pending request
+      const existingRequest = await storage.getUserVerificationRequest(userId);
+      if (existingRequest && existingRequest.status === 'pending') {
+        return res.status(400).json({ message: "You already have a pending verification request" });
+      }
+
+      const { username, imageData } = req.body;
+
+      const validatedData = insertVerificationRequestSchema.parse({
+        userId,
+        username,
+        imageData,
+        status: 'pending',
+      });
+
+      const request = await storage.createVerificationRequest(validatedData);
+      
+      // Mark user as having pending verification
+      await storage.updateUserProfile(userId, { verificationPending: true });
+
+      res.status(201).json({ 
+        message: "Verification request submitted. Review can take up to 72 hours.",
+        request 
+      });
+    } catch (error) {
+      console.error("Error creating verification request:", error);
+      res.status(500).json({ message: "Failed to submit verification request" });
+    }
+  });
+
+  app.get('/api/verification/status', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const request = await storage.getUserVerificationRequest(userId);
+      
+      if (!request) {
+        return res.json({ hasRequest: false });
+      }
+
+      res.json({ 
+        hasRequest: true, 
+        status: request.status,
+        createdAt: request.createdAt,
+        reviewedAt: request.reviewedAt
+      });
+    } catch (error) {
+      console.error("Error fetching verification status:", error);
+      res.status(500).json({ message: "Failed to fetch verification status" });
+    }
+  });
+
+  // Pride community toggle
+  app.patch('/api/profile/pride', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { isPride } = req.body;
+      
+      const user = await storage.updateUserProfile(userId, { isPride });
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      res.json(user);
+    } catch (error) {
+      console.error("Error updating pride status:", error);
+      res.status(500).json({ message: "Failed to update profile" });
     }
   });
 
