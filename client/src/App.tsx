@@ -20,10 +20,10 @@ import DemoHub from "@/pages/demo";
 import NotFound from "@/pages/not-found";
 
 function Router() {
-  const { isAuthenticated, isLoading, user } = useAuth();
+  const { isAuthenticated, isLoading, user, error } = useAuth();
 
   // Show loading state while checking auth
-  if (isLoading) {
+  if (isLoading && !user && !error) {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center">
         <div className="text-white font-display text-2xl">ASSAPP</div>
