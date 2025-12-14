@@ -11,16 +11,53 @@ export class StripeService {
     });
   }
 
-  async createCheckoutSession(customerId: string, priceId: string, successUrl: string, cancelUrl: string) {
+  async createCheckoutSession(customerId: string, priceId: string, successUrl: string, cancelUrl: string, options?: { requiresVerification?: boolean }) {
     const stripe = await getUncachableStripeClient();
-    return await stripe.checkout.sessions.create({
+    
+    const sessionParams: any = {
       customer: customerId,
       payment_method_types: ['card'],
       line_items: [{ price: priceId, quantity: 1 }],
       mode: 'subscription',
       success_url: successUrl,
       cancel_url: cancelUrl,
-    });
+    };
+
+    if (options?.requiresVerification) {
+      sessionParams.payment_intent_data = {
+        capture_method: 'manual',
+      };
+      sessionParams.metadata = {
+        requiresVerification: 'true',
+      };
+    }
+
+    return await stripe.checkout.sessions.create(sessionParams);
+  }
+
+  async capturePaymentIntent(paymentIntentId: string) {
+    const stripe = await getUncachableStripeClient();
+    return await stripe.paymentIntents.capture(paymentIntentId);
+  }
+
+  async cancelPaymentIntent(paymentIntentId: string) {
+    const stripe = await getUncachableStripeClient();
+    return await stripe.paymentIntents.cancel(paymentIntentId);
+  }
+
+  async getPaymentIntent(paymentIntentId: string) {
+    const stripe = await getUncachableStripeClient();
+    return await stripe.paymentIntents.retrieve(paymentIntentId);
+  }
+
+  async getSubscription(subscriptionId: string) {
+    const stripe = await getUncachableStripeClient();
+    return await stripe.subscriptions.retrieve(subscriptionId);
+  }
+
+  async cancelSubscription(subscriptionId: string) {
+    const stripe = await getUncachableStripeClient();
+    return await stripe.subscriptions.cancel(subscriptionId);
   }
 
   async createCustomerPortalSession(customerId: string, returnUrl: string) {

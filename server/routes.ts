@@ -616,14 +616,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
         customerId = customer.id;
       }
 
+      const price = await storage.getStripePrice(priceId);
+      let requiresVerification = false;
+      
+      if (price?.product_id) {
+        const product = await storage.getStripeProduct(price.product_id);
+        if (product?.metadata?.requiresVerification === 'true') {
+          requiresVerification = true;
+        }
+      }
+
+      const successUrl = requiresVerification 
+        ? `${req.protocol}://${req.get('host')}/checkout/success?verification=required`
+        : `${req.protocol}://${req.get('host')}/checkout/success`;
+
       const session = await stripeService.createCheckoutSession(
         customerId,
         priceId,
-        `${req.protocol}://${req.get('host')}/checkout/success`,
-        `${req.protocol}://${req.get('host')}/checkout/cancel`
+        successUrl,
+        `${req.protocol}://${req.get('host')}/checkout/cancel`,
+        { requiresVerification }
       );
 
-      res.json({ url: session.url });
+      res.json({ url: session.url, requiresVerification });
     } catch (error) {
       console.error("Error creating checkout session:", error);
       res.status(500).json({ message: "Failed to create checkout session" });
@@ -704,6 +719,109 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching identity session:", error);
       res.status(500).json({ message: "Failed to fetch identity status" });
+    }
+  });
+
+  app.post('/api/stripe/identity/complete', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { sessionId } = req.body;
+
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      if (!sessionId) {
+        return res.status(400).json({ message: "Session ID is required" });
+      }
+
+      const session = await stripeService.getVerificationSession(sessionId);
+      
+      if (session.metadata?.userId !== userId) {
+        return res.status(403).json({ message: "This verification session does not belong to you" });
+      }
+
+      const isVerified = session.status === 'verified';
+
+      if (isVerified) {
+        // CRITICAL: Capture payment FIRST before upgrading user
+        // Only upgrade if capture succeeds to prevent granting access without payment
+        if (user.pendingPaymentIntentId) {
+          try {
+            await stripeService.capturePaymentIntent(user.pendingPaymentIntentId);
+          } catch (captureError) {
+            console.error("Error capturing payment:", captureError);
+            // Payment capture failed - do NOT upgrade user
+            return res.status(402).json({ 
+              success: false, 
+              verified: true,
+              message: "Verification passed but payment capture failed. Please contact support.",
+            });
+          }
+        }
+
+        // Payment captured successfully (or no pending payment) - now upgrade user
+        await storage.updateUserProfile(userId, { 
+          ageVerified: true, 
+          ageVerifiedAt: new Date(),
+          verificationPending: false,
+          tier: 4,
+          verified: true,
+        });
+
+        if (user.pendingSubscriptionId) {
+          await storage.updateUserStripeInfo(userId, { 
+            stripeSubscriptionId: user.pendingSubscriptionId,
+          });
+        }
+
+        await storage.updateUserStripeInfo(userId, {
+          pendingPaymentIntentId: null,
+          pendingSubscriptionId: null,
+        });
+
+        res.json({ 
+          success: true, 
+          verified: true,
+          message: "Verification successful! Welcome to DarkStarVerified.",
+          tier: 4,
+        });
+      } else {
+        await storage.updateUserProfile(userId, { 
+          verificationPending: false,
+        });
+
+        if (user.pendingPaymentIntentId) {
+          try {
+            await stripeService.cancelPaymentIntent(user.pendingPaymentIntentId);
+          } catch (cancelError) {
+            console.error("Error canceling payment:", cancelError);
+          }
+        }
+
+        if (user.pendingSubscriptionId) {
+          try {
+            await stripeService.cancelSubscription(user.pendingSubscriptionId);
+          } catch (subError) {
+            console.error("Error canceling subscription:", subError);
+          }
+        }
+
+        await storage.updateUserStripeInfo(userId, {
+          pendingPaymentIntentId: null,
+          pendingSubscriptionId: null,
+        });
+
+        res.json({ 
+          success: true, 
+          verified: false,
+          message: "Verification failed. Your payment has been refunded.",
+        });
+      }
+    } catch (error) {
+      console.error("Error completing verification:", error);
+      res.status(500).json({ message: "Failed to complete verification" });
     }
   });
 
