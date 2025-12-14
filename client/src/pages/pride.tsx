@@ -2,14 +2,32 @@ import { useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { ChevronLeft, Heart, Sparkles, Send, MessageSquare, Trophy, Crown, Star, Rainbow } from "lucide-react";
+import { ChevronLeft, Heart, Sparkles, Send, MessageSquare, Trophy, Crown, Star, Rainbow, Zap, Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/queryClient";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
+
+interface Price {
+  id: string;
+  unit_amount: number;
+  currency: string;
+  recurring: { interval: string } | null;
+  active: boolean;
+}
+
+interface Product {
+  id: string;
+  name: string;
+  description: string;
+  active: boolean;
+  metadata: Record<string, string>;
+  prices: Price[];
+}
 
 interface Attendee {
   id: number;
@@ -36,13 +54,110 @@ const PRIDE_COLORS = [
   "from-purple-500 to-pink-500",
 ];
 
+const TIER_CONFIG = [
+  {
+    name: "Guest List",
+    tier: 1,
+    price: "Free",
+    description: "Look but don't touch.",
+    features: [
+      "Browse public profiles",
+      "1 Match per day",
+      "Standard visibility",
+    ],
+    gradient: "from-gray-700 to-gray-900",
+    border: "border-white/10",
+  },
+  {
+    name: "Just The Taint",
+    tier: 2,
+    description: "Get wet.",
+    features: [
+      "Unlimited Matches",
+      "See who likes you",
+      "Priority placement",
+      "No ads",
+    ],
+    gradient: "from-purple-900 to-pink-900",
+    border: "border-purple-500/50",
+    popular: true,
+  },
+  {
+    name: "Just The Tip",
+    tier: 3,
+    description: "Elites only. Verified status.",
+    features: [
+      "DarkStar Verified™ Badge",
+      "Private events access",
+      "Concierge matching",
+      "Incognito mode",
+      "Drift™ access",
+    ],
+    gradient: "from-pink-900 to-red-900",
+    border: "border-pink-500/50",
+    exclusive: true,
+  },
+];
+
 export default function PrideCommunity() {
   const { isAuthenticated, user } = useAuth();
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   const [suggestion, setSuggestion] = useState("");
   const [showSuggestionSuccess, setShowSuggestionSuccess] = useState(false);
   const [votedFor, setVotedFor] = useState<Set<number>>(new Set());
+  const [selectedInterval, setSelectedInterval] = useState<"month" | "year">("month");
   const suggestionBoxRef = useRef<HTMLDivElement>(null);
+
+  const { data: productsData, isLoading: productsLoading } = useQuery<{ data: Product[] }>({
+    queryKey: ["/api/stripe/products-with-prices"],
+  });
+
+  const checkoutMutation = useMutation({
+    mutationFn: async (priceId: string) => {
+      const res = await apiRequest("POST", "/api/stripe/checkout", { priceId });
+      return res.json();
+    },
+    onSuccess: (data) => {
+      if (data.url) {
+        window.location.href = data.url;
+      }
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Checkout Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const products = productsData?.data || [];
+
+  const getProductPrice = (tierName: string, interval: "month" | "year") => {
+    const product = products.find((p) =>
+      p.name.toLowerCase().includes(tierName.toLowerCase().replace("just the ", ""))
+    );
+    if (!product) return null;
+    const price = product.prices.find(
+      (p) => p.active && p.recurring?.interval === interval
+    );
+    return price || null;
+  };
+
+  const formatPrice = (amount: number, currency: string) => {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: currency.toUpperCase(),
+    }).format(amount / 100);
+  };
+
+  const handleSelectPlan = (tierName: string) => {
+    const price = getProductPrice(tierName, selectedInterval);
+    if (price) {
+      checkoutMutation.mutate(price.id);
+    }
+  };
 
   const { data: attendees = DEMO_ATTENDEES, isError } = useQuery<Attendee[]>({
     queryKey: ["/api/pool-party/attendees", { pride: true }],
@@ -139,6 +254,151 @@ export default function PrideCommunity() {
             </div>
           </div>
         )}
+
+        <section className="px-4 mb-8">
+          <div className="flex items-center gap-2 mb-4">
+            <Zap className="w-5 h-5 text-pink-400" />
+            <h2 className="text-lg font-bold">Choose Your Tier</h2>
+          </div>
+
+          <div className="flex justify-center gap-2 mb-4">
+            <Button
+              variant={selectedInterval === "month" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setSelectedInterval("month")}
+              className={cn(
+                selectedInterval === "month" 
+                  ? "bg-gradient-to-r from-pink-500 to-purple-500" 
+                  : "border-pink-500/30 text-white"
+              )}
+              data-testid="button-pride-monthly"
+            >
+              Monthly
+            </Button>
+            <Button
+              variant={selectedInterval === "year" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setSelectedInterval("year")}
+              className={cn(
+                selectedInterval === "year" 
+                  ? "bg-gradient-to-r from-pink-500 to-purple-500" 
+                  : "border-pink-500/30 text-white"
+              )}
+              data-testid="button-pride-yearly"
+            >
+              Yearly
+              <span className="ml-1 text-xs bg-yellow-500 text-black px-1.5 py-0.5 rounded-full">Save 17%</span>
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {TIER_CONFIG.map((tier, index) => {
+              const price = tier.tier > 1 ? getProductPrice(tier.name, selectedInterval) : null;
+              const displayPrice = price
+                ? formatPrice(price.unit_amount, price.currency)
+                : tier.price || "Free";
+              const isCurrent = user?.tier === tier.tier;
+
+              return (
+                <motion.div
+                  key={tier.name}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: index * 0.1 }}
+                >
+                  <Card
+                    className={cn(
+                      "relative h-full border backdrop-blur-md overflow-hidden flex flex-col",
+                      tier.border,
+                      `bg-gradient-to-b ${tier.gradient}`,
+                      isCurrent && "ring-2 ring-pink-500"
+                    )}
+                    data-testid={`card-pride-tier-${tier.tier}`}
+                  >
+                    {tier.popular && (
+                      <div className="absolute top-0 right-0 bg-gradient-to-r from-pink-500 to-purple-500 text-white text-xs font-bold px-3 py-1 rounded-bl-lg">
+                        POPULAR
+                      </div>
+                    )}
+                    {tier.exclusive && (
+                      <div className="absolute top-0 right-0 bg-gradient-to-r from-yellow-500 to-orange-500 text-black text-xs font-bold px-3 py-1 rounded-bl-lg flex items-center gap-1">
+                        <Star className="w-3 h-3 fill-black" /> ELITE
+                      </div>
+                    )}
+                    {isCurrent && (
+                      <div className="absolute top-0 left-0 bg-pink-500 text-white text-xs font-bold px-3 py-1 rounded-br-lg">
+                        CURRENT
+                      </div>
+                    )}
+
+                    <CardHeader className="pb-2 pt-6">
+                      <h3 className={cn(
+                        "text-xl font-display font-bold",
+                        tier.exclusive ? "text-yellow-400" : "text-white"
+                      )}>
+                        {tier.name}
+                      </h3>
+                      <div className="flex items-baseline gap-1">
+                        <span className="text-2xl font-bold">{displayPrice}</span>
+                        {tier.tier > 1 && (
+                          <span className="text-gray-400 text-sm">/{selectedInterval}</span>
+                        )}
+                      </div>
+                      <p className="text-sm text-gray-300 italic">{tier.description}</p>
+                    </CardHeader>
+
+                    <CardContent className="space-y-2 flex-grow">
+                      <ul className="space-y-2">
+                        {tier.features.map((feature) => (
+                          <li key={feature} className="flex items-start gap-2 text-sm text-gray-200">
+                            <Check className={cn(
+                              "w-4 h-4 shrink-0 mt-0.5",
+                              tier.exclusive ? "text-yellow-400" : "text-pink-400"
+                            )} />
+                            {feature}
+                          </li>
+                        ))}
+                      </ul>
+                    </CardContent>
+
+                    <CardFooter className="pt-4">
+                      {tier.tier === 1 ? (
+                        <Button
+                          className="w-full h-10"
+                          variant="outline"
+                          disabled={isCurrent}
+                          data-testid={`button-pride-select-tier-${tier.tier}`}
+                        >
+                          {isCurrent ? "CURRENT" : "FREE"}
+                        </Button>
+                      ) : (
+                        <Button
+                          className={cn(
+                            "w-full h-10",
+                            tier.exclusive
+                              ? "bg-gradient-to-r from-yellow-500 to-orange-500 text-black hover:from-yellow-600 hover:to-orange-600"
+                              : "bg-gradient-to-r from-pink-500 to-purple-500 hover:from-pink-600 hover:to-purple-600"
+                          )}
+                          disabled={isCurrent || checkoutMutation.isPending || !price}
+                          onClick={() => handleSelectPlan(tier.name)}
+                          data-testid={`button-pride-select-tier-${tier.tier}`}
+                        >
+                          {checkoutMutation.isPending ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : isCurrent ? (
+                            "CURRENT"
+                          ) : (
+                            "UPGRADE"
+                          )}
+                        </Button>
+                      )}
+                    </CardFooter>
+                  </Card>
+                </motion.div>
+              );
+            })}
+          </div>
+        </section>
 
         <section className="px-4 mb-8">
           <div className="flex items-center gap-2 mb-4">
