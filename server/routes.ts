@@ -391,8 +391,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "You have already voted for this attendee" });
       }
 
-      // Determine vote count based on tier (1 = Guest, 2 = The Taint, 3 = Just The Tip)
-      const voteCount = user.tier === 3 ? 2 : 1;
+      // Determine vote count based on tier (1 = Guest, 2 = The Taint, 3 = Just The Tip, 4 = DarkStarVerified)
+      const voteCount = user.tier === 4 ? 3 : user.tier === 3 ? 2 : 1;
 
       const validatedData = insertPoolPartyVoteSchema.parse({
         voterId: userId,

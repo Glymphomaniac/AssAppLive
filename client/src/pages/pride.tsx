@@ -221,6 +221,7 @@ export default function PrideCommunity() {
 
   const getTierBadge = () => {
     if (!user) return null;
+    if (user.tier === 4) return { label: "DarkStarVerified", votes: 3, color: "from-amber-500 to-yellow-500" };
     if (user.tier === 3) return { label: "Just The Tip", votes: 2, color: "from-purple-500 to-pink-500" };
     if (user.tier === 2) return { label: "The Taint", votes: 1, color: "from-amber-500 to-orange-500" };
     return { label: "Guest", votes: 1, color: "from-gray-500 to-gray-600" };
