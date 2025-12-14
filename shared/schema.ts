@@ -43,6 +43,8 @@ export const users = pgTable("users", {
   ageVerifiedAt: timestamp("age_verified_at"),
   stripeCustomerId: varchar("stripe_customer_id"),
   stripeSubscriptionId: varchar("stripe_subscription_id"),
+  pendingPaymentIntentId: varchar("pending_payment_intent_id"),
+  pendingSubscriptionId: varchar("pending_subscription_id"),
   latitude: doublePrecision("latitude"),
   longitude: doublePrecision("longitude"),
   status: varchar("status").default("offline"), // online, away, offline
@@ -68,8 +70,8 @@ export const matches = pgTable("matches", {
 ]);
 
 export const insertMatchSchema = createInsertSchema(matches).omit({
-  id: true,
-  createdAt: true,
+  id: true as const,
+  createdAt: true as const,
 });
 export type InsertMatch = z.infer<typeof insertMatchSchema>;
 export type Match = typeof matches.$inferSelect;
@@ -84,8 +86,8 @@ export const messages = pgTable("messages", {
 });
 
 export const insertMessageSchema = createInsertSchema(messages).omit({
-  id: true,
-  createdAt: true,
+  id: true as const,
+  createdAt: true as const,
 });
 export type InsertMessage = z.infer<typeof insertMessageSchema>;
 export type Message = typeof messages.$inferSelect;
@@ -102,8 +104,8 @@ export const votes = pgTable("votes", {
 ]);
 
 export const insertVoteSchema = createInsertSchema(votes).omit({
-  id: true,
-  createdAt: true,
+  id: true as const,
+  createdAt: true as const,
 });
 export type InsertVote = z.infer<typeof insertVoteSchema>;
 export type Vote = typeof votes.$inferSelect;
@@ -171,8 +173,8 @@ export const theaterRooms = pgTable("theater_rooms", {
 });
 
 export const insertTheaterRoomSchema = createInsertSchema(theaterRooms).omit({
-  id: true,
-  createdAt: true,
+  id: true as const,
+  createdAt: true as const,
 });
 export type InsertTheaterRoom = z.infer<typeof insertTheaterRoomSchema>;
 export type TheaterRoom = typeof theaterRooms.$inferSelect;
@@ -187,8 +189,8 @@ export const theaterMessages = pgTable("theater_messages", {
 });
 
 export const insertTheaterMessageSchema = createInsertSchema(theaterMessages).omit({
-  id: true,
-  createdAt: true,
+  id: true as const,
+  createdAt: true as const,
 });
 export type InsertTheaterMessage = z.infer<typeof insertTheaterMessageSchema>;
 export type TheaterMessage = typeof theaterMessages.$inferSelect;
@@ -224,8 +226,8 @@ export const poolPartyAttendees = pgTable("pool_party_attendees", {
 });
 
 export const insertPoolPartyAttendeeSchema = createInsertSchema(poolPartyAttendees).omit({
-  id: true,
-  createdAt: true,
+  id: true as const,
+  createdAt: true as const,
 });
 export type InsertPoolPartyAttendee = z.infer<typeof insertPoolPartyAttendeeSchema>;
 export type PoolPartyAttendee = typeof poolPartyAttendees.$inferSelect;
@@ -243,8 +245,8 @@ export const poolPartyVotes = pgTable("pool_party_votes", {
 ]);
 
 export const insertPoolPartyVoteSchema = createInsertSchema(poolPartyVotes).omit({
-  id: true,
-  createdAt: true,
+  id: true as const,
+  createdAt: true as const,
 });
 export type InsertPoolPartyVote = z.infer<typeof insertPoolPartyVoteSchema>;
 export type PoolPartyVote = typeof poolPartyVotes.$inferSelect;
@@ -259,8 +261,8 @@ export const poolPartySuggestions = pgTable("pool_party_suggestions", {
 });
 
 export const insertPoolPartySuggestionSchema = createInsertSchema(poolPartySuggestions).omit({
-  id: true,
-  createdAt: true,
+  id: true as const,
+  createdAt: true as const,
 });
 export type InsertPoolPartySuggestion = z.infer<typeof insertPoolPartySuggestionSchema>;
 export type PoolPartySuggestion = typeof poolPartySuggestions.$inferSelect;
@@ -277,9 +279,9 @@ export const verificationRequests = pgTable("verification_requests", {
 });
 
 export const insertVerificationRequestSchema = createInsertSchema(verificationRequests).omit({
-  id: true,
-  createdAt: true,
-  reviewedAt: true,
+  id: true as const,
+  createdAt: true as const,
+  reviewedAt: true as const,
 });
 export type InsertVerificationRequest = z.infer<typeof insertVerificationRequestSchema>;
 export type VerificationRequest = typeof verificationRequests.$inferSelect;

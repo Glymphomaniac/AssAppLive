@@ -90,7 +90,7 @@ export interface IStorage {
   getStripePrice(priceId: string): Promise<any>;
   getStripePricesForProduct(productId: string): Promise<any[]>;
   getStripeSubscription(subscriptionId: string): Promise<any>;
-  updateUserStripeInfo(userId: string, stripeInfo: { stripeCustomerId?: string; stripeSubscriptionId?: string }): Promise<User | undefined>;
+  updateUserStripeInfo(userId: string, stripeInfo: { stripeCustomerId?: string; stripeSubscriptionId?: string; pendingPaymentIntentId?: string | null; pendingSubscriptionId?: string | null }): Promise<User | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -453,7 +453,7 @@ export class DatabaseStorage implements IStorage {
     return result.rows[0] || null;
   }
 
-  async updateUserStripeInfo(userId: string, stripeInfo: { stripeCustomerId?: string; stripeSubscriptionId?: string }): Promise<User | undefined> {
+  async updateUserStripeInfo(userId: string, stripeInfo: { stripeCustomerId?: string; stripeSubscriptionId?: string; pendingPaymentIntentId?: string | null; pendingSubscriptionId?: string | null }): Promise<User | undefined> {
     const [user] = await db
       .update(users)
       .set({ ...stripeInfo, updatedAt: new Date() })
