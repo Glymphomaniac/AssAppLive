@@ -2,7 +2,7 @@
 
 ## Overview
 
-ASSAPP is an adults-only (21+) social matching and dating application with a bold, cyberpunk aesthetic. The app features location-based matching ("Radar"), roulette-style profile streaming ("DarkStar Drift"), and a voting/ranking system ("BootyVote"). It implements a tiered membership model (Guest, VIP, DarkStar) with verification requirements for premium tiers.
+ASSAPP is an adults-only (21+) social matching and dating application with a bold, cyberpunk aesthetic. The app features location-based matching ("Radar"), roulette-style profile streaming ("DarkStar Drift"), and a voting/ranking system ("BootyVote"). It implements a tiered membership model (Guest, "Just The Taint", "Just The Tip") with verification requirements for premium tiers. The Pride community section uses the same tier system.
 
 ## User Preferences
 
