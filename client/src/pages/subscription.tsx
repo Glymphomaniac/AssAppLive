@@ -121,9 +121,9 @@ export default function SubscriptionPage() {
     {
       name: "Just The Tip",
       tier: 3,
-      description: "Elites only. Verified status.",
+      description: "Premium access.",
       features: [
-        "DarkStar Verified™ Badge",
+        "All Taint features",
         "Private events access",
         "Concierge matching",
         "Incognito mode",
@@ -131,8 +131,24 @@ export default function SubscriptionPage() {
       ],
       bg: "bg-black",
       border: "border-accent",
-      buttonVariant: "ghost" as const,
+      buttonVariant: "default" as const,
+    },
+    {
+      name: "DarkStarVerified",
+      tier: 4,
+      description: "Invite only. Full verification required.",
+      features: [
+        "All Just The Tip features",
+        "DarkStar Verified™ Badge",
+        "Elite-only events",
+        "Personal concierge",
+        "Priority everything",
+      ],
+      bg: "bg-gradient-to-b from-amber-900/30 to-black",
+      border: "border-amber-500",
+      buttonVariant: "default" as const,
       exclusive: true,
+      inviteOnly: true,
     },
   ];
 
