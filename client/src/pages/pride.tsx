@@ -85,9 +85,9 @@ const TIER_CONFIG = [
   {
     name: "Just The Tip",
     tier: 3,
-    description: "Elites only. Verified status.",
+    description: "Premium access.",
     features: [
-      "DarkStar Verified™ Badge",
+      "All Taint features",
       "Private events access",
       "Concierge matching",
       "Incognito mode",
@@ -95,7 +95,21 @@ const TIER_CONFIG = [
     ],
     gradient: "from-pink-900 to-red-900",
     border: "border-pink-500/50",
+  },
+  {
+    name: "DarkStarVerified",
+    tier: 4,
+    description: "Invite only. Full verification required.",
+    features: [
+      "All Just The Tip features",
+      "DarkStar Verified™ Badge",
+      "Elite-only events",
+      "Personal concierge",
+    ],
+    gradient: "from-amber-900 to-yellow-900",
+    border: "border-amber-500/50",
     exclusive: true,
+    inviteOnly: true,
   },
 ];
 
