@@ -63,9 +63,7 @@ export const matches = pgTable("matches", {
   unique().on(table.userId1, table.userId2),
 ]);
 
-export const insertMatchSchema = createInsertSchema(matches, {
-  status: z.string().optional(),
-}).omit({
+export const insertMatchSchema = createInsertSchema(matches).omit({
   id: true,
   createdAt: true,
 });
@@ -81,9 +79,7 @@ export const messages = pgTable("messages", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const insertMessageSchema = createInsertSchema(messages, {
-  content: z.string(),
-}).omit({
+export const insertMessageSchema = createInsertSchema(messages).omit({
   id: true,
   createdAt: true,
 });
@@ -101,9 +97,7 @@ export const votes = pgTable("votes", {
   unique().on(table.voterId, table.targetId),
 ]);
 
-export const insertVoteSchema = createInsertSchema(votes, {
-  voteType: z.string(),
-}).omit({
+export const insertVoteSchema = createInsertSchema(votes).omit({
   id: true,
   createdAt: true,
 });
@@ -172,13 +166,7 @@ export const theaterRooms = pgTable("theater_rooms", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const insertTheaterRoomSchema = createInsertSchema(theaterRooms, {
-  name: z.string().min(1).max(100),
-  description: z.string().optional(),
-  category: z.string().optional(),
-  videoUrl: z.string().optional(),
-  videoTitle: z.string().optional(),
-}).omit({
+export const insertTheaterRoomSchema = createInsertSchema(theaterRooms).omit({
   id: true,
   createdAt: true,
 });
@@ -194,9 +182,7 @@ export const theaterMessages = pgTable("theater_messages", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const insertTheaterMessageSchema = createInsertSchema(theaterMessages, {
-  content: z.string().min(1).max(500),
-}).omit({
+export const insertTheaterMessageSchema = createInsertSchema(theaterMessages).omit({
   id: true,
   createdAt: true,
 });
@@ -233,10 +219,7 @@ export const poolPartyAttendees = pgTable("pool_party_attendees", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const insertPoolPartyAttendeeSchema = createInsertSchema(poolPartyAttendees, {
-  name: z.string().min(1).max(100),
-  imageUrl: z.string().optional(),
-}).omit({
+export const insertPoolPartyAttendeeSchema = createInsertSchema(poolPartyAttendees).omit({
   id: true,
   createdAt: true,
 });
@@ -255,9 +238,7 @@ export const poolPartyVotes = pgTable("pool_party_votes", {
   unique().on(table.voterId, table.attendeeId, table.isPride),
 ]);
 
-export const insertPoolPartyVoteSchema = createInsertSchema(poolPartyVotes, {
-  voteCount: z.number().min(1).max(2),
-}).omit({
+export const insertPoolPartyVoteSchema = createInsertSchema(poolPartyVotes).omit({
   id: true,
   createdAt: true,
 });
@@ -273,9 +254,7 @@ export const poolPartySuggestions = pgTable("pool_party_suggestions", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const insertPoolPartySuggestionSchema = createInsertSchema(poolPartySuggestions, {
-  content: z.string().min(1).max(500),
-}).omit({
+export const insertPoolPartySuggestionSchema = createInsertSchema(poolPartySuggestions).omit({
   id: true,
   createdAt: true,
 });
@@ -293,10 +272,7 @@ export const verificationRequests = pgTable("verification_requests", {
   reviewedAt: timestamp("reviewed_at"),
 });
 
-export const insertVerificationRequestSchema = createInsertSchema(verificationRequests, {
-  username: z.string().min(1).max(100),
-  imageData: z.string().optional(),
-}).omit({
+export const insertVerificationRequestSchema = createInsertSchema(verificationRequests).omit({
   id: true,
   createdAt: true,
   reviewedAt: true,
