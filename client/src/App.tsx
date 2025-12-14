@@ -61,10 +61,36 @@ class ErrorBoundary extends React.Component<
 function Router() {
   const { isAuthenticated, isLoading, user, error } = useAuth();
 
-  if (isLoading && user === undefined && error === undefined) {
+  // Debug logging for auth state
+  console.log("[ASSAPP Auth]", { isAuthenticated, isLoading, user: user ? "exists" : user, error: error?.message });
+
+  // Show loading screen while auth is being checked
+  if (isLoading) {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center">
-        <div className="text-white font-display text-2xl">ASSAPP</div>
+        <div className="text-center">
+          <div className="text-white font-display text-2xl mb-4">ASSAPP</div>
+          <div className="text-gray-400 text-sm">Loading...</div>
+        </div>
+      </div>
+    );
+  }
+
+  // Show error screen if auth check failed (not 401, but actual errors)
+  if (error && !isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-black flex items-center justify-center p-4">
+        <div className="bg-red-900/30 border border-red-500/50 rounded-lg p-6 max-w-md text-center">
+          <h1 className="text-white text-xl font-bold mb-2">Connection Issue</h1>
+          <p className="text-gray-300 mb-4">We're having trouble connecting. Please try again.</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="bg-primary hover:bg-primary/80 text-white px-6 py-2 rounded font-medium"
+            data-testid="button-retry-connection"
+          >
+            Retry
+          </button>
+        </div>
       </div>
     );
   }
@@ -90,7 +116,10 @@ function Router() {
     );
   }
 
-  const profileIncomplete = !user?.age || user?.latitude === null || user?.latitude === undefined || user?.longitude === null || user?.longitude === undefined;
+  // Check if profile is complete - age must be 21+ and location must be set
+  const hasValidAge = typeof user?.age === 'number' && user.age >= 21;
+  const hasLocation = typeof user?.latitude === 'number' && typeof user?.longitude === 'number';
+  const profileIncomplete = !hasValidAge || !hasLocation;
   
   if (profileIncomplete) {
     return <Onboarding />;
