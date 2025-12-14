@@ -197,19 +197,22 @@ export default function AppPreview() {
                         </CardContent>
 
                         <CardFooter className="pt-6">
-                            <Button 
-                                className={cn(
-                                    "w-full font-heading font-bold tracking-wide h-12",
-                                    tier.exclusive 
-                                        ? "bg-accent text-black hover:bg-accent/80" 
-                                        : tier.popular 
-                                            ? "bg-primary text-white hover:bg-primary/80 box-glow" 
-                                            : "hover:bg-white/10 text-white"
-                                )}
-                                variant={tier.buttonVariant === 'ghost' ? 'default' : tier.buttonVariant}
-                            >
-                                {tier.exclusive ? "APPLY NOW" : "SELECT PLAN"}
-                            </Button>
+                            <Link href="/subscription" className="w-full">
+                                <Button 
+                                    className={cn(
+                                        "w-full font-heading font-bold tracking-wide h-12",
+                                        tier.exclusive 
+                                            ? "bg-accent text-black hover:bg-accent/80" 
+                                            : tier.popular 
+                                                ? "bg-primary text-white hover:bg-primary/80 box-glow" 
+                                                : "hover:bg-white/10 text-white"
+                                    )}
+                                    variant={tier.buttonVariant === 'ghost' ? 'default' : tier.buttonVariant}
+                                    data-testid={`button-select-tier-${tier.name.toLowerCase().replace(/\s+/g, '-')}`}
+                                >
+                                    {tier.exclusive ? "APPLY NOW" : "SELECT PLAN"}
+                                </Button>
+                            </Link>
                         </CardFooter>
                         
                         {/* Decorative glow for exclusive card */}

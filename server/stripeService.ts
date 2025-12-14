@@ -31,11 +31,11 @@ export class StripeService {
     });
   }
 
-  async createIdentityVerificationSession(customerId: string, returnUrl: string) {
+  async createIdentityVerificationSession(userId: string, customerId: string, returnUrl: string) {
     const stripe = await getUncachableStripeClient();
     return await stripe.identity.verificationSessions.create({
       type: 'document',
-      metadata: { customerId },
+      metadata: { userId, customerId },
       options: {
         document: {
           require_id_number: false,

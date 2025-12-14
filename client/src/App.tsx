@@ -15,6 +15,10 @@ import TheaterRoom from "@/pages/theater-room";
 import PoolParty from "@/pages/pool-party";
 import PrideCommunity from "@/pages/pride";
 import DarkStarVerification from "@/pages/verification";
+import VerificationComplete from "@/pages/verification-complete";
+import SubscriptionPage from "@/pages/subscription";
+import CheckoutSuccess from "@/pages/checkout-success";
+import CheckoutCancel from "@/pages/checkout-cancel";
 import LegalPages from "@/pages/legal";
 import DemoHub from "@/pages/demo";
 import NotFound from "@/pages/not-found";
@@ -108,6 +112,7 @@ function Router() {
         <Route path="/pool-party" component={PoolParty} />
         <Route path="/pride" component={PrideCommunity} />
         <Route path="/verification" component={DarkStarVerification} />
+        <Route path="/verification/complete" component={VerificationComplete} />
         <Route path="/legal" component={LegalPages} />
         <Route path="/:rest*">
           <Redirect to="/" />
@@ -138,6 +143,10 @@ function Router() {
       <Route path="/pool-party" component={PoolParty} />
       <Route path="/pride" component={PrideCommunity} />
       <Route path="/verification" component={DarkStarVerification} />
+      <Route path="/verification/complete" component={VerificationComplete} />
+      <Route path="/subscription" component={SubscriptionPage} />
+      <Route path="/checkout/success" component={CheckoutSuccess} />
+      <Route path="/checkout/cancel" component={CheckoutCancel} />
       <Route path="/legal" component={LegalPages} />
       <Route component={NotFound} />
     </Switch>
