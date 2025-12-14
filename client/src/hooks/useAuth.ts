@@ -3,19 +3,19 @@ import type { User } from "@shared/schema";
 import { getQueryFn } from "@/lib/queryClient";
 
 export function useAuth() {
-  const { data: user, isLoading } = useQuery<User | null>({
+  const { data: user, isLoading, error } = useQuery<User | null>({
     queryKey: ["/api/auth/user"],
     queryFn: getQueryFn<User | null>({ on401: "returnNull" }),
-    staleTime: 0,
-    gcTime: 0,
-    refetchOnWindowFocus: "stale",
-    refetchOnReconnect: "stale",
-    refetchOnMount: "stale",
+    staleTime: 1000 * 60 * 5, // 5 minutes
+    refetchOnWindowFocus: true,
+    refetchOnMount: true, // Always check auth on mount
+    retry: 1, // Retry once on failure (helps with session timing)
   });
 
   return {
     user,
     isLoading,
+    error,
     isAuthenticated: !!user,
   };
 }
