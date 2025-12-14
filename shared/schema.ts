@@ -39,6 +39,10 @@ export const users = pgTable("users", {
   tier: integer("tier").default(1).notNull(), // 1 = Guest, 2 = The Taint (VIP), 3 = Just The Tip (DarkStar Verified)
   verified: boolean("verified").default(false).notNull(),
   verificationPending: boolean("verification_pending").default(false),
+  ageVerified: boolean("age_verified").default(false), // ID verification passed
+  ageVerifiedAt: timestamp("age_verified_at"),
+  stripeCustomerId: varchar("stripe_customer_id"),
+  stripeSubscriptionId: varchar("stripe_subscription_id"),
   latitude: doublePrecision("latitude"),
   longitude: doublePrecision("longitude"),
   status: varchar("status").default("offline"), // online, away, offline
