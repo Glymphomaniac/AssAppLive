@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
-import { insertMatchSchema, insertMessageSchema, insertVoteSchema, insertTheaterRoomSchema, insertTheaterMessageSchema } from "@shared/schema";
+import { insertMatchSchema, insertMessageSchema, insertVoteSchema, insertTheaterRoomSchema, insertTheaterMessageSchema, insertPrideRoomSchema, insertPrideMessageSchema, insertPoolEventSchema, insertPoolAttendeeSchema, insertPoolVoteSchema } from "@shared/schema";
 import { stripeService } from "./stripeService";
 import { getStripePublishableKey } from "./stripeClient";
 
@@ -468,6 +468,269 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching verification status:", error);
       res.status(500).json({ message: "Failed to fetch verification status" });
+    }
+  });
+
+  // Pride room routes
+  app.get('/api/pride/rooms', async (req, res) => {
+    try {
+      const rooms = await storage.getAllPrideRooms();
+      res.json(rooms);
+    } catch (error) {
+      console.error("Error fetching pride rooms:", error);
+      res.status(500).json({ message: "Failed to fetch pride rooms" });
+    }
+  });
+
+  app.get('/api/pride/rooms/:id', async (req, res) => {
+    try {
+      const roomId = parseInt(req.params.id);
+      const room = await storage.getPrideRoom(roomId);
+      if (!room) {
+        return res.status(404).json({ message: "Room not found" });
+      }
+      res.json(room);
+    } catch (error) {
+      console.error("Error fetching pride room:", error);
+      res.status(500).json({ message: "Failed to fetch pride room" });
+    }
+  });
+
+  app.post('/api/pride/rooms', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validatedData = insertPrideRoomSchema.parse({
+        ...req.body,
+        hostId: userId,
+      });
+      const room = await storage.createPrideRoom(validatedData);
+      res.status(201).json(room);
+    } catch (error) {
+      console.error("Error creating pride room:", error);
+      res.status(500).json({ message: "Failed to create pride room" });
+    }
+  });
+
+  app.patch('/api/pride/rooms/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const roomId = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      const room = await storage.getPrideRoom(roomId);
+      if (!room) {
+        return res.status(404).json({ message: "Room not found" });
+      }
+      if (room.hostId !== userId) {
+        return res.status(403).json({ message: "Only the host can update this room" });
+      }
+      const validatedData = insertPrideRoomSchema.partial().parse(req.body);
+      const updatedRoom = await storage.updatePrideRoom(roomId, validatedData);
+      res.json(updatedRoom);
+    } catch (error) {
+      console.error("Error updating pride room:", error);
+      res.status(500).json({ message: "Failed to update pride room" });
+    }
+  });
+
+  app.delete('/api/pride/rooms/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const roomId = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      const room = await storage.getPrideRoom(roomId);
+      if (!room) {
+        return res.status(404).json({ message: "Room not found" });
+      }
+      if (room.hostId !== userId) {
+        return res.status(403).json({ message: "Only the host can delete this room" });
+      }
+      await storage.deletePrideRoom(roomId);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting pride room:", error);
+      res.status(500).json({ message: "Failed to delete pride room" });
+    }
+  });
+
+  app.get('/api/pride/rooms/:id/messages', async (req, res) => {
+    try {
+      const roomId = parseInt(req.params.id);
+      const limit = parseInt(req.query.limit as string) || 100;
+      const messages = await storage.getPrideRoomMessages(roomId, limit);
+      res.json(messages);
+    } catch (error) {
+      console.error("Error fetching pride messages:", error);
+      res.status(500).json({ message: "Failed to fetch messages" });
+    }
+  });
+
+  app.post('/api/pride/rooms/:id/messages', isAuthenticated, async (req: any, res) => {
+    try {
+      const roomId = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      const room = await storage.getPrideRoom(roomId);
+      if (!room) {
+        return res.status(404).json({ message: "Room not found" });
+      }
+      const validatedData = insertPrideMessageSchema.parse({
+        roomId,
+        userId,
+        content: req.body.content,
+      });
+      const message = await storage.createPrideMessage(validatedData);
+      res.status(201).json(message);
+    } catch (error) {
+      console.error("Error creating pride message:", error);
+      res.status(500).json({ message: "Failed to send message" });
+    }
+  });
+
+  // Pool Party event routes
+  app.get('/api/pool/events', async (req, res) => {
+    try {
+      const events = await storage.getAllPoolEvents();
+      res.json(events);
+    } catch (error) {
+      console.error("Error fetching pool events:", error);
+      res.status(500).json({ message: "Failed to fetch pool events" });
+    }
+  });
+
+  app.get('/api/pool/events/:id', async (req, res) => {
+    try {
+      const eventId = parseInt(req.params.id);
+      const event = await storage.getPoolEvent(eventId);
+      if (!event) {
+        return res.status(404).json({ message: "Event not found" });
+      }
+      res.json(event);
+    } catch (error) {
+      console.error("Error fetching pool event:", error);
+      res.status(500).json({ message: "Failed to fetch pool event" });
+    }
+  });
+
+  app.post('/api/pool/events', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validatedData = insertPoolEventSchema.parse({
+        ...req.body,
+        hostId: userId,
+      });
+      const event = await storage.createPoolEvent(validatedData);
+      res.status(201).json(event);
+    } catch (error) {
+      console.error("Error creating pool event:", error);
+      res.status(500).json({ message: "Failed to create pool event" });
+    }
+  });
+
+  app.patch('/api/pool/events/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const eventId = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      const event = await storage.getPoolEvent(eventId);
+      if (!event) {
+        return res.status(404).json({ message: "Event not found" });
+      }
+      if (event.hostId !== userId) {
+        return res.status(403).json({ message: "Only the host can update this event" });
+      }
+      const validatedData = insertPoolEventSchema.partial().parse(req.body);
+      const updatedEvent = await storage.updatePoolEvent(eventId, validatedData);
+      res.json(updatedEvent);
+    } catch (error) {
+      console.error("Error updating pool event:", error);
+      res.status(500).json({ message: "Failed to update pool event" });
+    }
+  });
+
+  app.delete('/api/pool/events/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const eventId = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      const event = await storage.getPoolEvent(eventId);
+      if (!event) {
+        return res.status(404).json({ message: "Event not found" });
+      }
+      if (event.hostId !== userId) {
+        return res.status(403).json({ message: "Only the host can delete this event" });
+      }
+      await storage.deletePoolEvent(eventId);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting pool event:", error);
+      res.status(500).json({ message: "Failed to delete pool event" });
+    }
+  });
+
+  app.get('/api/pool/events/:id/attendees', async (req, res) => {
+    try {
+      const eventId = parseInt(req.params.id);
+      const attendees = await storage.getPoolEventAttendees(eventId);
+      res.json(attendees);
+    } catch (error) {
+      console.error("Error fetching pool attendees:", error);
+      res.status(500).json({ message: "Failed to fetch attendees" });
+    }
+  });
+
+  app.post('/api/pool/events/:id/attend', isAuthenticated, async (req: any, res) => {
+    try {
+      const eventId = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      const { status } = req.body;
+      const validatedData = insertPoolAttendeeSchema.parse({
+        eventId,
+        userId,
+        status: status || "going",
+      });
+      const attendee = await storage.setPoolAttendee(validatedData);
+      res.status(201).json(attendee);
+    } catch (error) {
+      console.error("Error setting pool attendee:", error);
+      res.status(500).json({ message: "Failed to set attendance" });
+    }
+  });
+
+  app.delete('/api/pool/events/:id/attend', isAuthenticated, async (req: any, res) => {
+    try {
+      const eventId = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      await storage.removePoolAttendee(eventId, userId);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error removing pool attendee:", error);
+      res.status(500).json({ message: "Failed to remove attendance" });
+    }
+  });
+
+  app.post('/api/pool/events/:id/vote', isAuthenticated, async (req: any, res) => {
+    try {
+      const eventId = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      const { targetId, voteType } = req.body;
+      const validatedData = insertPoolVoteSchema.parse({
+        eventId,
+        voterId: userId,
+        targetId,
+        voteType,
+      });
+      const vote = await storage.createPoolVote(validatedData);
+      res.status(201).json(vote);
+    } catch (error) {
+      console.error("Error creating pool vote:", error);
+      res.status(500).json({ message: "Failed to vote" });
+    }
+  });
+
+  app.get('/api/pool/events/:id/hotlist', async (req, res) => {
+    try {
+      const eventId = parseInt(req.params.id);
+      const limit = parseInt(req.query.limit as string) || 10;
+      const hotList = await storage.getPoolEventHotList(eventId, limit);
+      res.json(hotList);
+    } catch (error) {
+      console.error("Error fetching pool hotlist:", error);
+      res.status(500).json({ message: "Failed to fetch hotlist" });
     }
   });
 
