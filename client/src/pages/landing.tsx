@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { Link } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { GlitchText } from "@/components/ui/glitch-text";
@@ -7,9 +7,120 @@ import { DarkStarBadge } from "@/components/darkstar-badge";
 import heroBg from "@assets/generated_images/dark_cinematic_nightclub_silhouette_background.png";
 import { Volume2, VolumeX, ChevronRight } from "lucide-react";
 
+// Procedural audio for slow bass beats with tom tom and cow bell
+function useProceduralAudio(muted: boolean) {
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const gainNodeRef = useRef<GainNode | null>(null);
+
+  const playBass = useCallback((ctx: AudioContext, gain: GainNode) => {
+    const osc = ctx.createOscillator();
+    const oscGain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(55, ctx.currentTime); // Low bass note
+    oscGain.gain.setValueAtTime(0.3, ctx.currentTime);
+    oscGain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.8);
+    osc.connect(oscGain).connect(gain);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 0.8);
+  }, []);
+
+  const playTomTom = useCallback((ctx: AudioContext, gain: GainNode) => {
+    const osc = ctx.createOscillator();
+    const oscGain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(150, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(80, ctx.currentTime + 0.15);
+    oscGain.gain.setValueAtTime(0.2, ctx.currentTime);
+    oscGain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
+    osc.connect(oscGain).connect(gain);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 0.15);
+  }, []);
+
+  const playCowbell = useCallback((ctx: AudioContext, gain: GainNode) => {
+    const osc = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const oscGain = ctx.createGain();
+    osc.type = 'square';
+    osc2.type = 'square';
+    osc.frequency.setValueAtTime(800, ctx.currentTime);
+    osc2.frequency.setValueAtTime(540, ctx.currentTime);
+    oscGain.gain.setValueAtTime(0.1, ctx.currentTime);
+    oscGain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
+    osc.connect(oscGain);
+    osc2.connect(oscGain);
+    oscGain.connect(gain);
+    osc.start(ctx.currentTime);
+    osc2.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 0.1);
+    osc2.stop(ctx.currentTime + 0.1);
+  }, []);
+
+  useEffect(() => {
+    if (muted) {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+      if (audioContextRef.current) {
+        audioContextRef.current.close();
+        audioContextRef.current = null;
+      }
+      return;
+    }
+
+    // Start audio
+    const ctx = new AudioContext();
+    audioContextRef.current = ctx;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.5, ctx.currentTime);
+    gain.connect(ctx.destination);
+    gainNodeRef.current = gain;
+
+    let beat = 0;
+    const bpm = 70; // Slow tempo
+    const beatInterval = (60 / bpm) * 1000;
+
+    const playBeat = () => {
+      if (!audioContextRef.current || !gainNodeRef.current) return;
+      
+      // Bass on beats 1 and 3
+      if (beat % 4 === 0 || beat % 4 === 2) {
+        playBass(audioContextRef.current, gainNodeRef.current);
+      }
+      // Tom tom on beat 2
+      if (beat % 4 === 1) {
+        playTomTom(audioContextRef.current, gainNodeRef.current);
+      }
+      // Cowbell on beat 4
+      if (beat % 4 === 3) {
+        playCowbell(audioContextRef.current, gainNodeRef.current);
+      }
+      
+      beat = (beat + 1) % 16;
+    };
+
+    playBeat(); // Play immediately
+    intervalRef.current = setInterval(playBeat, beatInterval);
+
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+      }
+      if (audioContextRef.current) {
+        audioContextRef.current.close();
+      }
+    };
+  }, [muted, playBass, playTomTom, playCowbell]);
+}
+
 export default function LandingPage() {
   const [stage, setStage] = useState(0); // 0: Intro, 1: Taglines, 2: CTA
   const [muted, setMuted] = useState(true);
+
+  // Procedural audio hook
+  useProceduralAudio(muted);
 
   useEffect(() => {
     // Simulate the video timing sequence

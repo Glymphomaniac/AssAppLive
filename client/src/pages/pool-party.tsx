@@ -14,6 +14,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/useAuth";
 import { format } from "date-fns";
 import type { PoolEvent } from "@shared/schema";
+import poolBg from "@assets/generated_images/luxury_nighttime_rooftop_pool.png";
 
 export default function PoolParty() {
   const { isAuthenticated, user } = useAuth();
@@ -54,7 +55,12 @@ export default function PoolParty() {
 
   return (
     <div className="min-h-screen bg-black text-white">
-      <div className="fixed inset-0 bg-gradient-to-b from-cyan-900/20 via-blue-900/10 to-black pointer-events-none" />
+      {/* Luxury Pool Background */}
+      <div 
+        className="fixed inset-0 bg-cover bg-center bg-no-repeat"
+        style={{ backgroundImage: `url(${poolBg})` }}
+      />
+      <div className="fixed inset-0 bg-gradient-to-b from-black/70 via-black/50 to-black pointer-events-none" />
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         {[...Array(15)].map((_, i) => (
           <motion.div

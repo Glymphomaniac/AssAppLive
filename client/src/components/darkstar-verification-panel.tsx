@@ -17,7 +17,7 @@ const statusConfigs: Record<VerificationStatus, StatusConfig> = {
   unverified: {
     icon: <Shield className="w-8 h-8" />,
     title: "ID Verification Required",
-    description: "Complete ID verification to unlock DarkStar Verified status and access exclusive features.",
+    description: "Users shall submit their personal ID for verification. Not everyone will be accepted. Allow 72hrs for response. If denied, do not resubmit for 48hrs. If accepted, a fee of $19.99 will be charged for access to all features and two extra entry submissions for the first annual pool party. Date TBD.",
     buttonText: "Start Verification",
     color: "text-gray-400",
   },
