@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { ChevronLeft, Check, Lock, Star, Zap, Shield, Radar, Wind, Flame, Tv } from "lucide-react";
+import { ChevronLeft, Check, Lock, Star, Zap, Shield, Radar, Wind, Flame, Tv, Heart, Waves } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
@@ -92,6 +92,16 @@ export default function AppPreview() {
            <span className="font-display font-bold text-xl tracking-tighter">ASSAPP</span>
         </div>
         <div className="flex items-center gap-4">
+            <Link href="/pride">
+                <Button variant="ghost" size="icon" className="text-pink-400 hover:text-pink-300 hover:bg-pink-500/10" data-tour="pride" data-testid="link-pride">
+                    <Heart className="w-6 h-6" />
+                </Button>
+            </Link>
+            <Link href="/pool">
+                <Button variant="ghost" size="icon" className="text-cyan-400 hover:text-cyan-300 hover:bg-cyan-500/10" data-tour="pool" data-testid="link-pool">
+                    <Waves className="w-6 h-6" />
+                </Button>
+            </Link>
             <Link href="/theater">
                 <Button variant="ghost" size="icon" className="text-pink-400 hover:text-pink-300 hover:bg-pink-500/10" data-tour="theater" data-testid="link-theater">
                     <Tv className="w-6 h-6" />
