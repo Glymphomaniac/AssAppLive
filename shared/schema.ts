@@ -334,6 +334,22 @@ export const insertPoolVoteSchema = createInsertSchema(poolVotes, {
 export type InsertPoolVote = z.infer<typeof insertPoolVoteSchema>;
 export type PoolVote = typeof poolVotes.$inferSelect;
 
+// Access Passes table (for 24hr All Access Pass)
+export const accessPasses = pgTable("access_passes", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  passType: varchar("pass_type").notNull(), // "24hr_all_access"
+  stripeSessionId: varchar("stripe_session_id"),
+  purchasedAt: timestamp("purchased_at").defaultNow().notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+});
+
+export const insertAccessPassSchema = createInsertSchema(accessPasses).omit({
+  id: true,
+});
+export type InsertAccessPass = z.infer<typeof insertAccessPassSchema>;
+export type AccessPass = typeof accessPasses.$inferSelect;
+
 // Pride Relations
 export const prideRoomsRelations = relations(prideRooms, ({ one, many }) => ({
   host: one(users, {

@@ -10,6 +10,7 @@ import {
   poolEvents,
   poolAttendees,
   poolVotes,
+  accessPasses,
   type User,
   type UpsertUser,
   type Match,
@@ -32,6 +33,8 @@ import {
   type InsertPoolAttendee,
   type PoolVote,
   type InsertPoolVote,
+  type AccessPass,
+  type InsertAccessPass,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, sql, desc } from "drizzle-orm";
@@ -92,6 +95,10 @@ export interface IStorage {
   removePoolAttendee(eventId: number, userId: string): Promise<boolean>;
   createPoolVote(vote: InsertPoolVote): Promise<PoolVote>;
   getPoolEventHotList(eventId: number, limit?: number): Promise<Array<User & { hotVotes: number }>>;
+
+  // Access pass operations
+  createAccessPass(pass: InsertAccessPass): Promise<AccessPass>;
+  getUserActivePass(userId: string): Promise<AccessPass | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -504,6 +511,28 @@ export class DatabaseStorage implements IStorage {
       .orderBy(sql`COUNT(CASE WHEN ${poolVotes.voteType} = 'hot' THEN 1 END) DESC`)
       .limit(limit);
     return topUsers.map(row => ({ ...row.user, hotVotes: Number(row.hotVotes || 0) }));
+  }
+
+  // Access pass operations
+  async createAccessPass(passData: InsertAccessPass): Promise<AccessPass> {
+    const [pass] = await db.insert(accessPasses).values(passData).returning();
+    return pass;
+  }
+
+  async getUserActivePass(userId: string): Promise<AccessPass | undefined> {
+    const now = new Date();
+    const [pass] = await db
+      .select()
+      .from(accessPasses)
+      .where(
+        and(
+          eq(accessPasses.userId, userId),
+          sql`${accessPasses.expiresAt} > ${now}`
+        )
+      )
+      .orderBy(desc(accessPasses.expiresAt))
+      .limit(1);
+    return pass;
   }
 }
 
