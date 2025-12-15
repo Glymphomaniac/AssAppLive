@@ -10,7 +10,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/queryClient";
 import { cn } from "@/lib/utils";
-import poolBg from "@assets/generated_images/abstract_pool_party_water_splash_luxury.png";
+import poolBg from "@assets/generated_images/luxury_pool_water_background.png";
 
 interface Attendee {
   id: number;
