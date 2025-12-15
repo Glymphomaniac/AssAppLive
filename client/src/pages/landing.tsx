@@ -81,46 +81,46 @@ function useProceduralAudio(muted: boolean) {
       return;
     }
 
-    const ctx = new AudioContext();
-    audioContextRef.current = ctx;
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.6, ctx.currentTime);
-    gain.connect(ctx.destination);
-    gainNodeRef.current = gain;
+    try {
+      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      audioContextRef.current = ctx;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.6, ctx.currentTime);
+      gain.connect(ctx.destination);
+      gainNodeRef.current = gain;
 
-    let beat = 0;
-    const bpm = 55;
-    const beatInterval = (60 / bpm) * 1000;
+      let beat = 0;
+      const bpm = 55;
+      const beatInterval = (60 / bpm) * 1000;
 
-    const playBeat = () => {
-      if (!audioContextRef.current || !gainNodeRef.current) return;
-      
-      // Deep bass on beat 1
-      if (beat % 8 === 0) {
-        playDeepBass(audioContextRef.current, gainNodeRef.current);
-      }
-      // Low tom on beats 3 and 5
-      if (beat % 8 === 2 || beat % 8 === 4) {
-        playLowTom(audioContextRef.current, gainNodeRef.current);
-      }
-      // High tom on beat 7
-      if (beat % 8 === 6) {
-        playHighTom(audioContextRef.current, gainNodeRef.current);
-      }
-      // Secondary bass hit on beat 5
-      if (beat % 8 === 4) {
-        setTimeout(() => {
-          if (audioContextRef.current && gainNodeRef.current) {
+      const playBeat = () => {
+        if (!audioContextRef.current || !gainNodeRef.current) return;
+        
+        try {
+          // Deep bass on beat 1
+          if (beat % 8 === 0) {
             playDeepBass(audioContextRef.current, gainNodeRef.current);
           }
-        }, beatInterval * 0.5);
-      }
-      
-      beat = (beat + 1) % 8;
-    };
+          // Low tom on beats 3 and 5
+          if (beat % 8 === 2 || beat % 8 === 4) {
+            playLowTom(audioContextRef.current, gainNodeRef.current);
+          }
+          // High tom on beat 7
+          if (beat % 8 === 6) {
+            playHighTom(audioContextRef.current, gainNodeRef.current);
+          }
+          
+          beat = (beat + 1) % 8;
+        } catch (e) {
+          console.debug('Audio playback error:', e);
+        }
+      };
 
-    playBeat();
-    intervalRef.current = setInterval(playBeat, beatInterval);
+      playBeat();
+      intervalRef.current = setInterval(playBeat, beatInterval);
+    } catch (e) {
+      console.debug('Audio context initialization error:', e);
+    }
 
     return () => {
       if (intervalRef.current) {
