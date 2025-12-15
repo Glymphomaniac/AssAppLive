@@ -48,7 +48,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
+      let user = await storage.getUser(userId);
+      
+      if (user?.stripeCustomerId) {
+        // Sync tier from Stripe subscription
+        try {
+          const subscription = await storage.getCustomerActiveSubscription(user.stripeCustomerId);
+          if (subscription) {
+            const product = await storage.getStripeProduct(subscription.product_id);
+            const tierNum = product?.metadata?.tier ? parseInt(product.metadata.tier) : 1;
+            if (tierNum !== user.tier) {
+              user = await storage.updateUserProfile(userId, { 
+                tier: tierNum,
+                stripeSubscriptionId: subscription.id 
+              });
+            }
+          } else if (user.tier > 1) {
+            // No active subscription but user has premium tier - reset to guest
+            user = await storage.updateUserProfile(userId, { tier: 1, stripeSubscriptionId: null });
+          }
+        } catch (syncError) {
+          console.error("Error syncing tier from Stripe:", syncError);
+        }
+      }
+      
       res.json(user);
     } catch (error) {
       console.error("Error fetching user:", error);
