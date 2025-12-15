@@ -16,7 +16,7 @@ import avatar2 from "@assets/generated_images/neon_portrait_2.png";
 import avatar3 from "@assets/generated_images/neon_portrait_3.png";
 import avatar4 from "@assets/generated_images/neon_portrait_4.png";
 
-// Mock Data
+// Mock Data with varied distances across the full range
 const MOCK_USERS = [
   { id: 1, name: "Kiera", age: 24, dist: 0.8, img: avatar1, verified: true, status: "Online", bio: "Night owl. Techno lover. Just the tip." },
   { id: 2, name: "Jaxon", age: 27, dist: 2.1, img: avatar2, verified: false, status: "Away", bio: "Gym rat. Looking for a spotter." },
@@ -24,6 +24,11 @@ const MOCK_USERS = [
   { id: 4, name: "Marcus", age: 29, dist: 4.8, img: avatar4, verified: true, status: "Active 5m ago", bio: "Here for a good time, not a long time." },
   { id: 5, name: "Lexi", age: 25, dist: 1.2, img: avatar1, verified: false, status: "Online", bio: "Swipe right if you have a boat." },
   { id: 6, name: "Ty", age: 26, dist: 4.2, img: avatar2, verified: true, status: "Online", bio: "DarkStar Elite member." },
+  { id: 7, name: "Jade", age: 28, dist: 15, img: avatar3, verified: true, status: "Online", bio: "Road tripper. Meet me halfway." },
+  { id: 8, name: "Kai", age: 31, dist: 35, img: avatar4, verified: false, status: "Active 1h ago", bio: "Worth the drive." },
+  { id: 9, name: "Nina", age: 23, dist: 52, img: avatar1, verified: true, status: "Online", bio: "Long distance vibes." },
+  { id: 10, name: "Dex", age: 30, dist: 78, img: avatar2, verified: true, status: "Away", bio: "Catch me if you can." },
+  { id: 11, name: "Sky", age: 26, dist: 95, img: avatar3, verified: false, status: "Online", bio: "Edge of the map explorer." },
 ];
 
 export default function RadarMatch() {
@@ -122,19 +127,23 @@ export default function RadarMatch() {
       <div className="absolute bottom-8 left-1/2 -translate-x-1/2 w-full max-w-sm px-8 z-20">
          <div className="bg-black/60 backdrop-blur-xl border border-white/10 rounded-2xl p-4 shadow-2xl">
             <div className="flex justify-between text-xs text-gray-400 font-mono mb-3">
-                <span>1 MILE</span>
-                <span className="text-primary font-bold">{radius[0]} MILES</span>
-                <span>5 MILES</span>
+                <span>1 MI</span>
+                <span className="text-primary font-bold">{radius[0]} {radius[0] === 1 ? 'MILE' : 'MILES'}</span>
+                <span>100 MI</span>
             </div>
             <Slider 
                 defaultValue={[5]} 
-                max={5} 
+                max={100} 
                 min={1} 
-                step={0.1} 
+                step={1} 
                 value={radius}
                 onValueChange={setRadius}
                 className="cursor-pointer"
+                data-testid="slider-radar-distance"
             />
+            <div className="flex justify-center mt-2">
+                <span className="text-xs text-gray-500 font-mono">50 MI CENTER</span>
+            </div>
          </div>
       </div>
 
