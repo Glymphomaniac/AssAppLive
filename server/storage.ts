@@ -90,6 +90,7 @@ export interface IStorage {
   getStripePrice(priceId: string): Promise<any>;
   getStripePricesForProduct(productId: string): Promise<any[]>;
   getStripeSubscription(subscriptionId: string): Promise<any>;
+  getCustomerActiveSubscription(customerId: string): Promise<any>;
   updateUserStripeInfo(userId: string, stripeInfo: { stripeCustomerId?: string; stripeSubscriptionId?: string; pendingPaymentIntentId?: string | null; pendingSubscriptionId?: string | null }): Promise<User | undefined>;
 }
 
@@ -449,6 +450,13 @@ export class DatabaseStorage implements IStorage {
   async getStripeSubscription(subscriptionId: string): Promise<any> {
     const result = await db.execute(
       sql`SELECT * FROM stripe.subscriptions WHERE id = ${subscriptionId}`
+    );
+    return result.rows[0] || null;
+  }
+
+  async getCustomerActiveSubscription(customerId: string): Promise<any> {
+    const result = await db.execute(
+      sql`SELECT * FROM stripe.subscriptions WHERE customer = ${customerId} AND status = 'active' ORDER BY created DESC LIMIT 1`
     );
     return result.rows[0] || null;
   }
