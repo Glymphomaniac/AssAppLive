@@ -30,7 +30,7 @@ import {
   type VerificationRequest,
   type InsertVerificationRequest,
 } from "@shared/schema";
-import { db } from "./db";
+import { db, pool } from "./db";
 import { eq, and, or, sql, desc } from "drizzle-orm";
 
 // Interface for storage operations
@@ -397,22 +397,34 @@ export class DatabaseStorage implements IStorage {
 
   // Stripe operations - query from stripe schema (managed by stripe-replit-sync)
   async getStripeProduct(productId: string): Promise<any> {
-    const result = await db.execute(
-      sql`SELECT * FROM stripe.products WHERE id = ${productId}`
-    );
-    return result.rows[0] || null;
+    try {
+      const result = await pool.query(
+        'SELECT * FROM stripe.products WHERE id = $1',
+        [productId]
+      );
+      return result.rows[0] || null;
+    } catch (error) {
+      console.error("Error getting Stripe product:", error);
+      return null;
+    }
   }
 
   async listStripeProducts(active: boolean = true): Promise<any[]> {
-    const result = await db.execute(
-      sql`SELECT * FROM stripe.products WHERE active = ${active} ORDER BY name`
-    );
-    return result.rows;
+    try {
+      const result = await pool.query(
+        'SELECT * FROM stripe.products WHERE active = $1 ORDER BY name',
+        [active]
+      );
+      return result.rows;
+    } catch (error) {
+      console.error("Error listing Stripe products:", error);
+      return [];
+    }
   }
 
   async listStripeProductsWithPrices(active: boolean = true): Promise<any[]> {
-    const result = await db.execute(
-      sql`
+    try {
+      const result = await pool.query(`
         SELECT 
           p.id as product_id,
           p.name as product_name,
@@ -426,39 +438,66 @@ export class DatabaseStorage implements IStorage {
           pr.active as price_active
         FROM stripe.products p
         LEFT JOIN stripe.prices pr ON pr.product = p.id AND pr.active = true
-        WHERE p.active = ${active}
+        WHERE p.active = $1
         ORDER BY p.name, pr.unit_amount
-      `
-    );
-    return result.rows;
+      `, [active]);
+      return result.rows;
+    } catch (error) {
+      console.error("Error listing Stripe products with prices:", error);
+      return [];
+    }
   }
 
   async getStripePrice(priceId: string): Promise<any> {
-    const result = await db.execute(
-      sql`SELECT * FROM stripe.prices WHERE id = ${priceId}`
-    );
-    return result.rows[0] || null;
+    try {
+      const result = await pool.query(
+        'SELECT * FROM stripe.prices WHERE id = $1',
+        [priceId]
+      );
+      return result.rows[0] || null;
+    } catch (error) {
+      console.error("Error getting Stripe price:", error);
+      return null;
+    }
   }
 
   async getStripePricesForProduct(productId: string): Promise<any[]> {
-    const result = await db.execute(
-      sql`SELECT * FROM stripe.prices WHERE product = ${productId} AND active = true`
-    );
-    return result.rows;
+    try {
+      const result = await pool.query(
+        'SELECT * FROM stripe.prices WHERE product = $1 AND active = true',
+        [productId]
+      );
+      return result.rows;
+    } catch (error) {
+      console.error("Error getting Stripe prices for product:", error);
+      return [];
+    }
   }
 
   async getStripeSubscription(subscriptionId: string): Promise<any> {
-    const result = await db.execute(
-      sql`SELECT * FROM stripe.subscriptions WHERE id = ${subscriptionId}`
-    );
-    return result.rows[0] || null;
+    try {
+      const result = await pool.query(
+        'SELECT * FROM stripe.subscriptions WHERE id = $1',
+        [subscriptionId]
+      );
+      return result.rows[0] || null;
+    } catch (error) {
+      console.error("Error getting Stripe subscription:", error);
+      return null;
+    }
   }
 
   async getCustomerActiveSubscription(customerId: string): Promise<any> {
-    const result = await db.execute(
-      sql`SELECT * FROM stripe.subscriptions WHERE customer = ${customerId} AND status = 'active' ORDER BY "created" DESC LIMIT 1`
-    );
-    return result.rows[0] || null;
+    try {
+      const result = await pool.query(
+        'SELECT * FROM stripe.subscriptions WHERE customer = $1 AND status = $2 ORDER BY "created" DESC LIMIT 1',
+        [customerId, 'active']
+      );
+      return result.rows[0] || null;
+    } catch (error) {
+      console.error("Error getting customer active subscription:", error);
+      return null;
+    }
   }
 
   async updateUserStripeInfo(userId: string, stripeInfo: { stripeCustomerId?: string; stripeSubscriptionId?: string; pendingPaymentIntentId?: string | null; pendingSubscriptionId?: string | null }): Promise<User | undefined> {
