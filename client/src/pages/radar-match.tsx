@@ -1,13 +1,14 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { MapPin, Navigation, X, Heart, MessageCircle, Zap, Shield, Radar } from "lucide-react";
+import { MapPin, Navigation, X, Heart, MessageCircle, Zap, Shield, Radar, Lock } from "lucide-react";
 import { Link } from "wouter";
 import { DarkStarBadge } from "@/components/darkstar-badge";
+import { useAuth } from "@/hooks/useAuth";
 
 // Import Assets
 import mapBg from "@assets/generated_images/dark_mode_futuristic_city_map_ui_background.png";
@@ -32,8 +33,25 @@ const MOCK_USERS = [
 ];
 
 export default function RadarMatch() {
+  const { user, isLoading, isAuthenticated } = useAuth();
+  
+  // Tier restrictions only apply to authenticated tier 1 users (Just the Taint members)
+  // Unauthenticated visitors and higher tier users get full access
+  const isTier1Member = isAuthenticated && user?.tier === 1;
+  
+  // Tier 1 (Just the Taint) is limited to 1-5 mile radius
+  const maxRadius = isTier1Member ? 5 : 100;
+  const isTierRestricted = !isLoading && isTier1Member;
+  
   const [radius, setRadius] = useState([5]);
   const [selectedUser, setSelectedUser] = useState<typeof MOCK_USERS[0] | null>(null);
+  
+  // Clamp radius if user tier changes and current radius exceeds max
+  useEffect(() => {
+    if (radius[0] > maxRadius) {
+      setRadius([maxRadius]);
+    }
+  }, [maxRadius, radius]);
 
   // Filter users based on radius
   const visibleUsers = useMemo(() => {
@@ -126,14 +144,20 @@ export default function RadarMatch() {
       {/* RADIUS SLIDER */}
       <div className="absolute bottom-8 left-1/2 -translate-x-1/2 w-full max-w-sm px-8 z-20">
          <div className="bg-black/60 backdrop-blur-xl border border-white/10 rounded-2xl p-4 shadow-2xl">
+            {isTierRestricted && (
+              <div className="flex items-center gap-2 text-xs text-amber-400 mb-3 bg-amber-500/10 px-3 py-2 rounded-lg">
+                <Lock className="w-3 h-3" />
+                <span>Just the Taint: Limited to 5 mile radius</span>
+              </div>
+            )}
             <div className="flex justify-between text-xs text-gray-400 font-mono mb-3">
                 <span>1 MI</span>
                 <span className="text-primary font-bold">{radius[0]} {radius[0] === 1 ? 'MILE' : 'MILES'}</span>
-                <span>100 MI</span>
+                <span>{maxRadius} MI</span>
             </div>
             <Slider 
                 defaultValue={[5]} 
-                max={100} 
+                max={maxRadius} 
                 min={1} 
                 step={1} 
                 value={radius}
@@ -141,9 +165,16 @@ export default function RadarMatch() {
                 className="cursor-pointer"
                 data-testid="slider-radar-distance"
             />
-            <div className="flex justify-center mt-2">
+            {!isTierRestricted && (
+              <div className="flex justify-center mt-2">
                 <span className="text-xs text-gray-500 font-mono">50 MI CENTER</span>
-            </div>
+              </div>
+            )}
+            {isTierRestricted && (
+              <Link href="/app" className="flex justify-center mt-2">
+                <span className="text-xs text-primary hover:underline cursor-pointer">Upgrade for 100 mile range</span>
+              </Link>
+            )}
          </div>
       </div>
 
