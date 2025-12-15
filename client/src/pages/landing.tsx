@@ -16,20 +16,30 @@ function useProceduralAudio(muted: boolean) {
   const playDeepBass = useCallback((ctx: AudioContext, gain: GainNode) => {
     const osc = ctx.createOscillator();
     const osc2 = ctx.createOscillator();
+    const subBass = ctx.createOscillator();
     const oscGain = ctx.createGain();
+    const subGain = ctx.createGain();
     osc.type = 'sine';
     osc2.type = 'sine';
-    osc.frequency.setValueAtTime(40, ctx.currentTime);
-    osc2.frequency.setValueAtTime(41, ctx.currentTime);
-    oscGain.gain.setValueAtTime(0.4, ctx.currentTime);
-    oscGain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 1.2);
+    subBass.type = 'sine';
+    osc.frequency.setValueAtTime(32, ctx.currentTime);
+    osc2.frequency.setValueAtTime(33, ctx.currentTime);
+    subBass.frequency.setValueAtTime(25, ctx.currentTime);
+    oscGain.gain.setValueAtTime(0.5, ctx.currentTime);
+    oscGain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 1.5);
+    subGain.gain.setValueAtTime(0.6, ctx.currentTime);
+    subGain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 1.8);
     osc.connect(oscGain);
     osc2.connect(oscGain);
+    subBass.connect(subGain);
     oscGain.connect(gain);
+    subGain.connect(gain);
     osc.start(ctx.currentTime);
     osc2.start(ctx.currentTime);
-    osc.stop(ctx.currentTime + 1.2);
-    osc2.stop(ctx.currentTime + 1.2);
+    subBass.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 1.5);
+    osc2.stop(ctx.currentTime + 1.5);
+    subBass.stop(ctx.currentTime + 1.8);
   }, []);
 
   const playLowTom = useCallback((ctx: AudioContext, gain: GainNode) => {
