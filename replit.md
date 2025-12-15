@@ -2,7 +2,7 @@
 
 ## Overview
 
-ASSAPP is an adults-only (21+) social matching and dating application with a bold, cyberpunk aesthetic. The app features location-based matching ("Radar"), roulette-style profile streaming ("DarkStar Drift"), and a voting/ranking system ("BootyVote"). It implements a tiered membership model (Guest, VIP, DarkStar) with verification requirements for premium tiers.
+ASSAPP is an adults-only (21+) social matching and dating application with a bold, cyberpunk aesthetic. The app features location-based matching ("Radar"), roulette-style profile streaming ("DarkStar Drift"), a voting/ranking system ("BootyVote"), and a Community Theater for watch parties with real-time chat. It implements a tiered membership model (Guest, VIP, DarkStar) with verification requirements for premium tiers.
 
 ## User Preferences
 
@@ -39,6 +39,8 @@ Core tables include:
 - `matches` - User matching relationships
 - `messages` - Chat messages between matched users
 - `votes` - Rating/voting system for profiles
+- `theater_rooms` - Community theater rooms for watch parties
+- `theater_messages` - Real-time chat messages in theater rooms
 
 ### Authentication Flow
 Replit Auth provides the OIDC authentication layer. Users authenticate via Replit, and the app creates/updates user records on first login. Session cookies maintain authentication state with 1-week TTL.
