@@ -11,12 +11,13 @@ import { cn } from "@/lib/utils";
 
 const tiers = [
   {
-    name: "Guest List",
-    price: "Free",
-    description: "Look but don't touch.",
+    name: "Just the Taint",
+    price: "$10.99/mo",
+    description: "Dip your toes in.",
     features: [
       "Browse public profiles",
-      "1 Match per day",
+      "5 Matches per day",
+      "Basic chat features",
       "Standard visibility",
     ],
     bg: "bg-card/50",
@@ -24,9 +25,9 @@ const tiers = [
     buttonVariant: "outline" as const,
   },
   {
-    name: "VIP Access",
-    price: "$19.99/mo",
-    description: "Get wet.",
+    name: "Just the Tip",
+    price: "$18.99/mo",
+    description: "Go deeper.",
     features: [
       "Unlimited Matches",
       "See who likes you",
@@ -39,15 +40,15 @@ const tiers = [
     popular: true,
   },
   {
-    name: "DarkStar",
+    name: "DarkStar Verified",
     price: "Invite Only",
     description: "Elites only. Verified status.",
     features: [
-      "DarkStar Verified™ Badge",
+      "DarkStar Verified Badge",
       "Private events access",
       "Concierge matching",
       "Incognito mode",
-      "Drift™ access",
+      "Drift access",
     ],
     bg: "bg-black",
     border: "border-accent",
