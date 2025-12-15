@@ -32,6 +32,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get('/api/logout', (req: any, res) => {
+    req.logout((err: any) => {
+      if (err) {
+        console.error("Logout error:", err);
+        res.status(500).json({ message: "Logout failed" });
+      } else {
+        res.json({ message: "Logged out successfully" });
+      }
+    });
+  });
+
   // User profile routes
   app.patch('/api/profile', isAuthenticated, async (req: any, res) => {
     try {
