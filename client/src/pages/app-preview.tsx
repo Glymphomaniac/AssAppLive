@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { ChevronLeft, Check, Lock, Star, Zap, Shield, Radar, Wind, Flame, Tv, Droplets, Rainbow, Sparkles } from "lucide-react";
+import { ChevronLeft, Check, Lock, Star, Zap, Shield, Radar, Wind, Flame, Tv } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
@@ -24,7 +24,7 @@ const tiers = [
     buttonVariant: "outline" as const,
   },
   {
-    name: "Just The Taint",
+    name: "VIP Access",
     price: "$19.99/mo",
     description: "Get wet.",
     features: [
@@ -39,7 +39,7 @@ const tiers = [
     popular: true,
   },
   {
-    name: "Just The Tip",
+    name: "DarkStar",
     price: "Invite Only",
     description: "Elites only. Verified status.",
     features: [
@@ -92,38 +92,23 @@ export default function AppPreview() {
            <span className="font-display font-bold text-xl tracking-tighter">ASSAPP</span>
         </div>
         <div className="flex items-center gap-4">
-            <Link href="/pool-party">
-                <Button variant="ghost" size="icon" className="text-cyan-400 hover:text-cyan-300 hover:bg-cyan-500/10" data-tour="pool-party" data-testid="link-pool-party">
-                    <Droplets className="w-6 h-6" />
-                </Button>
-            </Link>
-            <Link href="/pride">
-                <Button variant="ghost" size="icon" className="text-pink-500 hover:text-pink-400 hover:bg-pink-500/10" data-tour="pride" data-testid="link-pride">
-                    <Rainbow className="w-6 h-6" />
-                </Button>
-            </Link>
-            <Link href="/verification">
-                <Button variant="ghost" size="icon" className="text-yellow-400 hover:text-yellow-300 hover:bg-yellow-500/10" data-tour="verification" data-testid="link-verification">
-                    <Sparkles className="w-6 h-6" />
-                </Button>
-            </Link>
             <Link href="/theater">
                 <Button variant="ghost" size="icon" className="text-pink-400 hover:text-pink-300 hover:bg-pink-500/10" data-tour="theater" data-testid="link-theater">
                     <Tv className="w-6 h-6" />
                 </Button>
             </Link>
             <Link href="/vote">
-                <Button variant="ghost" size="icon" className="text-orange-500 hover:text-orange-400 hover:bg-orange-500/10" data-tour="vote" data-testid="link-vote">
+                <Button variant="ghost" size="icon" className="text-orange-500 hover:text-orange-400 hover:bg-orange-500/10" data-tour="vote">
                     <Flame className="w-6 h-6" />
                 </Button>
             </Link>
             <Link href="/drift">
-                <Button variant="ghost" size="icon" className="text-purple-400 hover:text-purple-300 hover:bg-purple-500/10" data-tour="drift" data-testid="link-drift">
+                <Button variant="ghost" size="icon" className="text-purple-400 hover:text-purple-300 hover:bg-purple-500/10" data-tour="drift">
                     <Wind className="w-6 h-6" />
                 </Button>
             </Link>
             <Link href="/radar">
-                <Button variant="ghost" size="icon" className="text-accent hover:text-accent/80 hover:bg-accent/10" data-tour="radar" data-testid="link-radar">
+                <Button variant="ghost" size="icon" className="text-accent hover:text-accent/80 hover:bg-accent/10" data-tour="radar">
                     <Radar className="w-6 h-6" />
                 </Button>
             </Link>
@@ -197,22 +182,19 @@ export default function AppPreview() {
                         </CardContent>
 
                         <CardFooter className="pt-6">
-                            <Link href="/subscription" className="w-full">
-                                <Button 
-                                    className={cn(
-                                        "w-full font-heading font-bold tracking-wide h-12",
-                                        tier.exclusive 
-                                            ? "bg-accent text-black hover:bg-accent/80" 
-                                            : tier.popular 
-                                                ? "bg-primary text-white hover:bg-primary/80 box-glow" 
-                                                : "hover:bg-white/10 text-white"
-                                    )}
-                                    variant={tier.buttonVariant === 'ghost' ? 'default' : tier.buttonVariant}
-                                    data-testid={`button-select-tier-${tier.name.toLowerCase().replace(/\s+/g, '-')}`}
-                                >
-                                    {tier.exclusive ? "APPLY NOW" : "SELECT PLAN"}
-                                </Button>
-                            </Link>
+                            <Button 
+                                className={cn(
+                                    "w-full font-heading font-bold tracking-wide h-12",
+                                    tier.exclusive 
+                                        ? "bg-accent text-black hover:bg-accent/80" 
+                                        : tier.popular 
+                                            ? "bg-primary text-white hover:bg-primary/80 box-glow" 
+                                            : "hover:bg-white/10 text-white"
+                                )}
+                                variant={tier.buttonVariant === 'ghost' ? 'default' : tier.buttonVariant}
+                            >
+                                {tier.exclusive ? "APPLY NOW" : "SELECT PLAN"}
+                            </Button>
                         </CardFooter>
                         
                         {/* Decorative glow for exclusive card */}
