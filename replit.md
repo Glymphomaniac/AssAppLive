@@ -2,13 +2,7 @@
 
 ## Overview
 
-ASSAPP is an adults-only (21+) social matching and dating application with a bold, cyberpunk aesthetic. The app features location-based matching ("Radar"), roulette-style profile streaming ("DarkStar Drift"), and a voting/ranking system ("BootyVote"). It implements a tiered membership model:
-- **Tier 1**: Guest (Free) - Basic access
-- **Tier 2**: Just The Taint ($10.99/mo or $109.99/yr) - VIP features
-- **Tier 3**: Just The Tip ($15.99/mo or $159.99/yr) - Premium access
-- **Tier 4**: DarkStarVerified ($19.99/mo or $199.99/yr) - Invite-only, requires full ID verification
-
-The Pride community section uses the same tier system. Pool Party is a semi-annual event scheduled when appropriate member enrollment is reached.
+ASSAPP is an adults-only (21+) social matching and dating application with a bold, cyberpunk aesthetic. The app features location-based matching ("Radar"), roulette-style profile streaming ("DarkStar Drift"), and a voting/ranking system ("BootyVote"). It implements a tiered membership model (Guest, VIP, DarkStar) with verification requirements for premium tiers.
 
 ## User Preferences
 
@@ -59,10 +53,6 @@ Replit Auth provides the OIDC authentication layer. Users authenticate via Repli
 ### Third-Party Services
 - **Replit Auth**: OpenID Connect authentication via Replit's identity provider
 - **PostgreSQL**: Primary database (provisioned via Replit)
-- **Stripe**: Payment processing for subscription tiers (Stripe Identity for age verification)
-
-### Pending Integrations
-- **Email Service**: Not yet configured. To enable invite emails for DarkStarVerified users, set up Resend or SendGrid integration.
 
 ### Key Libraries
 - **UI Components**: Radix UI primitives wrapped by shadcn/ui

@@ -3,33 +3,7 @@ import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
-import { stripeService } from "./stripeService";
-import { getStripePublishableKey } from "./stripeClient";
-import { 
-  insertMatchSchema, 
-  insertMessageSchema, 
-  insertVoteSchema, 
-  insertTheaterRoomSchema, 
-  insertTheaterMessageSchema,
-  insertPoolPartyVoteSchema,
-  insertPoolPartySuggestionSchema,
-  insertVerificationRequestSchema,
-} from "@shared/schema";
-
-const MAX_MESSAGE_LENGTH = 2000;
-
-function sanitizeInput(input: string): string {
-  if (typeof input !== 'string') return '';
-  
-  return input
-    .trim()
-    .slice(0, MAX_MESSAGE_LENGTH)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#x27;');
-}
+import { insertMatchSchema, insertMessageSchema, insertVoteSchema, insertTheaterRoomSchema, insertTheaterMessageSchema } from "@shared/schema";
 
 interface TheaterClient {
   ws: WebSocket;
@@ -48,34 +22,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      let user = await storage.getUser(userId);
-      
-      if (user?.stripeCustomerId) {
-        // Sync tier from Stripe subscription
-        try {
-          const subscription = await storage.getCustomerActiveSubscription(user.stripeCustomerId);
-          if (subscription) {
-            // Extract product ID from subscription items (nested in items.data[0].price.product)
-            const items = typeof subscription.items === 'string' ? JSON.parse(subscription.items) : subscription.items;
-            const productId = items?.data?.[0]?.price?.product || items?.data?.[0]?.plan?.product;
-            const product = await storage.getStripeProduct(productId);
-            const tierNum = product?.metadata?.tier ? parseInt(product.metadata.tier) : 1;
-            // Always update if tier or subscription ID changed
-            if (tierNum !== user.tier || user.stripeSubscriptionId !== subscription.id) {
-              user = await storage.updateUserProfile(userId, { 
-                tier: tierNum,
-                stripeSubscriptionId: subscription.id 
-              });
-            }
-          } else if (user.tier > 1) {
-            // No active subscription but user has premium tier - reset to guest
-            user = await storage.updateUserProfile(userId, { tier: 1, stripeSubscriptionId: null });
-          }
-        } catch (syncError) {
-          console.error("Error syncing tier from Stripe:", syncError);
-        }
-      }
-      
+      const user = await storage.getUser(userId);
       res.json(user);
     } catch (error) {
       console.error("Error fetching user:", error);
@@ -92,11 +39,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Enforce minimum age of 21
       if (updates.age !== undefined && updates.age < 21) {
         return res.status(400).json({ message: "You must be at least 21 years old to use ASSAPP" });
-      }
-      
-      // If photoUrl is a data URL, store it as-is (base64 encoded)
-      if (updates.photoUrl && typeof updates.photoUrl === 'string' && updates.photoUrl.startsWith('data:')) {
-        // Keep it as data URL for now
       }
       
       const user = await storage.updateUserProfile(userId, updates);
@@ -133,19 +75,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching nearby users:", error);
       res.status(500).json({ message: "Failed to fetch nearby users" });
-    }
-  });
-
-  // Verified users (DarkStar Drift)
-  app.get('/api/users/verified', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const limit = parseInt(req.query.limit as string) || 20;
-      const verifiedUsers = await storage.getVerifiedUsers(userId, limit);
-      res.json(verifiedUsers);
-    } catch (error) {
-      console.error("Error fetching verified users:", error);
-      res.status(500).json({ message: "Failed to fetch verified users" });
     }
   });
 
@@ -198,15 +127,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/messages', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      
-      const sanitizedContent = sanitizeInput(req.body.content);
-      if (!sanitizedContent) {
-        return res.status(400).json({ message: "Message content is required" });
-      }
-      
       const validatedData = insertMessageSchema.parse({
         ...req.body,
-        content: sanitizedContent,
         senderId: userId,
       });
 
@@ -374,15 +296,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Room not found" });
       }
 
-      const sanitizedContent = sanitizeInput(req.body.content);
-      if (!sanitizedContent) {
-        return res.status(400).json({ message: "Message content is required" });
-      }
-
       const validatedData = insertTheaterMessageSchema.parse({
         roomId,
         userId,
-        content: sanitizedContent,
+        content: req.body.content,
       });
 
       const message = await storage.createTheaterMessage(validatedData);
@@ -390,478 +307,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error creating theater message:", error);
       res.status(500).json({ message: "Failed to send message" });
-    }
-  });
-
-  // Pool Party routes
-  app.get('/api/pool-party/attendees', async (req, res) => {
-    try {
-      const isPride = req.query.pride === 'true';
-      const attendees = await storage.getPoolPartyAttendees(isPride);
-      
-      // Get vote counts for each attendee
-      const attendeesWithVotes = await Promise.all(
-        attendees.map(async (attendee) => {
-          const voteCount = await storage.getAttendeeVoteCount(attendee.id, isPride);
-          return { ...attendee, voteCount };
-        })
-      );
-      
-      res.json(attendeesWithVotes);
-    } catch (error) {
-      console.error("Error fetching pool party attendees:", error);
-      res.status(500).json({ message: "Failed to fetch attendees" });
-    }
-  });
-
-  app.post('/api/pool-party/vote', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      }
-
-      const { attendeeId, isPride } = req.body;
-      
-      // Check if user already voted
-      const hasVoted = await storage.hasUserVoted(userId, attendeeId, isPride || false);
-      if (hasVoted) {
-        return res.status(400).json({ message: "You have already voted for this attendee" });
-      }
-
-      // Determine vote count based on tier (1 = Guest, 2 = The Taint, 3 = Just The Tip, 4 = DarkStarVerified)
-      const voteCount = user.tier === 4 ? 3 : user.tier === 3 ? 2 : 1;
-
-      const validatedData = insertPoolPartyVoteSchema.parse({
-        voterId: userId,
-        attendeeId,
-        voteCount,
-        isPride: isPride || false,
-      });
-
-      const vote = await storage.createPoolPartyVote(validatedData);
-      res.status(201).json({ vote, voteCount });
-    } catch (error) {
-      console.error("Error creating pool party vote:", error);
-      res.status(500).json({ message: "Failed to vote" });
-    }
-  });
-
-  app.post('/api/pool-party/suggestion', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const { content, isPride } = req.body;
-
-      const sanitizedContent = sanitizeInput(content);
-      if (!sanitizedContent) {
-        return res.status(400).json({ message: "Suggestion content is required" });
-      }
-
-      const validatedData = insertPoolPartySuggestionSchema.parse({
-        userId,
-        content: sanitizedContent,
-        isPride: isPride || false,
-      });
-
-      const suggestion = await storage.createPoolPartySuggestion(validatedData);
-      res.status(201).json(suggestion);
-    } catch (error) {
-      console.error("Error creating suggestion:", error);
-      res.status(500).json({ message: "Failed to submit suggestion" });
-    }
-  });
-
-  app.get('/api/pool-party/suggestions', async (req, res) => {
-    try {
-      const isPride = req.query.pride === 'true';
-      const suggestions = await storage.getPoolPartySuggestions(isPride);
-      res.json(suggestions);
-    } catch (error) {
-      console.error("Error fetching suggestions:", error);
-      res.status(500).json({ message: "Failed to fetch suggestions" });
-    }
-  });
-
-  // DarkStar Verification routes
-  app.post('/api/verification/request', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      }
-
-      // Check if user already has a pending request
-      const existingRequest = await storage.getUserVerificationRequest(userId);
-      if (existingRequest && existingRequest.status === 'pending') {
-        return res.status(400).json({ message: "You already have a pending verification request" });
-      }
-
-      const { username, imageData } = req.body;
-
-      const validatedData = insertVerificationRequestSchema.parse({
-        userId,
-        username,
-        imageData,
-        status: 'pending',
-      });
-
-      const request = await storage.createVerificationRequest(validatedData);
-      
-      // Mark user as having pending verification
-      await storage.updateUserProfile(userId, { verificationPending: true });
-
-      res.status(201).json({ 
-        message: "Verification request submitted. Review can take up to 72 hours.",
-        request 
-      });
-    } catch (error) {
-      console.error("Error creating verification request:", error);
-      res.status(500).json({ message: "Failed to submit verification request" });
-    }
-  });
-
-  app.get('/api/verification/status', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const request = await storage.getUserVerificationRequest(userId);
-      
-      if (!request) {
-        return res.json({ hasRequest: false });
-      }
-
-      res.json({ 
-        hasRequest: true, 
-        status: request.status,
-        createdAt: request.createdAt,
-        reviewedAt: request.reviewedAt
-      });
-    } catch (error) {
-      console.error("Error fetching verification status:", error);
-      res.status(500).json({ message: "Failed to fetch verification status" });
-    }
-  });
-
-  // Pride community toggle
-  app.patch('/api/profile/pride', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const { isPride } = req.body;
-      
-      const user = await storage.updateUserProfile(userId, { isPride });
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      }
-      
-      res.json(user);
-    } catch (error) {
-      console.error("Error updating pride status:", error);
-      res.status(500).json({ message: "Failed to update profile" });
-    }
-  });
-
-  // Stripe routes - connection:conn_stripe_01KCF5XEX2C8H08640BPGQTC7F
-  app.get('/api/stripe/config', async (req, res) => {
-    try {
-      const publishableKey = await getStripePublishableKey();
-      res.json({ publishableKey });
-    } catch (error) {
-      console.error("Error fetching Stripe config:", error);
-      res.status(500).json({ message: "Failed to fetch Stripe configuration" });
-    }
-  });
-
-  app.get('/api/stripe/products', async (req, res) => {
-    try {
-      const products = await storage.listStripeProducts();
-      res.json({ data: products });
-    } catch (error) {
-      console.error("Error fetching products:", error);
-      res.status(500).json({ message: "Failed to fetch products" });
-    }
-  });
-
-  app.get('/api/stripe/products-with-prices', async (req, res) => {
-    try {
-      const rows = await storage.listStripeProductsWithPrices();
-
-      const productsMap = new Map();
-      for (const row of rows) {
-        if (!productsMap.has(row.product_id)) {
-          productsMap.set(row.product_id, {
-            id: row.product_id,
-            name: row.product_name,
-            description: row.product_description,
-            active: row.product_active,
-            metadata: row.product_metadata,
-            prices: []
-          });
-        }
-        if (row.price_id) {
-          productsMap.get(row.product_id).prices.push({
-            id: row.price_id,
-            unit_amount: row.unit_amount,
-            currency: row.currency,
-            recurring: row.recurring,
-            active: row.price_active,
-          });
-        }
-      }
-
-      res.json({ data: Array.from(productsMap.values()) });
-    } catch (error) {
-      console.error("Error fetching products with prices:", error);
-      res.status(500).json({ message: "Failed to fetch products" });
-    }
-  });
-
-  app.get('/api/stripe/subscription', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      
-      if (!user?.stripeSubscriptionId) {
-        return res.json({ subscription: null });
-      }
-
-      const subscription = await storage.getStripeSubscription(user.stripeSubscriptionId);
-      res.json({ subscription });
-    } catch (error) {
-      console.error("Error fetching subscription:", error);
-      res.status(500).json({ message: "Failed to fetch subscription" });
-    }
-  });
-
-  app.post('/api/stripe/checkout', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      const { priceId } = req.body;
-
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      }
-
-      if (!priceId) {
-        return res.status(400).json({ message: "Price ID is required" });
-      }
-
-      let customerId = user.stripeCustomerId;
-      if (!customerId) {
-        const customer = await stripeService.createCustomer(user.email || '', userId);
-        await storage.updateUserStripeInfo(userId, { stripeCustomerId: customer.id });
-        customerId = customer.id;
-      }
-
-      const price = await storage.getStripePrice(priceId);
-      let requiresVerification = false;
-      
-      if (price?.product_id) {
-        const product = await storage.getStripeProduct(price.product_id);
-        if (product?.metadata?.requiresVerification === 'true') {
-          requiresVerification = true;
-        }
-      }
-
-      const successUrl = requiresVerification 
-        ? `${req.protocol}://${req.get('host')}/checkout/success?verification=required`
-        : `${req.protocol}://${req.get('host')}/checkout/success`;
-
-      const session = await stripeService.createCheckoutSession(
-        customerId,
-        priceId,
-        successUrl,
-        `${req.protocol}://${req.get('host')}/checkout/cancel`,
-        { requiresVerification }
-      );
-
-      res.json({ url: session.url, requiresVerification });
-    } catch (error) {
-      console.error("Error creating checkout session:", error);
-      res.status(500).json({ message: "Failed to create checkout session" });
-    }
-  });
-
-  app.post('/api/stripe/portal', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-
-      if (!user?.stripeCustomerId) {
-        return res.status(400).json({ message: "No Stripe customer found" });
-      }
-
-      const session = await stripeService.createCustomerPortalSession(
-        user.stripeCustomerId,
-        `${req.protocol}://${req.get('host')}/profile`
-      );
-
-      res.json({ url: session.url });
-    } catch (error) {
-      console.error("Error creating portal session:", error);
-      res.status(500).json({ message: "Failed to create portal session" });
-    }
-  });
-
-  app.post('/api/stripe/identity/start', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      }
-
-      let customerId = user.stripeCustomerId;
-      if (!customerId) {
-        const customer = await stripeService.createCustomer(user.email || '', userId);
-        await storage.updateUserStripeInfo(userId, { stripeCustomerId: customer.id });
-        customerId = customer.id;
-      }
-
-      const session = await stripeService.createIdentityVerificationSession(
-        userId,
-        customerId,
-        `${req.protocol}://${req.get('host')}/verification/complete`
-      );
-
-      res.json({ url: session.url, sessionId: session.id });
-    } catch (error) {
-      console.error("Error creating identity session:", error);
-      res.status(500).json({ message: "Failed to start identity verification" });
-    }
-  });
-
-  app.get('/api/stripe/identity/status/:sessionId', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const { sessionId } = req.params;
-      const session = await stripeService.getVerificationSession(sessionId);
-      
-      if (session.metadata?.userId !== userId) {
-        return res.status(403).json({ message: "This verification session does not belong to you" });
-      }
-      
-      if (session.status === 'verified') {
-        await storage.updateUserProfile(userId, { 
-          ageVerified: true, 
-          ageVerifiedAt: new Date() 
-        });
-      }
-      
-      res.json({ 
-        status: session.status,
-        lastVerificationReport: session.last_verification_report,
-      });
-    } catch (error) {
-      console.error("Error fetching identity session:", error);
-      res.status(500).json({ message: "Failed to fetch identity status" });
-    }
-  });
-
-  app.post('/api/stripe/identity/complete', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      const { sessionId } = req.body;
-
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      }
-
-      if (!sessionId) {
-        return res.status(400).json({ message: "Session ID is required" });
-      }
-
-      const session = await stripeService.getVerificationSession(sessionId);
-      
-      if (session.metadata?.userId !== userId) {
-        return res.status(403).json({ message: "This verification session does not belong to you" });
-      }
-
-      const isVerified = session.status === 'verified';
-
-      if (isVerified) {
-        // CRITICAL: Capture payment FIRST before upgrading user
-        // Only upgrade if capture succeeds to prevent granting access without payment
-        if (user.pendingPaymentIntentId) {
-          try {
-            await stripeService.capturePaymentIntent(user.pendingPaymentIntentId);
-          } catch (captureError) {
-            console.error("Error capturing payment:", captureError);
-            // Payment capture failed - do NOT upgrade user
-            return res.status(402).json({ 
-              success: false, 
-              verified: true,
-              message: "Verification passed but payment capture failed. Please contact support.",
-            });
-          }
-        }
-
-        // Payment captured successfully (or no pending payment) - now upgrade user
-        await storage.updateUserProfile(userId, { 
-          ageVerified: true, 
-          ageVerifiedAt: new Date(),
-          verificationPending: false,
-          tier: 4,
-          verified: true,
-        });
-
-        if (user.pendingSubscriptionId) {
-          await storage.updateUserStripeInfo(userId, { 
-            stripeSubscriptionId: user.pendingSubscriptionId,
-          });
-        }
-
-        await storage.updateUserStripeInfo(userId, {
-          pendingPaymentIntentId: null,
-          pendingSubscriptionId: null,
-        });
-
-        res.json({ 
-          success: true, 
-          verified: true,
-          message: "Verification successful! Welcome to DarkStarVerified.",
-          tier: 4,
-        });
-      } else {
-        await storage.updateUserProfile(userId, { 
-          verificationPending: false,
-        });
-
-        if (user.pendingPaymentIntentId) {
-          try {
-            await stripeService.cancelPaymentIntent(user.pendingPaymentIntentId);
-          } catch (cancelError) {
-            console.error("Error canceling payment:", cancelError);
-          }
-        }
-
-        if (user.pendingSubscriptionId) {
-          try {
-            await stripeService.cancelSubscription(user.pendingSubscriptionId);
-          } catch (subError) {
-            console.error("Error canceling subscription:", subError);
-          }
-        }
-
-        await storage.updateUserStripeInfo(userId, {
-          pendingPaymentIntentId: null,
-          pendingSubscriptionId: null,
-        });
-
-        res.json({ 
-          success: true, 
-          verified: false,
-          message: "Verification failed. Your payment has been refunded.",
-        });
-      }
-    } catch (error) {
-      console.error("Error completing verification:", error);
-      res.status(500).json({ message: "Failed to complete verification" });
     }
   });
 
@@ -895,27 +340,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const client = theaterClients.get(ws);
             if (!client) return;
 
-            const sanitizedContent = sanitizeInput(message.content);
-            if (!sanitizedContent) return;
-
             const chatMessage = {
               type: "chat",
               userId: client.userId,
               userName: client.userName,
-              content: sanitizedContent,
+              content: message.content,
               timestamp: new Date().toISOString(),
             };
 
             if (client.userId) {
-              try {
-                await storage.createTheaterMessage({
-                  roomId: client.roomId,
-                  userId: client.userId,
-                  content: sanitizedContent,
-                });
-              } catch (dbError) {
-                console.error("Failed to save theater message:", dbError);
-              }
+              await storage.createTheaterMessage({
+                roomId: client.roomId,
+                userId: client.userId,
+                content: message.content,
+              });
             }
 
             const roomClients = [...theaterClients.values()].filter(c => c.roomId === client.roomId);

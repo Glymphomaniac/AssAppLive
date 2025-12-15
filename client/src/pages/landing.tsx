@@ -4,15 +4,12 @@ import { motion, AnimatePresence } from "framer-motion";
 import { GlitchText } from "@/components/ui/glitch-text";
 import { PulseButton } from "@/components/ui/pulse-button";
 import { DarkStarBadge } from "@/components/darkstar-badge";
-import { useAmbientMusic } from "@/hooks/useAmbientMusic";
 import heroBg from "@assets/generated_images/dark_cinematic_nightclub_silhouette_background.png";
 import { Volume2, VolumeX, ChevronRight } from "lucide-react";
 
 export default function LandingPage() {
   const [stage, setStage] = useState(0); // 0: Intro, 1: Taglines, 2: CTA
   const [muted, setMuted] = useState(true);
-  
-  useAmbientMusic({ muted, bpm: 70 });
 
   useEffect(() => {
     // Simulate the video timing sequence
