@@ -2,7 +2,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "wouter";
-import { ChevronLeft, Calendar, MapPin, Users, Flame, Snowflake, Check, X, HelpCircle, Waves } from "lucide-react";
+import { ChevronLeft, Calendar, MapPin, Users, Flame, Snowflake, Check, X, HelpCircle, Waves, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -17,7 +17,7 @@ type UserWithVotes = User & { hotVotes: number };
 
 export default function PoolEvent() {
   const { id } = useParams<{ id: string }>();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, isLoading } = useAuth();
   const queryClient = useQueryClient();
 
   const { data: event, isLoading: eventLoading } = useQuery<PoolEventType>({
@@ -54,6 +54,11 @@ export default function PoolEvent() {
   const myAttendance = attendees.find(a => a.userId === user?.id);
   const goingCount = attendees.filter(a => a.status === "going").length;
   const maybeCount = attendees.filter(a => a.status === "maybe").length;
+  
+  // Tier 1 (Just the Taint) cannot view pool party attendees or hot list
+  // Default to tier 2 while loading to avoid flash of locked content
+  const userTier = isLoading ? 2 : (user?.tier || 1);
+  const canViewAttendees = isLoading || userTier >= 2;
 
   if (eventLoading) {
     return (
@@ -185,44 +190,58 @@ export default function PoolEvent() {
               <Flame className="w-5 h-5 text-orange-500" />
               Hot List
             </h2>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-              {hotList.map((person, index) => (
-                <motion.div
-                  key={person.id}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: index * 0.05 }}
-                >
-                  <Card className="bg-card/30 border-white/5 overflow-hidden">
-                    <CardContent className="p-4 text-center">
-                      <div className="relative inline-block mb-2">
-                        <Avatar className="w-16 h-16 mx-auto">
-                          <AvatarImage src={person.profileImageUrl || undefined} />
-                          <AvatarFallback className="bg-gradient-to-br from-cyan-500 to-blue-600 text-white">
-                            {person.firstName?.[0] || "?"}
-                          </AvatarFallback>
-                        </Avatar>
-                        {index < 3 && (
-                          <div className={cn(
-                            "absolute -top-1 -right-1 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold",
-                            index === 0 ? "bg-yellow-500" : index === 1 ? "bg-gray-400" : "bg-orange-600"
-                          )}>
-                            {index + 1}
-                          </div>
-                        )}
-                      </div>
-                      <p className="font-bold truncate text-sm">
-                        {person.firstName || "Anonymous"}
-                      </p>
-                      <p className="text-xs text-orange-400 flex items-center justify-center gap-1">
-                        <Flame className="w-3 h-3" />
-                        {person.hotVotes} votes
-                      </p>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              ))}
-            </div>
+            {!canViewAttendees ? (
+              <Card className="bg-card/30 border-white/5">
+                <CardContent className="p-8 text-center">
+                  <Lock className="w-12 h-12 mx-auto mb-4 text-amber-400 opacity-50" />
+                  <p className="text-gray-400 mb-2">Hot List is locked for Just the Taint members</p>
+                  <Link href="/app">
+                    <Button variant="outline" className="border-primary text-primary hover:bg-primary/10" data-testid="button-upgrade-hotlist">
+                      Upgrade to View
+                    </Button>
+                  </Link>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                {hotList.map((person, index) => (
+                  <motion.div
+                    key={person.id}
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: index * 0.05 }}
+                  >
+                    <Card className="bg-card/30 border-white/5 overflow-hidden">
+                      <CardContent className="p-4 text-center">
+                        <div className="relative inline-block mb-2">
+                          <Avatar className="w-16 h-16 mx-auto">
+                            <AvatarImage src={person.profileImageUrl || undefined} />
+                            <AvatarFallback className="bg-gradient-to-br from-cyan-500 to-blue-600 text-white">
+                              {person.firstName?.[0] || "?"}
+                            </AvatarFallback>
+                          </Avatar>
+                          {index < 3 && (
+                            <div className={cn(
+                              "absolute -top-1 -right-1 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold",
+                              index === 0 ? "bg-yellow-500" : index === 1 ? "bg-gray-400" : "bg-orange-600"
+                            )}>
+                              {index + 1}
+                            </div>
+                          )}
+                        </div>
+                        <p className="font-bold truncate text-sm">
+                          {person.firstName || "Anonymous"}
+                        </p>
+                        <p className="text-xs text-orange-400 flex items-center justify-center gap-1">
+                          <Flame className="w-3 h-3" />
+                          {person.hotVotes} votes
+                        </p>
+                      </CardContent>
+                    </Card>
+                  </motion.div>
+                ))}
+              </div>
+            )}
           </section>
         )}
 
@@ -231,7 +250,19 @@ export default function PoolEvent() {
             <Users className="w-5 h-5" />
             Attendees ({attendees.filter(a => a.status === "going").length})
           </h2>
-          {attendees.filter(a => a.status === "going").length === 0 ? (
+          {!canViewAttendees ? (
+            <Card className="bg-card/30 border-white/5">
+              <CardContent className="p-8 text-center">
+                <Lock className="w-12 h-12 mx-auto mb-4 text-amber-400 opacity-50" />
+                <p className="text-gray-400 mb-2">Attendee list is locked for Just the Taint members</p>
+                <Link href="/app">
+                  <Button variant="outline" className="border-primary text-primary hover:bg-primary/10" data-testid="button-upgrade-attendees">
+                    Upgrade to View
+                  </Button>
+                </Link>
+              </CardContent>
+            </Card>
+          ) : attendees.filter(a => a.status === "going").length === 0 ? (
             <p className="text-gray-500 text-center py-8">No confirmed attendees yet</p>
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
