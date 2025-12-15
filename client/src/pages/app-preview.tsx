@@ -5,11 +5,13 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { DarkStarBadge } from "@/components/darkstar-badge";
+import { DarkStarVerificationPanel } from "@/components/darkstar-verification-panel";
 import { TourGuide } from "@/components/tour-guide";
 import poolBg from "@assets/generated_images/abstract_pool_party_water_splash_luxury.png";
 import { cn } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/useAuth";
+import { useVerificationStatus } from "@/hooks/useVerificationStatus";
 
 const tiers = [
   {
@@ -64,8 +66,10 @@ const tiers = [
 
 export default function AppPreview() {
   const { isAuthenticated } = useAuth();
+  const { status: verificationStatus, isLoading: verificationLoading, startVerification, isStarting, error: verificationError } = useVerificationStatus();
   const [showTour, setShowTour] = useState(false);
   const [subscribing, setSubscribing] = useState<string | null>(null);
+  const isVerified = verificationStatus === "verified";
 
   useEffect(() => {
     const tourCompleted = localStorage.getItem("assapp_tour_completed");
@@ -218,23 +222,42 @@ export default function AppPreview() {
                             </ul>
                         </CardContent>
 
-                        <CardFooter className="pt-6">
-                            <Button 
-                                className={cn(
-                                    "w-full font-heading font-bold tracking-wide h-12",
-                                    tier.exclusive 
-                                        ? "bg-accent text-black hover:bg-accent/80" 
-                                        : tier.popular 
-                                            ? "bg-primary text-white hover:bg-primary/80 box-glow" 
-                                            : "hover:bg-white/10 text-white"
+                        <CardFooter className="pt-6 flex flex-col gap-3">
+                            {tier.exclusive && !isVerified && isAuthenticated ? (
+                              <>
+                                <Button 
+                                    className="w-full font-heading font-bold tracking-wide h-12 bg-accent text-black hover:bg-accent/80"
+                                    onClick={startVerification}
+                                    disabled={isStarting || verificationLoading || verificationStatus === "pending"}
+                                    data-testid="button-verify-id"
+                                >
+                                    {isStarting ? "Starting..." : verificationStatus === "pending" ? "VERIFICATION PENDING" : "VERIFY ID FIRST"}
+                                </Button>
+                                {verificationError && (
+                                  <p className="text-xs text-red-400 text-center">{verificationError}</p>
                                 )}
-                                variant={tier.buttonVariant === 'ghost' ? 'default' : tier.buttonVariant}
-                                onClick={() => handleSubscribe(tier.priceId, tier.name)}
-                                disabled={subscribing === tier.name}
-                                data-testid={`button-subscribe-${tier.name.toLowerCase().replace(/\s+/g, '-')}`}
-                            >
-                                {subscribing === tier.name ? "Processing..." : tier.exclusive ? "APPLY NOW" : "SELECT PLAN"}
-                            </Button>
+                                <p className="text-xs text-gray-500 text-center">
+                                  {verificationStatus === "pending" ? "Your ID is being reviewed..." : "ID verification required for DarkStar access"}
+                                </p>
+                              </>
+                            ) : (
+                              <Button 
+                                  className={cn(
+                                      "w-full font-heading font-bold tracking-wide h-12",
+                                      tier.exclusive 
+                                          ? "bg-accent text-black hover:bg-accent/80" 
+                                          : tier.popular 
+                                              ? "bg-primary text-white hover:bg-primary/80 box-glow" 
+                                              : "hover:bg-white/10 text-white"
+                                  )}
+                                  variant={tier.buttonVariant === 'ghost' ? 'default' : tier.buttonVariant}
+                                  onClick={() => handleSubscribe(tier.priceId, tier.name)}
+                                  disabled={subscribing === tier.name}
+                                  data-testid={`button-subscribe-${tier.name.toLowerCase().replace(/\s+/g, '-')}`}
+                              >
+                                  {subscribing === tier.name ? "Processing..." : tier.exclusive ? "APPLY NOW" : "SELECT PLAN"}
+                              </Button>
+                            )}
                         </CardFooter>
                         
                         {/* Decorative glow for exclusive card */}
