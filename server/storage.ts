@@ -456,7 +456,7 @@ export class DatabaseStorage implements IStorage {
 
   async getCustomerActiveSubscription(customerId: string): Promise<any> {
     const result = await db.execute(
-      sql`SELECT * FROM stripe.subscriptions WHERE customer = ${customerId} AND status = 'active' ORDER BY created DESC LIMIT 1`
+      sql`SELECT * FROM stripe.subscriptions WHERE customer = ${customerId} AND status = 'active' ORDER BY "created" DESC LIMIT 1`
     );
     return result.rows[0] || null;
   }
