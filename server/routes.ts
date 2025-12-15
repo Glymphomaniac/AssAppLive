@@ -133,6 +133,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Verified users (DarkStar Drift)
+  app.get('/api/users/verified', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const limit = parseInt(req.query.limit as string) || 20;
+      const verifiedUsers = await storage.getVerifiedUsers(userId, limit);
+      res.json(verifiedUsers);
+    } catch (error) {
+      console.error("Error fetching verified users:", error);
+      res.status(500).json({ message: "Failed to fetch verified users" });
+    }
+  });
+
   // Match routes
   app.post('/api/matches', isAuthenticated, async (req: any, res) => {
     try {

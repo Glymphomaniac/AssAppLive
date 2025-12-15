@@ -42,6 +42,7 @@ export interface IStorage {
   // User profile operations
   updateUserProfile(id: string, updates: Partial<User>): Promise<User | undefined>;
   getNearbyUsers(latitude: number, longitude: number, radiusMiles: number, excludeUserId: string): Promise<User[]>;
+  getVerifiedUsers(excludeUserId: string, limit?: number): Promise<User[]>;
   
   // Match operations
   createMatch(match: InsertMatch): Promise<Match>;
@@ -154,6 +155,24 @@ export class DatabaseStorage implements IStorage {
       );
     
     return nearbyUsers;
+  }
+
+  async getVerifiedUsers(excludeUserId: string, limit: number = 20): Promise<User[]> {
+    const verifiedUsers = await db
+      .select()
+      .from(users)
+      .where(
+        and(
+          sql`${users.id} != ${excludeUserId}`,
+          or(
+            eq(users.verified, true),
+            sql`${users.tier} >= 3`
+          )
+        )
+      )
+      .limit(limit);
+    
+    return verifiedUsers;
   }
 
   // Match operations
