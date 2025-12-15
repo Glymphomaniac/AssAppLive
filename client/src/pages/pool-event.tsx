@@ -55,10 +55,10 @@ export default function PoolEvent() {
   const goingCount = attendees.filter(a => a.status === "going").length;
   const maybeCount = attendees.filter(a => a.status === "maybe").length;
   
-  // Tier 1 (Just the Taint) cannot view pool party attendees or hot list
-  // Default to tier 2 while loading to avoid flash of locked content
-  const userTier = isLoading ? 2 : (user?.tier || 1);
-  const canViewAttendees = isLoading || userTier >= 2;
+  // Tier restrictions only apply to authenticated tier 1 users (Just the Taint members)
+  // Unauthenticated visitors and higher tier users get full access
+  const isTier1Member = isAuthenticated && user?.tier === 1;
+  const canViewAttendees = isLoading || !isTier1Member;
 
   if (eventLoading) {
     return (
