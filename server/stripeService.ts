@@ -10,13 +10,35 @@ export class StripeService {
     });
   }
 
-  async createCheckoutSession(customerId: string, priceId: string, successUrl: string, cancelUrl: string) {
+  async createCheckoutSession(customerId: string, priceId: string, successUrl: string, cancelUrl: string, isOneTime: boolean = false) {
     const stripe = await getUncachableStripeClient();
     return await stripe.checkout.sessions.create({
       customer: customerId,
       payment_method_types: ['card'],
       line_items: [{ price: priceId, quantity: 1 }],
-      mode: 'subscription',
+      mode: isOneTime ? 'payment' : 'subscription',
+      success_url: successUrl,
+      cancel_url: cancelUrl,
+    });
+  }
+
+  async createOneTimePaymentSession(customerId: string, amountCents: number, productName: string, successUrl: string, cancelUrl: string) {
+    const stripe = await getUncachableStripeClient();
+    return await stripe.checkout.sessions.create({
+      customer: customerId,
+      payment_method_types: ['card'],
+      line_items: [{
+        price_data: {
+          currency: 'usd',
+          product_data: {
+            name: productName,
+            description: '24-hour access to Just the Tip membership perks',
+          },
+          unit_amount: amountCents,
+        },
+        quantity: 1,
+      }],
+      mode: 'payment',
       success_url: successUrl,
       cancel_url: cancelUrl,
     });

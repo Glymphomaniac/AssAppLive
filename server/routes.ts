@@ -395,6 +395,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         customerId = customer.id;
       }
 
+      // Handle 24hr pass as one-time payment
+      if (priceId === "price_24hr_pass") {
+        const session = await stripeService.createOneTimePaymentSession(
+          customerId,
+          599, // $5.99 in cents
+          "24hr All Access Pass",
+          `${req.protocol}://${req.get("host")}/checkout/success`,
+          `${req.protocol}://${req.get("host")}/checkout/cancel`
+        );
+        return res.json({ url: session.url });
+      }
+
       const session = await stripeService.createCheckoutSession(
         customerId,
         priceId,
@@ -468,6 +480,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching verification status:", error);
       res.status(500).json({ message: "Failed to fetch verification status" });
+    }
+  });
+
+  // Access Pass routes
+  app.get('/api/access-pass/status', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const activePass = await storage.getUserActivePass(userId);
+      res.json({ 
+        hasActivePass: !!activePass,
+        expiresAt: activePass?.expiresAt || null,
+        passType: activePass?.passType || null
+      });
+    } catch (error) {
+      console.error("Error fetching access pass status:", error);
+      res.status(500).json({ message: "Failed to fetch access pass status" });
+    }
+  });
+
+  app.post('/api/access-pass/activate', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { sessionId } = req.body;
+      
+      const existingPass = await storage.getUserActivePass(userId);
+      if (existingPass) {
+        return res.json({ success: true, pass: existingPass, message: "Pass already active" });
+      }
+
+      const now = new Date();
+      const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+      
+      const pass = await storage.createAccessPass({
+        userId,
+        passType: "24hr_all_access",
+        stripeSessionId: sessionId || null,
+        purchasedAt: now,
+        expiresAt,
+      });
+      
+      res.json({ success: true, pass });
+    } catch (error) {
+      console.error("Error activating access pass:", error);
+      res.status(500).json({ message: "Failed to activate access pass" });
     }
   });
 
