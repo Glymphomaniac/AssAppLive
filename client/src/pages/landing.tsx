@@ -14,58 +14,90 @@ function useProceduralAudio(muted: boolean) {
   const gainNodeRef = useRef<GainNode | null>(null);
 
   const playDeepBass = useCallback((ctx: AudioContext, gain: GainNode) => {
+    const now = ctx.currentTime;
+    const duration = 1.5;
+    
     const osc = ctx.createOscillator();
     const osc2 = ctx.createOscillator();
     const subBass = ctx.createOscillator();
     const oscGain = ctx.createGain();
     const subGain = ctx.createGain();
+    
     osc.type = 'sine';
     osc2.type = 'sine';
     subBass.type = 'sine';
-    osc.frequency.setValueAtTime(32, ctx.currentTime);
-    osc2.frequency.setValueAtTime(33, ctx.currentTime);
-    subBass.frequency.setValueAtTime(25, ctx.currentTime);
-    oscGain.gain.setValueAtTime(0.5, ctx.currentTime);
-    oscGain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 1.5);
-    subGain.gain.setValueAtTime(0.6, ctx.currentTime);
-    subGain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 1.8);
+    
+    osc.frequency.setValueAtTime(32, now);
+    osc2.frequency.setValueAtTime(33, now);
+    subBass.frequency.setValueAtTime(25, now);
+    
+    // Smooth envelope: attack (0.05s) -> decay
+    oscGain.gain.setValueAtTime(0, now);
+    oscGain.gain.linearRampToValueAtTime(0.35, now + 0.05);
+    oscGain.gain.exponentialRampToValueAtTime(0.02, now + duration);
+    
+    subGain.gain.setValueAtTime(0, now);
+    subGain.gain.linearRampToValueAtTime(0.4, now + 0.05);
+    subGain.gain.exponentialRampToValueAtTime(0.02, now + duration + 0.3);
+    
     osc.connect(oscGain);
     osc2.connect(oscGain);
     subBass.connect(subGain);
     oscGain.connect(gain);
     subGain.connect(gain);
-    osc.start(ctx.currentTime);
-    osc2.start(ctx.currentTime);
-    subBass.start(ctx.currentTime);
-    osc.stop(ctx.currentTime + 1.5);
-    osc2.stop(ctx.currentTime + 1.5);
-    subBass.stop(ctx.currentTime + 1.8);
+    
+    osc.start(now);
+    osc2.start(now);
+    subBass.start(now);
+    osc.stop(now + duration);
+    osc2.stop(now + duration);
+    subBass.stop(now + duration + 0.3);
   }, []);
 
   const playLowTom = useCallback((ctx: AudioContext, gain: GainNode) => {
+    const now = ctx.currentTime;
+    const duration = 0.35;
+    
     const osc = ctx.createOscillator();
     const oscGain = ctx.createGain();
+    
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(100, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(50, ctx.currentTime + 0.3);
-    oscGain.gain.setValueAtTime(0.35, ctx.currentTime);
-    oscGain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
-    osc.connect(oscGain).connect(gain);
-    osc.start(ctx.currentTime);
-    osc.stop(ctx.currentTime + 0.4);
+    osc.frequency.setValueAtTime(100, now);
+    osc.frequency.exponentialRampToValueAtTime(50, now + duration);
+    
+    // Smooth envelope
+    oscGain.gain.setValueAtTime(0, now);
+    oscGain.gain.linearRampToValueAtTime(0.25, now + 0.02);
+    oscGain.gain.exponentialRampToValueAtTime(0.01, now + duration);
+    
+    osc.connect(oscGain);
+    oscGain.connect(gain);
+    
+    osc.start(now);
+    osc.stop(now + duration);
   }, []);
 
   const playHighTom = useCallback((ctx: AudioContext, gain: GainNode) => {
+    const now = ctx.currentTime;
+    const duration = 0.25;
+    
     const osc = ctx.createOscillator();
     const oscGain = ctx.createGain();
+    
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(130, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(70, ctx.currentTime + 0.25);
-    oscGain.gain.setValueAtTime(0.25, ctx.currentTime);
-    oscGain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
-    osc.connect(oscGain).connect(gain);
-    osc.start(ctx.currentTime);
-    osc.stop(ctx.currentTime + 0.3);
+    osc.frequency.setValueAtTime(130, now);
+    osc.frequency.exponentialRampToValueAtTime(70, now + duration);
+    
+    // Smooth envelope
+    oscGain.gain.setValueAtTime(0, now);
+    oscGain.gain.linearRampToValueAtTime(0.18, now + 0.02);
+    oscGain.gain.exponentialRampToValueAtTime(0.01, now + duration);
+    
+    osc.connect(oscGain);
+    oscGain.connect(gain);
+    
+    osc.start(now);
+    osc.stop(now + duration);
   }, []);
 
   useEffect(() => {
