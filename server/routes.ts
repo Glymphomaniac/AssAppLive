@@ -55,7 +55,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         try {
           const subscription = await storage.getCustomerActiveSubscription(user.stripeCustomerId);
           if (subscription) {
-            const product = await storage.getStripeProduct(subscription.product_id);
+            // Extract product ID from subscription items (nested in items.data[0].price.product)
+            const items = typeof subscription.items === 'string' ? JSON.parse(subscription.items) : subscription.items;
+            const productId = items?.data?.[0]?.price?.product || items?.data?.[0]?.plan?.product;
+            const product = await storage.getStripeProduct(productId);
             const tierNum = product?.metadata?.tier ? parseInt(product.metadata.tier) : 1;
             // Always update if tier or subscription ID changed
             if (tierNum !== user.tier || user.stripeSubscriptionId !== subscription.id) {
