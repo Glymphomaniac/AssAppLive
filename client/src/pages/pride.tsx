@@ -2,9 +2,9 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { ChevronLeft, Plus, Users, Lock, Heart, Sparkles, MessageCircle, PartyPopper } from "lucide-react";
+import { ChevronLeft, Plus, Users, Lock, Heart, Sparkles, MessageCircle, PartyPopper, Check, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -31,6 +31,53 @@ const categoryColors: Record<string, string> = {
   support: "from-purple-500 to-indigo-600",
   celebration: "from-yellow-400 to-orange-500",
 };
+
+const prideTiers = [
+  {
+    name: "Just the Taint",
+    price: "$10.99/mo",
+    description: "Dip your toes in.",
+    features: [
+      "Access Pride rooms",
+      "Basic chat features",
+      "Community events",
+    ],
+    bg: "bg-gradient-to-b from-pink-900/30 to-black",
+    border: "border-pink-500/50",
+    buttonVariant: "outline" as const,
+  },
+  {
+    name: "Just the Tip",
+    price: "$18.99/mo",
+    description: "Go deeper.",
+    features: [
+      "All Taint features",
+      "Private rooms access",
+      "Priority matching",
+      "No ads",
+    ],
+    bg: "bg-gradient-to-b from-purple-900/30 to-black",
+    border: "border-purple-500/50",
+    buttonVariant: "default" as const,
+    popular: true,
+  },
+  {
+    name: "DarkStar Verified",
+    price: "Invite Only",
+    description: "Elite Pride status.",
+    features: [
+      "All Tip features",
+      "Verified rainbow badge",
+      "VIP events access",
+      "Concierge support",
+      "Incognito mode",
+    ],
+    bg: "bg-black",
+    border: "border-yellow-500",
+    buttonVariant: "ghost" as const,
+    exclusive: true,
+  },
+];
 
 export default function Pride() {
   const { isAuthenticated } = useAuth();
@@ -188,6 +235,69 @@ export default function Pride() {
             Love is love. Connect, celebrate, and be yourself.
           </p>
         </motion.div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+          {prideTiers.map((tier, index) => (
+            <motion.div
+              key={tier.name}
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: index * 0.1 }}
+              whileHover={{ y: -5 }}
+            >
+              <Card className={cn(
+                "relative h-full border backdrop-blur-sm overflow-hidden flex flex-col",
+                tier.border,
+                tier.bg
+              )}>
+                {tier.popular && (
+                  <div className="absolute top-0 right-0 bg-gradient-to-r from-pink-500 to-purple-500 text-white text-xs font-bold px-3 py-1 rounded-bl-lg font-heading">
+                    MOST POPULAR
+                  </div>
+                )}
+                {tier.exclusive && (
+                  <div className="absolute top-0 right-0 bg-gradient-to-r from-yellow-400 to-orange-500 text-black text-xs font-bold px-3 py-1 rounded-bl-lg font-heading flex items-center gap-1">
+                    <Star className="w-3 h-3 fill-black" /> EXCLUSIVE
+                  </div>
+                )}
+                <CardHeader className="pb-2">
+                  <h3 className={cn("text-xl font-display font-bold", tier.exclusive ? "text-yellow-400" : "text-white")}>
+                    {tier.name}
+                  </h3>
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-2xl font-bold">{tier.price}</span>
+                  </div>
+                  <p className="text-sm text-gray-400 italic">{tier.description}</p>
+                </CardHeader>
+                <CardContent className="space-y-3 pt-4 flex-grow">
+                  <ul className="space-y-2">
+                    {tier.features.map((feature) => (
+                      <li key={feature} className="flex items-center gap-2 text-sm text-gray-300">
+                        <Check className="w-4 h-4 text-pink-400 flex-shrink-0" />
+                        {feature}
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+                <CardFooter>
+                  <Button
+                    variant={tier.buttonVariant}
+                    className={cn(
+                      "w-full",
+                      tier.popular && "bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-700 hover:to-purple-700",
+                      tier.exclusive && "border-yellow-500/50 text-yellow-400 hover:bg-yellow-500/10"
+                    )}
+                    data-testid={`button-tier-${tier.name.toLowerCase().replace(/\s+/g, '-')}`}
+                  >
+                    {tier.exclusive ? "Request Invite" : "Subscribe"}
+                  </Button>
+                </CardFooter>
+              </Card>
+            </motion.div>
+          ))}
+        </div>
+
+        <h2 className="text-2xl font-display font-bold mb-6 text-center bg-gradient-to-r from-pink-400 to-purple-400 bg-clip-text text-transparent">Community Rooms</h2>
 
         {isLoading ? (
           <div className="flex items-center justify-center py-20">
