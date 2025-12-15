@@ -29,12 +29,9 @@ export default function DarkStarDrift() {
   const { data: driftUsers = [], isLoading } = useQuery<DriftUser[]>({
     queryKey: ["/api/users/verified"],
     queryFn: async () => {
-      // Fetch verified users for drift
-      const res = await fetch("/api/votes/leaderboard?limit=20", { credentials: "include" });
+      const res = await fetch("/api/users/verified?limit=20", { credentials: "include" });
       if (!res.ok) return [];
-      const users = await res.json();
-      // Filter to only verified users
-      return users.filter((u: DriftUser) => u.verified || u.tier >= 3);
+      return res.json();
     },
     enabled: hasAccess,
   });
