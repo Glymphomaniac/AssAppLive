@@ -1,17 +1,35 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { CheckCircle, ArrowRight, Sparkles } from "lucide-react";
+import { CheckCircle, ArrowRight, Sparkles, Loader2 } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 
 export default function CheckoutSuccess() {
   const queryClient = useQueryClient();
+  const [isNavigating, setIsNavigating] = useState(false);
+
+  // Refetch user data to ensure tier is updated
+  const { data: userData, isLoading: userLoading, refetch } = useQuery({
+    queryKey: ["/api/auth/user"],
+    staleTime: 0, // Always fetch fresh data
+  });
 
   useEffect(() => {
     queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
     queryClient.invalidateQueries({ queryKey: ["/api/stripe/subscription"] });
   }, [queryClient]);
+
+  const handleStartExploring = async () => {
+    setIsNavigating(true);
+    // Ensure user data is fresh before navigating
+    await refetch();
+    // Small delay to ensure state updates
+    setTimeout(() => {
+      window.location.href = "/app";
+    }, 100);
+  };
 
   return (
     <div className="min-h-screen bg-black text-white flex items-center justify-center p-4">
@@ -66,15 +84,24 @@ export default function CheckoutSuccess() {
           transition={{ delay: 0.6 }}
           className="flex flex-col gap-3"
         >
-          <Link href="/app">
-            <Button 
-              className="w-full bg-primary hover:bg-primary/80 font-heading font-bold h-12"
-              data-testid="button-go-to-app"
-            >
-              Start Exploring
-              <ArrowRight className="w-4 h-4 ml-2" />
-            </Button>
-          </Link>
+          <Button 
+            className="w-full bg-primary hover:bg-primary/80 font-heading font-bold h-12"
+            data-testid="button-go-to-app"
+            onClick={handleStartExploring}
+            disabled={isNavigating || userLoading}
+          >
+            {isNavigating ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Loading...
+              </>
+            ) : (
+              <>
+                Start Exploring
+                <ArrowRight className="w-4 h-4 ml-2" />
+              </>
+            )}
+          </Button>
           <Link href="/subscription">
             <Button 
               variant="outline" 
