@@ -43,6 +43,10 @@ export const users = pgTable("users", {
   lastActive: timestamp("last_active").defaultNow(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
+  // Stripe integration
+  stripeCustomerId: varchar("stripe_customer_id"),
+  stripeSubscriptionId: varchar("stripe_subscription_id"),
+  idVerificationStatus: varchar("id_verification_status").default("unverified"), // unverified, pending, verified, failed
 });
 
 export type UpsertUser = typeof users.$inferInsert;
