@@ -7,54 +7,55 @@ import { DarkStarBadge } from "@/components/darkstar-badge";
 import heroBg from "@assets/generated_images/dark_cinematic_nightclub_silhouette_background.png";
 import { Volume2, VolumeX, ChevronRight } from "lucide-react";
 
-// Procedural audio for slow bass beats with tom tom and cow bell
+// Procedural audio for slow, deep bass with tom toms
 function useProceduralAudio(muted: boolean) {
   const audioContextRef = useRef<AudioContext | null>(null);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const gainNodeRef = useRef<GainNode | null>(null);
 
-  const playBass = useCallback((ctx: AudioContext, gain: GainNode) => {
-    const osc = ctx.createOscillator();
-    const oscGain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(55, ctx.currentTime); // Low bass note
-    oscGain.gain.setValueAtTime(0.3, ctx.currentTime);
-    oscGain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.8);
-    osc.connect(oscGain).connect(gain);
-    osc.start(ctx.currentTime);
-    osc.stop(ctx.currentTime + 0.8);
-  }, []);
-
-  const playTomTom = useCallback((ctx: AudioContext, gain: GainNode) => {
-    const osc = ctx.createOscillator();
-    const oscGain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(150, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(80, ctx.currentTime + 0.15);
-    oscGain.gain.setValueAtTime(0.2, ctx.currentTime);
-    oscGain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
-    osc.connect(oscGain).connect(gain);
-    osc.start(ctx.currentTime);
-    osc.stop(ctx.currentTime + 0.15);
-  }, []);
-
-  const playCowbell = useCallback((ctx: AudioContext, gain: GainNode) => {
+  const playDeepBass = useCallback((ctx: AudioContext, gain: GainNode) => {
     const osc = ctx.createOscillator();
     const osc2 = ctx.createOscillator();
     const oscGain = ctx.createGain();
-    osc.type = 'square';
-    osc2.type = 'square';
-    osc.frequency.setValueAtTime(800, ctx.currentTime);
-    osc2.frequency.setValueAtTime(540, ctx.currentTime);
-    oscGain.gain.setValueAtTime(0.1, ctx.currentTime);
-    oscGain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
+    osc.type = 'sine';
+    osc2.type = 'sine';
+    osc.frequency.setValueAtTime(40, ctx.currentTime);
+    osc2.frequency.setValueAtTime(41, ctx.currentTime);
+    oscGain.gain.setValueAtTime(0.4, ctx.currentTime);
+    oscGain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 1.2);
     osc.connect(oscGain);
     osc2.connect(oscGain);
     oscGain.connect(gain);
     osc.start(ctx.currentTime);
     osc2.start(ctx.currentTime);
-    osc.stop(ctx.currentTime + 0.1);
-    osc2.stop(ctx.currentTime + 0.1);
+    osc.stop(ctx.currentTime + 1.2);
+    osc2.stop(ctx.currentTime + 1.2);
+  }, []);
+
+  const playLowTom = useCallback((ctx: AudioContext, gain: GainNode) => {
+    const osc = ctx.createOscillator();
+    const oscGain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(100, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(50, ctx.currentTime + 0.3);
+    oscGain.gain.setValueAtTime(0.35, ctx.currentTime);
+    oscGain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
+    osc.connect(oscGain).connect(gain);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 0.4);
+  }, []);
+
+  const playHighTom = useCallback((ctx: AudioContext, gain: GainNode) => {
+    const osc = ctx.createOscillator();
+    const oscGain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(130, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(70, ctx.currentTime + 0.25);
+    oscGain.gain.setValueAtTime(0.25, ctx.currentTime);
+    oscGain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+    osc.connect(oscGain).connect(gain);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 0.3);
   }, []);
 
   useEffect(() => {
@@ -70,38 +71,45 @@ function useProceduralAudio(muted: boolean) {
       return;
     }
 
-    // Start audio
     const ctx = new AudioContext();
     audioContextRef.current = ctx;
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.5, ctx.currentTime);
+    gain.gain.setValueAtTime(0.6, ctx.currentTime);
     gain.connect(ctx.destination);
     gainNodeRef.current = gain;
 
     let beat = 0;
-    const bpm = 70; // Slow tempo
+    const bpm = 55;
     const beatInterval = (60 / bpm) * 1000;
 
     const playBeat = () => {
       if (!audioContextRef.current || !gainNodeRef.current) return;
       
-      // Bass on beats 1 and 3
-      if (beat % 4 === 0 || beat % 4 === 2) {
-        playBass(audioContextRef.current, gainNodeRef.current);
+      // Deep bass on beat 1
+      if (beat % 8 === 0) {
+        playDeepBass(audioContextRef.current, gainNodeRef.current);
       }
-      // Tom tom on beat 2
-      if (beat % 4 === 1) {
-        playTomTom(audioContextRef.current, gainNodeRef.current);
+      // Low tom on beats 3 and 5
+      if (beat % 8 === 2 || beat % 8 === 4) {
+        playLowTom(audioContextRef.current, gainNodeRef.current);
       }
-      // Cowbell on beat 4
-      if (beat % 4 === 3) {
-        playCowbell(audioContextRef.current, gainNodeRef.current);
+      // High tom on beat 7
+      if (beat % 8 === 6) {
+        playHighTom(audioContextRef.current, gainNodeRef.current);
+      }
+      // Secondary bass hit on beat 5
+      if (beat % 8 === 4) {
+        setTimeout(() => {
+          if (audioContextRef.current && gainNodeRef.current) {
+            playDeepBass(audioContextRef.current, gainNodeRef.current);
+          }
+        }, beatInterval * 0.5);
       }
       
-      beat = (beat + 1) % 16;
+      beat = (beat + 1) % 8;
     };
 
-    playBeat(); // Play immediately
+    playBeat();
     intervalRef.current = setInterval(playBeat, beatInterval);
 
     return () => {
@@ -112,7 +120,7 @@ function useProceduralAudio(muted: boolean) {
         audioContextRef.current.close();
       }
     };
-  }, [muted, playBass, playTomTom, playCowbell]);
+  }, [muted, playDeepBass, playLowTom, playHighTom]);
 }
 
 export default function LandingPage() {
