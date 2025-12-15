@@ -223,3 +223,169 @@ export const theaterMessagesRelations = relations(theaterMessages, ({ one }) => 
     references: [users.id],
   }),
 }));
+
+// Pride Rooms table (LGBTQ+ community spaces)
+export const prideRooms = pgTable("pride_rooms", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  name: varchar("name", { length: 100 }).notNull(),
+  description: text("description"),
+  category: varchar("category", { length: 50 }).default("general"), // general, meetup, dating, support, celebration
+  emoji: varchar("emoji", { length: 10 }).default("🏳️‍🌈"),
+  hostId: varchar("host_id").references(() => users.id, { onDelete: "set null" }),
+  maxUsers: integer("max_users").default(50),
+  isPrivate: boolean("is_private").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertPrideRoomSchema = createInsertSchema(prideRooms, {
+  name: z.string().min(1).max(100),
+  description: z.string().optional(),
+  category: z.string().optional(),
+  emoji: z.string().optional(),
+}).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertPrideRoom = z.infer<typeof insertPrideRoomSchema>;
+export type PrideRoom = typeof prideRooms.$inferSelect;
+
+// Pride Room Messages
+export const prideMessages = pgTable("pride_messages", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  roomId: integer("room_id").notNull().references(() => prideRooms.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  content: text("content").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertPrideMessageSchema = createInsertSchema(prideMessages, {
+  content: z.string().min(1).max(500),
+}).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertPrideMessage = z.infer<typeof insertPrideMessageSchema>;
+export type PrideMessage = typeof prideMessages.$inferSelect;
+
+// Pool Party Events table
+export const poolEvents = pgTable("pool_events", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  name: varchar("name", { length: 100 }).notNull(),
+  description: text("description"),
+  location: varchar("location", { length: 200 }),
+  eventDate: timestamp("event_date").notNull(),
+  hostId: varchar("host_id").references(() => users.id, { onDelete: "set null" }),
+  maxAttendees: integer("max_attendees").default(100),
+  imageUrl: text("image_url"),
+  isPrivate: boolean("is_private").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertPoolEventSchema = createInsertSchema(poolEvents, {
+  name: z.string().min(1).max(100),
+  description: z.string().optional(),
+  location: z.string().optional(),
+  eventDate: z.coerce.date(),
+}).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertPoolEvent = z.infer<typeof insertPoolEventSchema>;
+export type PoolEvent = typeof poolEvents.$inferSelect;
+
+// Pool Party Event Attendees
+export const poolAttendees = pgTable("pool_attendees", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  eventId: integer("event_id").notNull().references(() => poolEvents.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  status: varchar("status").default("going").notNull(), // going, maybe, not_going
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  unique().on(table.eventId, table.userId),
+]);
+
+export const insertPoolAttendeeSchema = createInsertSchema(poolAttendees, {
+  status: z.string().optional(),
+}).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertPoolAttendee = z.infer<typeof insertPoolAttendeeSchema>;
+export type PoolAttendee = typeof poolAttendees.$inferSelect;
+
+// Pool Party Attendee Votes (voting on fellow attendees)
+export const poolVotes = pgTable("pool_votes", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  eventId: integer("event_id").notNull().references(() => poolEvents.id, { onDelete: "cascade" }),
+  voterId: varchar("voter_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  targetId: varchar("target_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  voteType: varchar("vote_type").notNull(), // hot, not
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  unique().on(table.eventId, table.voterId, table.targetId),
+]);
+
+export const insertPoolVoteSchema = createInsertSchema(poolVotes, {
+  voteType: z.string(),
+}).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertPoolVote = z.infer<typeof insertPoolVoteSchema>;
+export type PoolVote = typeof poolVotes.$inferSelect;
+
+// Pride Relations
+export const prideRoomsRelations = relations(prideRooms, ({ one, many }) => ({
+  host: one(users, {
+    fields: [prideRooms.hostId],
+    references: [users.id],
+  }),
+  messages: many(prideMessages),
+}));
+
+export const prideMessagesRelations = relations(prideMessages, ({ one }) => ({
+  room: one(prideRooms, {
+    fields: [prideMessages.roomId],
+    references: [prideRooms.id],
+  }),
+  user: one(users, {
+    fields: [prideMessages.userId],
+    references: [users.id],
+  }),
+}));
+
+// Pool Party Relations
+export const poolEventsRelations = relations(poolEvents, ({ one, many }) => ({
+  host: one(users, {
+    fields: [poolEvents.hostId],
+    references: [users.id],
+  }),
+  attendees: many(poolAttendees),
+  votes: many(poolVotes),
+}));
+
+export const poolAttendeesRelations = relations(poolAttendees, ({ one }) => ({
+  event: one(poolEvents, {
+    fields: [poolAttendees.eventId],
+    references: [poolEvents.id],
+  }),
+  user: one(users, {
+    fields: [poolAttendees.userId],
+    references: [users.id],
+  }),
+}));
+
+export const poolVotesRelations = relations(poolVotes, ({ one }) => ({
+  event: one(poolEvents, {
+    fields: [poolVotes.eventId],
+    references: [poolEvents.id],
+  }),
+  voter: one(users, {
+    fields: [poolVotes.voterId],
+    references: [users.id],
+  }),
+  target: one(users, {
+    fields: [poolVotes.targetId],
+    references: [users.id],
+  }),
+}));

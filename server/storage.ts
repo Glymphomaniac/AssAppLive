@@ -5,6 +5,11 @@ import {
   votes,
   theaterRooms,
   theaterMessages,
+  prideRooms,
+  prideMessages,
+  poolEvents,
+  poolAttendees,
+  poolVotes,
   type User,
   type UpsertUser,
   type Match,
@@ -17,6 +22,16 @@ import {
   type InsertTheaterRoom,
   type TheaterMessage,
   type InsertTheaterMessage,
+  type PrideRoom,
+  type InsertPrideRoom,
+  type PrideMessage,
+  type InsertPrideMessage,
+  type PoolEvent,
+  type InsertPoolEvent,
+  type PoolAttendee,
+  type InsertPoolAttendee,
+  type PoolVote,
+  type InsertPoolVote,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, sql, desc } from "drizzle-orm";
@@ -56,6 +71,27 @@ export interface IStorage {
   // Theater message operations
   createTheaterMessage(message: InsertTheaterMessage): Promise<TheaterMessage>;
   getTheaterRoomMessages(roomId: number, limit?: number): Promise<TheaterMessage[]>;
+
+  // Pride room operations
+  createPrideRoom(room: InsertPrideRoom): Promise<PrideRoom>;
+  getPrideRoom(id: number): Promise<PrideRoom | undefined>;
+  getAllPrideRooms(): Promise<PrideRoom[]>;
+  updatePrideRoom(id: number, updates: Partial<InsertPrideRoom>): Promise<PrideRoom | undefined>;
+  deletePrideRoom(id: number): Promise<boolean>;
+  createPrideMessage(message: InsertPrideMessage): Promise<PrideMessage>;
+  getPrideRoomMessages(roomId: number, limit?: number): Promise<PrideMessage[]>;
+
+  // Pool event operations
+  createPoolEvent(event: InsertPoolEvent): Promise<PoolEvent>;
+  getPoolEvent(id: number): Promise<PoolEvent | undefined>;
+  getAllPoolEvents(): Promise<PoolEvent[]>;
+  updatePoolEvent(id: number, updates: Partial<InsertPoolEvent>): Promise<PoolEvent | undefined>;
+  deletePoolEvent(id: number): Promise<boolean>;
+  getPoolEventAttendees(eventId: number): Promise<Array<PoolAttendee & { user: User }>>;
+  setPoolAttendee(attendee: InsertPoolAttendee): Promise<PoolAttendee>;
+  removePoolAttendee(eventId: number, userId: string): Promise<boolean>;
+  createPoolVote(vote: InsertPoolVote): Promise<PoolVote>;
+  getPoolEventHotList(eventId: number, limit?: number): Promise<Array<User & { hotVotes: number }>>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -355,6 +391,119 @@ export class DatabaseStorage implements IStorage {
       .where(eq(users.id, userId))
       .returning();
     return user;
+  }
+
+  // Pride room operations
+  async createPrideRoom(roomData: InsertPrideRoom): Promise<PrideRoom> {
+    const [room] = await db.insert(prideRooms).values(roomData as any).returning();
+    return room;
+  }
+
+  async getPrideRoom(id: number): Promise<PrideRoom | undefined> {
+    const [room] = await db.select().from(prideRooms).where(eq(prideRooms.id, id));
+    return room;
+  }
+
+  async getAllPrideRooms(): Promise<PrideRoom[]> {
+    return await db.select().from(prideRooms).orderBy(desc(prideRooms.createdAt));
+  }
+
+  async updatePrideRoom(id: number, updates: Partial<InsertPrideRoom>): Promise<PrideRoom | undefined> {
+    const [room] = await db.update(prideRooms).set(updates).where(eq(prideRooms.id, id)).returning();
+    return room;
+  }
+
+  async deletePrideRoom(id: number): Promise<boolean> {
+    await db.delete(prideRooms).where(eq(prideRooms.id, id));
+    return true;
+  }
+
+  async createPrideMessage(messageData: InsertPrideMessage): Promise<PrideMessage> {
+    const [message] = await db.insert(prideMessages).values(messageData as any).returning();
+    return message;
+  }
+
+  async getPrideRoomMessages(roomId: number, limit: number = 100): Promise<PrideMessage[]> {
+    return await db.select().from(prideMessages).where(eq(prideMessages.roomId, roomId)).orderBy(desc(prideMessages.createdAt)).limit(limit);
+  }
+
+  // Pool Party operations
+  async createPoolEvent(eventData: InsertPoolEvent): Promise<PoolEvent> {
+    const [event] = await db.insert(poolEvents).values(eventData as any).returning();
+    return event;
+  }
+
+  async getPoolEvent(id: number): Promise<PoolEvent | undefined> {
+    const [event] = await db.select().from(poolEvents).where(eq(poolEvents.id, id));
+    return event;
+  }
+
+  async getAllPoolEvents(): Promise<PoolEvent[]> {
+    return await db.select().from(poolEvents).orderBy(poolEvents.eventDate);
+  }
+
+  async updatePoolEvent(id: number, updates: Partial<InsertPoolEvent>): Promise<PoolEvent | undefined> {
+    const [event] = await db.update(poolEvents).set(updates).where(eq(poolEvents.id, id)).returning();
+    return event;
+  }
+
+  async deletePoolEvent(id: number): Promise<boolean> {
+    await db.delete(poolEvents).where(eq(poolEvents.id, id));
+    return true;
+  }
+
+  async getPoolEventAttendees(eventId: number): Promise<Array<PoolAttendee & { user: User }>> {
+    const attendees = await db
+      .select({ attendee: poolAttendees, user: users })
+      .from(poolAttendees)
+      .innerJoin(users, eq(poolAttendees.userId, users.id))
+      .where(eq(poolAttendees.eventId, eventId));
+    return attendees.map(row => ({ ...row.attendee, user: row.user }));
+  }
+
+  async setPoolAttendee(attendeeData: InsertPoolAttendee): Promise<PoolAttendee> {
+    const [attendee] = await db
+      .insert(poolAttendees)
+      .values(attendeeData as any)
+      .onConflictDoUpdate({
+        target: [poolAttendees.eventId, poolAttendees.userId],
+        set: { status: attendeeData.status },
+      })
+      .returning();
+    return attendee;
+  }
+
+  async removePoolAttendee(eventId: number, userId: string): Promise<boolean> {
+    await db.delete(poolAttendees).where(and(eq(poolAttendees.eventId, eventId), eq(poolAttendees.userId, userId)));
+    return true;
+  }
+
+  async createPoolVote(voteData: InsertPoolVote): Promise<PoolVote> {
+    const [vote] = await db
+      .insert(poolVotes)
+      .values(voteData as any)
+      .onConflictDoUpdate({
+        target: [poolVotes.eventId, poolVotes.voterId, poolVotes.targetId],
+        set: { voteType: voteData.voteType },
+      })
+      .returning();
+    return vote;
+  }
+
+  async getPoolEventHotList(eventId: number, limit: number = 10): Promise<Array<User & { hotVotes: number }>> {
+    const topUsers = await db
+      .select({
+        user: users,
+        hotVotes: sql<number>`COUNT(CASE WHEN ${poolVotes.voteType} = 'hot' THEN 1 END)`,
+      })
+      .from(users)
+      .innerJoin(poolAttendees, eq(poolAttendees.userId, users.id))
+      .leftJoin(poolVotes, and(eq(poolVotes.targetId, users.id), eq(poolVotes.eventId, eventId)))
+      .where(eq(poolAttendees.eventId, eventId))
+      .groupBy(users.id)
+      .orderBy(sql`COUNT(CASE WHEN ${poolVotes.voteType} = 'hot' THEN 1 END) DESC`)
+      .limit(limit);
+    return topUsers.map(row => ({ ...row.user, hotVotes: Number(row.hotVotes || 0) }));
   }
 }
 
