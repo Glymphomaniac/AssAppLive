@@ -8,11 +8,14 @@ import { DarkStarBadge } from "@/components/darkstar-badge";
 import { TourGuide } from "@/components/tour-guide";
 import poolBg from "@assets/generated_images/abstract_pool_party_water_splash_luxury.png";
 import { cn } from "@/lib/utils";
+import { apiRequest } from "@/lib/queryClient";
+import { useAuth } from "@/hooks/useAuth";
 
 const tiers = [
   {
     name: "Just the Taint",
     price: "$10.99/mo",
+    priceId: "price_1SeMVw9LxCAROUlEJi0tvZlr",
     description: "Dip your toes in.",
     features: [
       "Browse public profiles",
@@ -27,6 +30,7 @@ const tiers = [
   {
     name: "Just the Tip",
     price: "$18.99/mo",
+    priceId: "price_1SeMVv9LxCAROUlEAxGghe6f",
     description: "Go deeper.",
     features: [
       "Unlimited Matches",
@@ -42,6 +46,7 @@ const tiers = [
   {
     name: "DarkStar Verified",
     price: "Invite Only",
+    priceId: "price_1SeMVx9LxCAROUlEx5wO0NqW",
     description: "Elites only. Verified status.",
     features: [
       "DarkStar Verified Badge",
@@ -58,7 +63,9 @@ const tiers = [
 ];
 
 export default function AppPreview() {
+  const { isAuthenticated } = useAuth();
   const [showTour, setShowTour] = useState(false);
+  const [subscribing, setSubscribing] = useState<string | null>(null);
 
   useEffect(() => {
     const tourCompleted = localStorage.getItem("assapp_tour_completed");
@@ -71,6 +78,25 @@ export default function AppPreview() {
   const handleTourComplete = () => {
     localStorage.setItem("assapp_tour_completed", "true");
     setShowTour(false);
+  };
+
+  const handleSubscribe = async (priceId: string, tierName: string) => {
+    if (!isAuthenticated) {
+      window.location.href = "/api/login";
+      return;
+    }
+    setSubscribing(tierName);
+    try {
+      const response = await apiRequest("POST", "/api/stripe/checkout", { priceId });
+      const data = await response.json();
+      if (data.url) {
+        window.location.href = data.url;
+      }
+    } catch (error) {
+      console.error("Checkout error:", error);
+    } finally {
+      setSubscribing(null);
+    }
   };
 
   return (
@@ -203,8 +229,11 @@ export default function AppPreview() {
                                             : "hover:bg-white/10 text-white"
                                 )}
                                 variant={tier.buttonVariant === 'ghost' ? 'default' : tier.buttonVariant}
+                                onClick={() => handleSubscribe(tier.priceId, tier.name)}
+                                disabled={subscribing === tier.name}
+                                data-testid={`button-subscribe-${tier.name.toLowerCase().replace(/\s+/g, '-')}`}
                             >
-                                {tier.exclusive ? "APPLY NOW" : "SELECT PLAN"}
+                                {subscribing === tier.name ? "Processing..." : tier.exclusive ? "APPLY NOW" : "SELECT PLAN"}
                             </Button>
                         </CardFooter>
                         

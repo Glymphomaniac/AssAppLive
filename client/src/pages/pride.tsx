@@ -16,6 +16,25 @@ import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 import type { PrideRoom } from "@shared/schema";
 
+const prideSubscribe = async (priceId: string, setSubscribing: (v: string | null) => void, tierName: string, isAuthenticated: boolean) => {
+  if (!isAuthenticated) {
+    window.location.href = "/api/login";
+    return;
+  }
+  setSubscribing(tierName);
+  try {
+    const response = await apiRequest("POST", "/api/stripe/checkout", { priceId });
+    const data = await response.json();
+    if (data.url) {
+      window.location.href = data.url;
+    }
+  } catch (error) {
+    console.error("Checkout error:", error);
+  } finally {
+    setSubscribing(null);
+  }
+};
+
 const categoryEmojis: Record<string, string> = {
   general: "🏳️‍🌈",
   meetup: "🤝",
@@ -36,6 +55,7 @@ const prideTiers = [
   {
     name: "Just the Taint",
     price: "$10.99/mo",
+    priceId: "price_1SeMVw9LxCAROUlEJi0tvZlr",
     description: "Dip your toes in.",
     features: [
       "Access Pride rooms",
@@ -49,6 +69,7 @@ const prideTiers = [
   {
     name: "Just the Tip",
     price: "$18.99/mo",
+    priceId: "price_1SeMVv9LxCAROUlEAxGghe6f",
     description: "Go deeper.",
     features: [
       "All Taint features",
@@ -64,6 +85,7 @@ const prideTiers = [
   {
     name: "DarkStar Verified",
     price: "Invite Only",
+    priceId: "price_1SeMVx9LxCAROUlEx5wO0NqW",
     description: "Elite Pride status.",
     features: [
       "All Tip features",
@@ -83,6 +105,7 @@ export default function Pride() {
   const { isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [subscribing, setSubscribing] = useState<string | null>(null);
   const [newRoom, setNewRoom] = useState({
     name: "",
     description: "",
@@ -287,9 +310,11 @@ export default function Pride() {
                       tier.popular && "bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-700 hover:to-purple-700",
                       tier.exclusive && "border-yellow-500/50 text-yellow-400 hover:bg-yellow-500/10"
                     )}
+                    onClick={() => prideSubscribe(tier.priceId, setSubscribing, tier.name, isAuthenticated)}
+                    disabled={subscribing === tier.name}
                     data-testid={`button-tier-${tier.name.toLowerCase().replace(/\s+/g, '-')}`}
                   >
-                    {tier.exclusive ? "Request Invite" : "Subscribe"}
+                    {subscribing === tier.name ? "Processing..." : tier.exclusive ? "Request Invite" : "Subscribe"}
                   </Button>
                 </CardFooter>
               </Card>

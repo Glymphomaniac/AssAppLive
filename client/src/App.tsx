@@ -16,6 +16,8 @@ import Pride from "@/pages/pride";
 import PrideRoom from "@/pages/pride-room";
 import PoolParty from "@/pages/pool-party";
 import PoolEvent from "@/pages/pool-event";
+import CheckoutSuccess from "@/pages/checkout-success";
+import CheckoutCancel from "@/pages/checkout-cancel";
 import DemoHub from "@/pages/demo";
 import NotFound from "@/pages/not-found";
 
@@ -75,6 +77,8 @@ function Router() {
       <Route path="/pride/:id" component={PrideRoom} />
       <Route path="/pool" component={PoolParty} />
       <Route path="/pool/:id" component={PoolEvent} />
+      <Route path="/checkout/success" component={CheckoutSuccess} />
+      <Route path="/checkout/cancel" component={CheckoutCancel} />
       <Route component={NotFound} />
     </Switch>
   );
