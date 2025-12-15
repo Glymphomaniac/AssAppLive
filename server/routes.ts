@@ -749,7 +749,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const { roomId, userId, userName } = message;
             theaterClients.set(ws, { ws, roomId, userId, userName });
             
-            const roomClients = [...theaterClients.values()].filter(c => c.roomId === roomId);
+            const roomClients = Array.from(theaterClients.values()).filter(c => c.roomId === roomId);
             const userList = roomClients.map(c => ({ userId: c.userId, userName: c.userName }));
             
             roomClients.forEach(client => {
@@ -780,7 +780,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               });
             }
 
-            const roomClients = [...theaterClients.values()].filter(c => c.roomId === client.roomId);
+            const roomClients = Array.from(theaterClients.values()).filter(c => c.roomId === client.roomId);
             roomClients.forEach(c => {
               if (c.ws.readyState === WebSocket.OPEN) {
                 c.ws.send(JSON.stringify(chatMessage));
@@ -805,7 +805,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const roomId = client.roomId;
         theaterClients.delete(ws);
         
-        const roomClients = [...theaterClients.values()].filter(c => c.roomId === roomId);
+        const roomClients = Array.from(theaterClients.values()).filter(c => c.roomId === roomId);
         const userList = roomClients.map(c => ({ userId: c.userId, userName: c.userName }));
         
         roomClients.forEach(c => {
