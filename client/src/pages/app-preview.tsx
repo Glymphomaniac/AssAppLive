@@ -1,60 +1,142 @@
 import { motion } from "framer-motion";
-import { ChevronLeft, Check, Lock, Star, Zap, Shield, Radar, Wind, Flame } from "lucide-react";
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { ChevronLeft, Check, Lock, Star, Zap, Shield, Radar, Wind, Flame, Loader2 } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { DarkStarBadge } from "@/components/darkstar-badge";
 import poolBg from "@assets/generated_images/abstract_pool_party_water_splash_luxury.png";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
 
-const tiers = [
+interface StripePrice {
+  id: string;
+  unit_amount: number;
+  currency: string;
+  recurring: { interval: string } | null;
+  active: boolean;
+}
+
+interface StripeProduct {
+  id: string;
+  name: string;
+  description: string;
+  active: boolean;
+  prices: StripePrice[];
+}
+
+const tierConfig: Record<string, { features: string[]; bg: string; border: string; popular?: boolean; exclusive?: boolean }> = {
+  "Just The Taint": {
+    features: ["Unlimited Matches", "See who likes you", "Priority placement", "No ads", "Theater room access"],
+    bg: "bg-gradient-to-b from-purple-900/20 to-black",
+    border: "border-primary/50",
+    popular: true,
+  },
+  "Just The Tip": {
+    features: ["DarkStar Verified™ Badge", "Double votes in BootyVote", "DarkStar Drift access", "Priority support", "All VIP features"],
+    bg: "bg-gradient-to-b from-accent/20 to-black",
+    border: "border-accent/50",
+  },
+  "DarkStarVerified": {
+    features: ["Full ID Verification", "Exclusive events access", "Concierge matching", "Incognito mode", "All premium features"],
+    bg: "bg-black",
+    border: "border-accent",
+    exclusive: true,
+  },
+};
+
+const fallbackTiers = [
   {
     name: "Guest List",
     price: "Free",
+    priceId: null as string | null,
     description: "Look but don't touch.",
-    features: [
-      "Browse public profiles",
-      "1 Match per day",
-      "Standard visibility",
-    ],
+    features: ["Browse public profiles", "1 Match per day", "Standard visibility"],
     bg: "bg-card/50",
     border: "border-white/10",
     buttonVariant: "outline" as const,
-  },
-  {
-    name: "VIP Access",
-    price: "$19.99/mo",
-    description: "Get wet.",
-    features: [
-      "Unlimited Matches",
-      "See who likes you",
-      "Priority placement",
-      "No ads",
-    ],
-    bg: "bg-gradient-to-b from-purple-900/20 to-black",
-    border: "border-primary/50",
-    buttonVariant: "default" as const,
-    popular: true,
-  },
-  {
-    name: "DarkStar",
-    price: "Invite Only",
-    description: "Elites only. Verified status.",
-    features: [
-      "DarkStar Verified™ Badge",
-      "Private events access",
-      "Concierge matching",
-      "Incognito mode",
-      "Drift™ access",
-    ],
-    bg: "bg-black",
-    border: "border-accent",
-    buttonVariant: "ghost" as const,
-    exclusive: true,
+    popular: false,
+    exclusive: false,
   },
 ];
 
 export default function AppPreview() {
+  const { toast } = useToast();
+  const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
+
+  const { data: productsData, isLoading: productsLoading } = useQuery({
+    queryKey: ["/api/products-with-prices"],
+    queryFn: async () => {
+      const res = await fetch("/api/products-with-prices");
+      if (!res.ok) throw new Error("Failed to fetch products");
+      return res.json();
+    },
+  });
+
+  const checkoutMutation = useMutation({
+    mutationFn: async (priceId: string) => {
+      const res = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ priceId }),
+      });
+      if (!res.ok) throw new Error("Failed to create checkout session");
+      return res.json();
+    },
+    onSuccess: (data) => {
+      if (data.url) {
+        window.location.href = data.url;
+      }
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Checkout Error",
+        description: error.message,
+        variant: "destructive",
+      });
+      setCheckoutLoading(null);
+    },
+  });
+
+  const handleCheckout = async (priceId: string) => {
+    setCheckoutLoading(priceId);
+    checkoutMutation.mutate(priceId);
+  };
+
+  const formatPrice = (amount: number, currency: string) => {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: currency.toUpperCase(),
+    }).format(amount / 100);
+  };
+
+  const products: StripeProduct[] = productsData?.data || [];
+  
+  const tiers = [
+    ...fallbackTiers,
+    ...products.map((product) => {
+      const config = tierConfig[product.name] || {
+        features: product.description?.split(",").map((s: string) => s.trim()) || [],
+        bg: "bg-card/50",
+        border: "border-white/10",
+      };
+      const monthlyPrice = product.prices?.find((p) => p.recurring?.interval === "month");
+      return {
+        name: product.name,
+        price: monthlyPrice ? `${formatPrice(monthlyPrice.unit_amount, monthlyPrice.currency)}/mo` : "Contact Us",
+        priceId: monthlyPrice?.id || null,
+        description: product.description || "",
+        features: config.features,
+        bg: config.bg,
+        border: config.border,
+        popular: config.popular,
+        exclusive: config.exclusive,
+        buttonVariant: config.exclusive ? ("ghost" as const) : ("default" as const),
+      };
+    }),
+  ];
+
   return (
     <div className="min-h-screen bg-black text-white font-sans overflow-x-hidden">
       {/* Background Texture */}
@@ -67,7 +149,7 @@ export default function AppPreview() {
       {/* Header */}
       <header className="relative z-20 flex items-center justify-between p-4 md:p-6 border-b border-white/5 backdrop-blur-md bg-black/50 sticky top-0">
         <a href="/api/logout">
-          <Button variant="ghost" size="sm" className="text-gray-400 hover:text-white">
+          <Button variant="ghost" size="sm" className="text-gray-400 hover:text-white" data-testid="button-logout">
             Logout
           </Button>
         </a>
@@ -170,8 +252,19 @@ export default function AppPreview() {
                                             : "hover:bg-white/10 text-white"
                                 )}
                                 variant={tier.buttonVariant === 'ghost' ? 'default' : tier.buttonVariant}
+                                onClick={() => tier.priceId && handleCheckout(tier.priceId)}
+                                disabled={!tier.priceId || checkoutLoading === tier.priceId}
+                                data-testid={`button-select-${tier.name.toLowerCase().replace(/\s+/g, '-')}`}
                             >
-                                {tier.exclusive ? "APPLY NOW" : "SELECT PLAN"}
+                                {checkoutLoading === tier.priceId ? (
+                                    <Loader2 className="w-5 h-5 animate-spin" />
+                                ) : tier.exclusive ? (
+                                    "APPLY NOW"
+                                ) : tier.priceId ? (
+                                    "UPGRADE NOW"
+                                ) : (
+                                    "CURRENT PLAN"
+                                )}
                             </Button>
                         </CardFooter>
                         
