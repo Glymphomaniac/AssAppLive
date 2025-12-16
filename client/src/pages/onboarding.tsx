@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { useLocation } from "wouter";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
@@ -9,60 +9,22 @@ import { Slider } from "@/components/ui/slider";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, MapPin, Upload } from "lucide-react";
+import { Loader2, MapPin } from "lucide-react";
 
 export default function Onboarding() {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const fileInputRef = useRef<HTMLInputElement>(null);
   
   const [formData, setFormData] = useState({
     age: 21,
     bio: "",
-    photoUrl: "" as string | null,
     latitude: null as number | null,
     longitude: null as number | null,
   });
-  
-  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
-  const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   const [gettingLocation, setGettingLocation] = useState(false);
-
-  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (!file.type.startsWith('image/')) {
-      toast({
-        title: "Invalid file",
-        description: "Please select an image file",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      toast({
-        title: "File too large",
-        description: "Please select an image smaller than 5MB",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setUploadingPhoto(true);
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const dataUrl = event.target?.result as string;
-      setPhotoPreview(dataUrl);
-      setFormData({ ...formData, photoUrl: dataUrl });
-      setUploadingPhoto(false);
-    };
-    reader.readAsDataURL(file);
-  };
 
   const updateProfile = useMutation({
     mutationFn: async (data: any) => {
@@ -96,34 +58,15 @@ export default function Onboarding() {
     if (!navigator.geolocation) {
       toast({
         title: "Geolocation not supported",
-        description: "Using default location. You can update this later.",
-      });
-      setFormData({
-        ...formData,
-        latitude: 40.7128,
-        longitude: -74.0060,
+        description: "Your browser doesn't support geolocation.",
+        variant: "destructive",
       });
       return;
     }
 
     setGettingLocation(true);
-    
-    const timeoutId = setTimeout(() => {
-      setGettingLocation(false);
-      toast({
-        title: "Location timeout",
-        description: "Using default location. You can update this later in settings.",
-      });
-      setFormData({
-        ...formData,
-        latitude: 40.7128,
-        longitude: -74.0060,
-      });
-    }, 10000);
-
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        clearTimeout(timeoutId);
         setFormData({
           ...formData,
           latitude: position.coords.latitude,
@@ -136,19 +79,13 @@ export default function Onboarding() {
         });
       },
       (error) => {
-        clearTimeout(timeoutId);
         setGettingLocation(false);
         toast({
-          title: "Location unavailable",
-          description: "Using default location. You can update this later.",
+          title: "Location error",
+          description: "Could not get your location. Please enable location services.",
+          variant: "destructive",
         });
-        setFormData({
-          ...formData,
-          latitude: 40.7128,
-          longitude: -74.0060,
-        });
-      },
-      { timeout: 10000, enableHighAccuracy: false }
+      }
     );
   };
 
@@ -196,45 +133,6 @@ export default function Onboarding() {
                   max={99}
                   step={1}
                 />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">
-                  Profile Photo
-                </label>
-                {photoPreview && (
-                  <div className="mb-4 relative w-32 h-32 rounded-lg overflow-hidden border border-white/10">
-                    <img src={photoPreview} alt="Preview" className="w-full h-full object-cover" />
-                  </div>
-                )}
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={handlePhotoChange}
-                  className="hidden"
-                  data-testid="input-photo"
-                />
-                <Button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={uploadingPhoto}
-                  variant="outline"
-                  className="w-full"
-                  data-testid="button-upload-photo"
-                >
-                  {uploadingPhoto ? (
-                    <>
-                      <Loader2 className="mr-2 w-4 h-4 animate-spin" />
-                      Uploading...
-                    </>
-                  ) : (
-                    <>
-                      <Upload className="mr-2 w-4 h-4" />
-                      {photoPreview ? "Change Photo" : "Upload Photo"}
-                    </>
-                  )}
-                </Button>
               </div>
 
               <div>

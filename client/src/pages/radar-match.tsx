@@ -18,16 +18,16 @@ import avatar4 from "@assets/generated_images/neon_portrait_4.png";
 
 // Mock Data
 const MOCK_USERS = [
-  { id: 1, name: "Kiera", age: 24, dist: 5, img: avatar1, verified: true, status: "Online", bio: "Night owl. Techno lover. Just the tip." },
-  { id: 2, name: "Jaxon", age: 27, dist: 15, img: avatar2, verified: false, status: "Away", bio: "Gym rat. Looking for a spotter." },
-  { id: 3, name: "Vee", age: 22, dist: 35, img: avatar3, verified: true, status: "Online", bio: "Artist. Chaos energy. Don't be boring." },
-  { id: 4, name: "Marcus", age: 29, dist: 48, img: avatar4, verified: true, status: "Active 5m ago", bio: "Here for a good time, not a long time." },
-  { id: 5, name: "Lexi", age: 25, dist: 12, img: avatar1, verified: false, status: "Online", bio: "Swipe right if you have a boat." },
-  { id: 6, name: "Ty", age: 26, dist: 72, img: avatar2, verified: true, status: "Online", bio: "DarkStar Elite member." },
+  { id: 1, name: "Kiera", age: 24, dist: 0.8, img: avatar1, verified: true, status: "Online", bio: "Night owl. Techno lover. Just the tip." },
+  { id: 2, name: "Jaxon", age: 27, dist: 2.1, img: avatar2, verified: false, status: "Away", bio: "Gym rat. Looking for a spotter." },
+  { id: 3, name: "Vee", age: 22, dist: 3.5, img: avatar3, verified: true, status: "Online", bio: "Artist. Chaos energy. Don't be boring." },
+  { id: 4, name: "Marcus", age: 29, dist: 4.8, img: avatar4, verified: true, status: "Active 5m ago", bio: "Here for a good time, not a long time." },
+  { id: 5, name: "Lexi", age: 25, dist: 1.2, img: avatar1, verified: false, status: "Online", bio: "Swipe right if you have a boat." },
+  { id: 6, name: "Ty", age: 26, dist: 4.2, img: avatar2, verified: true, status: "Online", bio: "DarkStar Elite member." },
 ];
 
 export default function RadarMatch() {
-  const [radius, setRadius] = useState([50]);
+  const [radius, setRadius] = useState([5]);
   const [selectedUser, setSelectedUser] = useState<typeof MOCK_USERS[0] | null>(null);
 
   // Filter users based on radius
@@ -122,16 +122,15 @@ export default function RadarMatch() {
       <div className="absolute bottom-8 left-1/2 -translate-x-1/2 w-full max-w-sm px-8 z-20">
          <div className="bg-black/60 backdrop-blur-xl border border-white/10 rounded-2xl p-4 shadow-2xl">
             <div className="flex justify-between text-xs text-gray-400 font-mono mb-3">
-                <span>1 MI</span>
-                <span className="text-accent font-bold">50</span>
-                <span>100 MI</span>
+                <span>1 MILE</span>
+                <span className="text-primary font-bold">{radius[0]} MILES</span>
+                <span>5 MILES</span>
             </div>
-            <div className="text-center text-primary font-bold text-lg mb-2">{radius[0]} MILES</div>
             <Slider 
-                defaultValue={[50]} 
-                max={100} 
+                defaultValue={[5]} 
+                max={5} 
                 min={1} 
-                step={1} 
+                step={0.1} 
                 value={radius}
                 onValueChange={setRadius}
                 className="cursor-pointer"
