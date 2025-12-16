@@ -44,14 +44,22 @@ async function initStripe() {
 
     log('Setting up managed webhook...', 'stripe');
     const webhookBaseUrl = `https://${process.env.REPLIT_DOMAINS?.split(',')[0]}`;
-    const { webhook, uuid } = await stripeSync.findOrCreateManagedWebhook(
-      `${webhookBaseUrl}/api/stripe/webhook`,
-      {
-        enabled_events: ['*'],
-        description: 'Managed webhook for ASSAPP Stripe sync',
+    try {
+      const result = await stripeSync.findOrCreateManagedWebhook(
+        `${webhookBaseUrl}/api/stripe/webhook`,
+        {
+          enabled_events: ['*'],
+          description: 'Managed webhook for ASSAPP Stripe sync',
+        }
+      );
+      if (result?.webhook?.url) {
+        log(`Webhook configured: ${result.webhook.url} (UUID: ${result.uuid})`, 'stripe');
+      } else {
+        log('Webhook setup completed (no URL returned)', 'stripe');
       }
-    );
-    log(`Webhook configured: ${webhook.url} (UUID: ${uuid})`, 'stripe');
+    } catch (webhookError: any) {
+      log(`Webhook setup warning: ${webhookError.message}`, 'stripe');
+    }
 
     log('Syncing Stripe data...', 'stripe');
     stripeSync.syncBackfill()
