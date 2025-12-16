@@ -1,11 +1,9 @@
-import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { ChevronLeft, Check, Lock, Star, Zap, Shield, Radar, Wind, Flame, Tv, Droplets, Rainbow, Sparkles } from "lucide-react";
+import { ChevronLeft, Check, Lock, Star, Zap, Shield, Radar, Wind, Flame } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { DarkStarBadge } from "@/components/darkstar-badge";
-import { TourGuide } from "@/components/tour-guide";
 import poolBg from "@assets/generated_images/abstract_pool_party_water_splash_luxury.png";
 import { cn } from "@/lib/utils";
 
@@ -24,7 +22,7 @@ const tiers = [
     buttonVariant: "outline" as const,
   },
   {
-    name: "Just The Taint",
+    name: "VIP Access",
     price: "$19.99/mo",
     description: "Get wet.",
     features: [
@@ -39,7 +37,7 @@ const tiers = [
     popular: true,
   },
   {
-    name: "Just The Tip",
+    name: "DarkStar",
     price: "Invite Only",
     description: "Elites only. Verified status.",
     features: [
@@ -57,21 +55,6 @@ const tiers = [
 ];
 
 export default function AppPreview() {
-  const [showTour, setShowTour] = useState(false);
-
-  useEffect(() => {
-    const tourCompleted = localStorage.getItem("assapp_tour_completed");
-    if (!tourCompleted) {
-      const timer = setTimeout(() => setShowTour(true), 500);
-      return () => clearTimeout(timer);
-    }
-  }, []);
-
-  const handleTourComplete = () => {
-    localStorage.setItem("assapp_tour_completed", "true");
-    setShowTour(false);
-  };
-
   return (
     <div className="min-h-screen bg-black text-white font-sans overflow-x-hidden">
       {/* Background Texture */}
@@ -92,38 +75,18 @@ export default function AppPreview() {
            <span className="font-display font-bold text-xl tracking-tighter">ASSAPP</span>
         </div>
         <div className="flex items-center gap-4">
-            <Link href="/pool-party">
-                <Button variant="ghost" size="icon" className="text-cyan-400 hover:text-cyan-300 hover:bg-cyan-500/10" data-tour="pool-party" data-testid="link-pool-party">
-                    <Droplets className="w-6 h-6" />
-                </Button>
-            </Link>
-            <Link href="/pride">
-                <Button variant="ghost" size="icon" className="text-pink-500 hover:text-pink-400 hover:bg-pink-500/10" data-tour="pride" data-testid="link-pride">
-                    <Rainbow className="w-6 h-6" />
-                </Button>
-            </Link>
-            <Link href="/verification">
-                <Button variant="ghost" size="icon" className="text-yellow-400 hover:text-yellow-300 hover:bg-yellow-500/10" data-tour="verification" data-testid="link-verification">
-                    <Sparkles className="w-6 h-6" />
-                </Button>
-            </Link>
-            <Link href="/theater">
-                <Button variant="ghost" size="icon" className="text-pink-400 hover:text-pink-300 hover:bg-pink-500/10" data-tour="theater" data-testid="link-theater">
-                    <Tv className="w-6 h-6" />
-                </Button>
-            </Link>
             <Link href="/vote">
-                <Button variant="ghost" size="icon" className="text-orange-500 hover:text-orange-400 hover:bg-orange-500/10" data-tour="vote" data-testid="link-vote">
+                <Button variant="ghost" size="icon" className="text-orange-500 hover:text-orange-400 hover:bg-orange-500/10">
                     <Flame className="w-6 h-6" />
                 </Button>
             </Link>
             <Link href="/drift">
-                <Button variant="ghost" size="icon" className="text-purple-400 hover:text-purple-300 hover:bg-purple-500/10" data-tour="drift" data-testid="link-drift">
+                <Button variant="ghost" size="icon" className="text-purple-400 hover:text-purple-300 hover:bg-purple-500/10">
                     <Wind className="w-6 h-6" />
                 </Button>
             </Link>
             <Link href="/radar">
-                <Button variant="ghost" size="icon" className="text-accent hover:text-accent/80 hover:bg-accent/10" data-tour="radar" data-testid="link-radar">
+                <Button variant="ghost" size="icon" className="text-accent hover:text-accent/80 hover:bg-accent/10">
                     <Radar className="w-6 h-6" />
                 </Button>
             </Link>
@@ -150,7 +113,7 @@ export default function AppPreview() {
             </p>
         </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8" data-tour="tiers">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
             {tiers.map((tier, index) => (
                 <motion.div
                     key={tier.name}
@@ -262,8 +225,6 @@ export default function AppPreview() {
         </motion.div>
 
       </main>
-
-      {showTour && <TourGuide onComplete={handleTourComplete} />}
     </div>
   );
 }
