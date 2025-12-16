@@ -28,7 +28,7 @@ export default function CheckoutSuccess() {
         </p>
 
         <div className="pt-4">
-          <Link href="/">
+          <Link href="/radar">
             <Button 
               className="bg-primary hover:bg-primary/80 text-white font-heading font-bold px-8 py-6 text-lg"
               data-testid="button-continue"
