@@ -32,21 +32,24 @@ export const users = pgTable("users", {
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
+  photoUrl: varchar("photo_url"), // ASSAPP profile photo
   // ASSAPP specific fields
   age: integer("age"),
   bio: text("bio"),
-  tier: integer("tier").default(1).notNull(), // 1 = Guest, 2 = VIP, 3 = DarkStar
+  tier: integer("tier").default(1).notNull(), // 1 = Guest, 2 = The Taint (VIP), 3 = Just The Tip (DarkStar Verified)
   verified: boolean("verified").default(false).notNull(),
+  verificationPending: boolean("verification_pending").default(false),
+  ageVerified: boolean("age_verified").default(false), // ID verification passed
+  ageVerifiedAt: timestamp("age_verified_at"),
+  stripeCustomerId: varchar("stripe_customer_id"),
+  stripeSubscriptionId: varchar("stripe_subscription_id"),
   latitude: doublePrecision("latitude"),
   longitude: doublePrecision("longitude"),
   status: varchar("status").default("offline"), // online, away, offline
+  isPride: boolean("is_pride").default(false), // member of Pride community
   lastActive: timestamp("last_active").defaultNow(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
-  // Stripe integration
-  stripeCustomerId: varchar("stripe_customer_id"),
-  stripeSubscriptionId: varchar("stripe_subscription_id"),
-  idVerificationStatus: varchar("id_verification_status").default("unverified"), // unverified, pending, verified, failed
 });
 
 export type UpsertUser = typeof users.$inferInsert;
@@ -64,9 +67,7 @@ export const matches = pgTable("matches", {
   unique().on(table.userId1, table.userId2),
 ]);
 
-export const insertMatchSchema = createInsertSchema(matches, {
-  status: z.string().optional(),
-}).omit({
+export const insertMatchSchema = createInsertSchema(matches).omit({
   id: true,
   createdAt: true,
 });
@@ -82,9 +83,7 @@ export const messages = pgTable("messages", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const insertMessageSchema = createInsertSchema(messages, {
-  content: z.string(),
-}).omit({
+export const insertMessageSchema = createInsertSchema(messages).omit({
   id: true,
   createdAt: true,
 });
@@ -102,9 +101,7 @@ export const votes = pgTable("votes", {
   unique().on(table.voterId, table.targetId),
 ]);
 
-export const insertVoteSchema = createInsertSchema(votes, {
-  voteType: z.string(),
-}).omit({
+export const insertVoteSchema = createInsertSchema(votes).omit({
   id: true,
   createdAt: true,
 });
@@ -173,13 +170,7 @@ export const theaterRooms = pgTable("theater_rooms", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const insertTheaterRoomSchema = createInsertSchema(theaterRooms, {
-  name: z.string().min(1).max(100),
-  description: z.string().optional(),
-  category: z.string().optional(),
-  videoUrl: z.string().optional(),
-  videoTitle: z.string().optional(),
-}).omit({
+export const insertTheaterRoomSchema = createInsertSchema(theaterRooms).omit({
   id: true,
   createdAt: true,
 });
@@ -195,9 +186,7 @@ export const theaterMessages = pgTable("theater_messages", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const insertTheaterMessageSchema = createInsertSchema(theaterMessages, {
-  content: z.string().min(1).max(500),
-}).omit({
+export const insertTheaterMessageSchema = createInsertSchema(theaterMessages).omit({
   id: true,
   createdAt: true,
 });
@@ -224,184 +213,107 @@ export const theaterMessagesRelations = relations(theaterMessages, ({ one }) => 
   }),
 }));
 
-// Pride Rooms table (LGBTQ+ community spaces)
-export const prideRooms = pgTable("pride_rooms", {
+// Pool Party Attendees table
+export const poolPartyAttendees = pgTable("pool_party_attendees", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   name: varchar("name", { length: 100 }).notNull(),
-  description: text("description"),
-  category: varchar("category", { length: 50 }).default("general"), // general, meetup, dating, support, celebration
-  emoji: varchar("emoji", { length: 10 }).default("🏳️‍🌈"),
-  hostId: varchar("host_id").references(() => users.id, { onDelete: "set null" }),
-  maxUsers: integer("max_users").default(50),
-  isPrivate: boolean("is_private").default(false),
+  imageUrl: text("image_url"),
+  isPride: boolean("is_pride").default(false),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const insertPrideRoomSchema = createInsertSchema(prideRooms, {
-  name: z.string().min(1).max(100),
-  description: z.string().optional(),
-  category: z.string().optional(),
-  emoji: z.string().optional(),
-}).omit({
+export const insertPoolPartyAttendeeSchema = createInsertSchema(poolPartyAttendees).omit({
   id: true,
   createdAt: true,
 });
-export type InsertPrideRoom = z.infer<typeof insertPrideRoomSchema>;
-export type PrideRoom = typeof prideRooms.$inferSelect;
+export type InsertPoolPartyAttendee = z.infer<typeof insertPoolPartyAttendeeSchema>;
+export type PoolPartyAttendee = typeof poolPartyAttendees.$inferSelect;
 
-// Pride Room Messages
-export const prideMessages = pgTable("pride_messages", {
+// Pool Party Votes table
+export const poolPartyVotes = pgTable("pool_party_votes", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-  roomId: integer("room_id").notNull().references(() => prideRooms.id, { onDelete: "cascade" }),
+  voterId: varchar("voter_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  attendeeId: integer("attendee_id").notNull().references(() => poolPartyAttendees.id, { onDelete: "cascade" }),
+  voteCount: integer("vote_count").default(1).notNull(), // 1 for The Taint, 2 for Just The Tip
+  isPride: boolean("is_pride").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  unique().on(table.voterId, table.attendeeId, table.isPride),
+]);
+
+export const insertPoolPartyVoteSchema = createInsertSchema(poolPartyVotes).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertPoolPartyVote = z.infer<typeof insertPoolPartyVoteSchema>;
+export type PoolPartyVote = typeof poolPartyVotes.$inferSelect;
+
+// Pool Party Suggestions table
+export const poolPartySuggestions = pgTable("pool_party_suggestions", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   content: text("content").notNull(),
+  isPride: boolean("is_pride").default(false),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const insertPrideMessageSchema = createInsertSchema(prideMessages, {
-  content: z.string().min(1).max(500),
-}).omit({
+export const insertPoolPartySuggestionSchema = createInsertSchema(poolPartySuggestions).omit({
   id: true,
   createdAt: true,
 });
-export type InsertPrideMessage = z.infer<typeof insertPrideMessageSchema>;
-export type PrideMessage = typeof prideMessages.$inferSelect;
+export type InsertPoolPartySuggestion = z.infer<typeof insertPoolPartySuggestionSchema>;
+export type PoolPartySuggestion = typeof poolPartySuggestions.$inferSelect;
 
-// Pool Party Events table
-export const poolEvents = pgTable("pool_events", {
-  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-  name: varchar("name", { length: 100 }).notNull(),
-  description: text("description"),
-  location: varchar("location", { length: 200 }),
-  eventDate: timestamp("event_date").notNull(),
-  hostId: varchar("host_id").references(() => users.id, { onDelete: "set null" }),
-  maxAttendees: integer("max_attendees").default(100),
-  imageUrl: text("image_url"),
-  isPrivate: boolean("is_private").default(false),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-export const insertPoolEventSchema = createInsertSchema(poolEvents, {
-  name: z.string().min(1).max(100),
-  description: z.string().optional(),
-  location: z.string().optional(),
-  eventDate: z.coerce.date(),
-}).omit({
-  id: true,
-  createdAt: true,
-});
-export type InsertPoolEvent = z.infer<typeof insertPoolEventSchema>;
-export type PoolEvent = typeof poolEvents.$inferSelect;
-
-// Pool Party Event Attendees
-export const poolAttendees = pgTable("pool_attendees", {
-  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-  eventId: integer("event_id").notNull().references(() => poolEvents.id, { onDelete: "cascade" }),
-  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  status: varchar("status").default("going").notNull(), // going, maybe, not_going
-  createdAt: timestamp("created_at").defaultNow(),
-}, (table) => [
-  unique().on(table.eventId, table.userId),
-]);
-
-export const insertPoolAttendeeSchema = createInsertSchema(poolAttendees, {
-  status: z.string().optional(),
-}).omit({
-  id: true,
-  createdAt: true,
-});
-export type InsertPoolAttendee = z.infer<typeof insertPoolAttendeeSchema>;
-export type PoolAttendee = typeof poolAttendees.$inferSelect;
-
-// Pool Party Attendee Votes (voting on fellow attendees)
-export const poolVotes = pgTable("pool_votes", {
-  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-  eventId: integer("event_id").notNull().references(() => poolEvents.id, { onDelete: "cascade" }),
-  voterId: varchar("voter_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  targetId: varchar("target_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  voteType: varchar("vote_type").notNull(), // hot, not
-  createdAt: timestamp("created_at").defaultNow(),
-}, (table) => [
-  unique().on(table.eventId, table.voterId, table.targetId),
-]);
-
-export const insertPoolVoteSchema = createInsertSchema(poolVotes, {
-  voteType: z.string(),
-}).omit({
-  id: true,
-  createdAt: true,
-});
-export type InsertPoolVote = z.infer<typeof insertPoolVoteSchema>;
-export type PoolVote = typeof poolVotes.$inferSelect;
-
-// Access Passes table (for 24hr All Access Pass)
-export const accessPasses = pgTable("access_passes", {
+// DarkStar Verification Requests table
+export const verificationRequests = pgTable("verification_requests", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  passType: varchar("pass_type").notNull(), // "24hr_all_access"
-  stripeSessionId: varchar("stripe_session_id"),
-  purchasedAt: timestamp("purchased_at").defaultNow().notNull(),
-  expiresAt: timestamp("expires_at").notNull(),
+  username: varchar("username", { length: 100 }).notNull(),
+  imageData: text("image_data"), // Base64 encoded image
+  status: varchar("status").default("pending").notNull(), // pending, approved, rejected
+  createdAt: timestamp("created_at").defaultNow(),
+  reviewedAt: timestamp("reviewed_at"),
 });
 
-export const insertAccessPassSchema = createInsertSchema(accessPasses).omit({
+export const insertVerificationRequestSchema = createInsertSchema(verificationRequests).omit({
   id: true,
+  createdAt: true,
+  reviewedAt: true,
 });
-export type InsertAccessPass = z.infer<typeof insertAccessPassSchema>;
-export type AccessPass = typeof accessPasses.$inferSelect;
-
-// Pride Relations
-export const prideRoomsRelations = relations(prideRooms, ({ one, many }) => ({
-  host: one(users, {
-    fields: [prideRooms.hostId],
-    references: [users.id],
-  }),
-  messages: many(prideMessages),
-}));
-
-export const prideMessagesRelations = relations(prideMessages, ({ one }) => ({
-  room: one(prideRooms, {
-    fields: [prideMessages.roomId],
-    references: [prideRooms.id],
-  }),
-  user: one(users, {
-    fields: [prideMessages.userId],
-    references: [users.id],
-  }),
-}));
+export type InsertVerificationRequest = z.infer<typeof insertVerificationRequestSchema>;
+export type VerificationRequest = typeof verificationRequests.$inferSelect;
 
 // Pool Party Relations
-export const poolEventsRelations = relations(poolEvents, ({ one, many }) => ({
-  host: one(users, {
-    fields: [poolEvents.hostId],
-    references: [users.id],
-  }),
-  attendees: many(poolAttendees),
-  votes: many(poolVotes),
-}));
-
-export const poolAttendeesRelations = relations(poolAttendees, ({ one }) => ({
-  event: one(poolEvents, {
-    fields: [poolAttendees.eventId],
-    references: [poolEvents.id],
-  }),
+export const poolPartyAttendeesRelations = relations(poolPartyAttendees, ({ one, many }) => ({
   user: one(users, {
-    fields: [poolAttendees.userId],
+    fields: [poolPartyAttendees.userId],
+    references: [users.id],
+  }),
+  votes: many(poolPartyVotes),
+}));
+
+export const poolPartyVotesRelations = relations(poolPartyVotes, ({ one }) => ({
+  voter: one(users, {
+    fields: [poolPartyVotes.voterId],
+    references: [users.id],
+  }),
+  attendee: one(poolPartyAttendees, {
+    fields: [poolPartyVotes.attendeeId],
+    references: [poolPartyAttendees.id],
+  }),
+}));
+
+export const poolPartySuggestionsRelations = relations(poolPartySuggestions, ({ one }) => ({
+  user: one(users, {
+    fields: [poolPartySuggestions.userId],
     references: [users.id],
   }),
 }));
 
-export const poolVotesRelations = relations(poolVotes, ({ one }) => ({
-  event: one(poolEvents, {
-    fields: [poolVotes.eventId],
-    references: [poolEvents.id],
-  }),
-  voter: one(users, {
-    fields: [poolVotes.voterId],
-    references: [users.id],
-  }),
-  target: one(users, {
-    fields: [poolVotes.targetId],
+export const verificationRequestsRelations = relations(verificationRequests, ({ one }) => ({
+  user: one(users, {
+    fields: [verificationRequests.userId],
     references: [users.id],
   }),
 }));

@@ -1,3 +1,4 @@
+// Webhook handlers for Stripe - connection:conn_stripe_01KCF5XEX2C8H08640BPGQTC7F
 import { getStripeSync } from './stripeClient';
 
 export class WebhookHandlers {

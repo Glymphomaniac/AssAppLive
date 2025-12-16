@@ -3,9 +3,33 @@ import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
-import { insertMatchSchema, insertMessageSchema, insertVoteSchema, insertTheaterRoomSchema, insertTheaterMessageSchema, insertPrideRoomSchema, insertPrideMessageSchema, insertPoolEventSchema, insertPoolAttendeeSchema, insertPoolVoteSchema } from "@shared/schema";
 import { stripeService } from "./stripeService";
 import { getStripePublishableKey } from "./stripeClient";
+import { 
+  insertMatchSchema, 
+  insertMessageSchema, 
+  insertVoteSchema, 
+  insertTheaterRoomSchema, 
+  insertTheaterMessageSchema,
+  insertPoolPartyVoteSchema,
+  insertPoolPartySuggestionSchema,
+  insertVerificationRequestSchema,
+} from "@shared/schema";
+
+const MAX_MESSAGE_LENGTH = 2000;
+
+function sanitizeInput(input: string): string {
+  if (typeof input !== 'string') return '';
+  
+  return input
+    .trim()
+    .slice(0, MAX_MESSAGE_LENGTH)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;');
+}
 
 interface TheaterClient {
   ws: WebSocket;
@@ -32,17 +56,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/logout', (req: any, res) => {
-    req.logout((err: any) => {
-      if (err) {
-        console.error("Logout error:", err);
-        res.status(500).json({ message: "Logout failed" });
-      } else {
-        res.json({ message: "Logged out successfully" });
-      }
-    });
-  });
-
   // User profile routes
   app.patch('/api/profile', isAuthenticated, async (req: any, res) => {
     try {
@@ -52,6 +65,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Enforce minimum age of 21
       if (updates.age !== undefined && updates.age < 21) {
         return res.status(400).json({ message: "You must be at least 21 years old to use ASSAPP" });
+      }
+      
+      // If photoUrl is a data URL, store it as-is (base64 encoded)
+      if (updates.photoUrl && typeof updates.photoUrl === 'string' && updates.photoUrl.startsWith('data:')) {
+        // Keep it as data URL for now
       }
       
       const user = await storage.updateUserProfile(userId, updates);
@@ -140,8 +158,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/messages', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
+      
+      const sanitizedContent = sanitizeInput(req.body.content);
+      if (!sanitizedContent) {
+        return res.status(400).json({ message: "Message content is required" });
+      }
+      
       const validatedData = insertMessageSchema.parse({
         ...req.body,
+        content: sanitizedContent,
         senderId: userId,
       });
 
@@ -309,10 +334,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Room not found" });
       }
 
+      const sanitizedContent = sanitizeInput(req.body.content);
+      if (!sanitizedContent) {
+        return res.status(400).json({ message: "Message content is required" });
+      }
+
       const validatedData = insertTheaterMessageSchema.parse({
         roomId,
         userId,
-        content: req.body.content,
+        content: sanitizedContent,
       });
 
       const message = await storage.createTheaterMessage(validatedData);
@@ -323,32 +353,203 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Stripe routes
-  app.get('/api/stripe/publishable-key', async (req, res) => {
+  // Pool Party routes
+  app.get('/api/pool-party/attendees', async (req, res) => {
     try {
-      const key = await getStripePublishableKey();
-      res.json({ publishableKey: key });
+      const isPride = req.query.pride === 'true';
+      const attendees = await storage.getPoolPartyAttendees(isPride);
+      
+      // Get vote counts for each attendee
+      const attendeesWithVotes = await Promise.all(
+        attendees.map(async (attendee) => {
+          const voteCount = await storage.getAttendeeVoteCount(attendee.id, isPride);
+          return { ...attendee, voteCount };
+        })
+      );
+      
+      res.json(attendeesWithVotes);
     } catch (error) {
-      console.error("Error getting Stripe publishable key:", error);
-      res.status(500).json({ message: "Failed to get Stripe key" });
+      console.error("Error fetching pool party attendees:", error);
+      res.status(500).json({ message: "Failed to fetch attendees" });
+    }
+  });
+
+  app.post('/api/pool-party/vote', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const { attendeeId, isPride } = req.body;
+      
+      // Check if user already voted
+      const hasVoted = await storage.hasUserVoted(userId, attendeeId, isPride || false);
+      if (hasVoted) {
+        return res.status(400).json({ message: "You have already voted for this attendee" });
+      }
+
+      // Determine vote count based on tier (1 = Guest, 2 = The Taint, 3 = Just The Tip)
+      const voteCount = user.tier === 3 ? 2 : 1;
+
+      const validatedData = insertPoolPartyVoteSchema.parse({
+        voterId: userId,
+        attendeeId,
+        voteCount,
+        isPride: isPride || false,
+      });
+
+      const vote = await storage.createPoolPartyVote(validatedData);
+      res.status(201).json({ vote, voteCount });
+    } catch (error) {
+      console.error("Error creating pool party vote:", error);
+      res.status(500).json({ message: "Failed to vote" });
+    }
+  });
+
+  app.post('/api/pool-party/suggestion', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { content, isPride } = req.body;
+
+      const sanitizedContent = sanitizeInput(content);
+      if (!sanitizedContent) {
+        return res.status(400).json({ message: "Suggestion content is required" });
+      }
+
+      const validatedData = insertPoolPartySuggestionSchema.parse({
+        userId,
+        content: sanitizedContent,
+        isPride: isPride || false,
+      });
+
+      const suggestion = await storage.createPoolPartySuggestion(validatedData);
+      res.status(201).json(suggestion);
+    } catch (error) {
+      console.error("Error creating suggestion:", error);
+      res.status(500).json({ message: "Failed to submit suggestion" });
+    }
+  });
+
+  app.get('/api/pool-party/suggestions', async (req, res) => {
+    try {
+      const isPride = req.query.pride === 'true';
+      const suggestions = await storage.getPoolPartySuggestions(isPride);
+      res.json(suggestions);
+    } catch (error) {
+      console.error("Error fetching suggestions:", error);
+      res.status(500).json({ message: "Failed to fetch suggestions" });
+    }
+  });
+
+  // DarkStar Verification routes
+  app.post('/api/verification/request', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Check if user already has a pending request
+      const existingRequest = await storage.getUserVerificationRequest(userId);
+      if (existingRequest && existingRequest.status === 'pending') {
+        return res.status(400).json({ message: "You already have a pending verification request" });
+      }
+
+      const { username, imageData } = req.body;
+
+      const validatedData = insertVerificationRequestSchema.parse({
+        userId,
+        username,
+        imageData,
+        status: 'pending',
+      });
+
+      const request = await storage.createVerificationRequest(validatedData);
+      
+      // Mark user as having pending verification
+      await storage.updateUserProfile(userId, { verificationPending: true });
+
+      res.status(201).json({ 
+        message: "Verification request submitted. Review can take up to 72 hours.",
+        request 
+      });
+    } catch (error) {
+      console.error("Error creating verification request:", error);
+      res.status(500).json({ message: "Failed to submit verification request" });
+    }
+  });
+
+  app.get('/api/verification/status', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const request = await storage.getUserVerificationRequest(userId);
+      
+      if (!request) {
+        return res.json({ hasRequest: false });
+      }
+
+      res.json({ 
+        hasRequest: true, 
+        status: request.status,
+        createdAt: request.createdAt,
+        reviewedAt: request.reviewedAt
+      });
+    } catch (error) {
+      console.error("Error fetching verification status:", error);
+      res.status(500).json({ message: "Failed to fetch verification status" });
+    }
+  });
+
+  // Pride community toggle
+  app.patch('/api/profile/pride', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { isPride } = req.body;
+      
+      const user = await storage.updateUserProfile(userId, { isPride });
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      res.json(user);
+    } catch (error) {
+      console.error("Error updating pride status:", error);
+      res.status(500).json({ message: "Failed to update profile" });
+    }
+  });
+
+  // Stripe routes - connection:conn_stripe_01KCF5XEX2C8H08640BPGQTC7F
+  app.get('/api/stripe/config', async (req, res) => {
+    try {
+      const publishableKey = await getStripePublishableKey();
+      res.json({ publishableKey });
+    } catch (error) {
+      console.error("Error fetching Stripe config:", error);
+      res.status(500).json({ message: "Failed to fetch Stripe configuration" });
     }
   });
 
   app.get('/api/stripe/products', async (req, res) => {
     try {
-      const products = await storage.listProducts();
+      const products = await storage.listStripeProducts();
       res.json({ data: products });
     } catch (error) {
-      console.error("Error listing products:", error);
-      res.status(500).json({ message: "Failed to list products" });
+      console.error("Error fetching products:", error);
+      res.status(500).json({ message: "Failed to fetch products" });
     }
   });
 
   app.get('/api/stripe/products-with-prices', async (req, res) => {
     try {
-      const rows = await storage.listProductsWithPrices();
+      const rows = await storage.listStripeProductsWithPrices();
+
       const productsMap = new Map();
-      for (const row of rows as any[]) {
+      for (const row of rows) {
         if (!productsMap.has(row.product_id)) {
           productsMap.set(row.product_id, {
             id: row.product_id,
@@ -369,20 +570,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
           });
         }
       }
+
       res.json({ data: Array.from(productsMap.values()) });
     } catch (error) {
-      console.error("Error listing products with prices:", error);
-      res.status(500).json({ message: "Failed to list products" });
+      console.error("Error fetching products with prices:", error);
+      res.status(500).json({ message: "Failed to fetch products" });
     }
   });
 
-  app.get('/api/stripe/prices', async (req, res) => {
+  app.get('/api/stripe/subscription', isAuthenticated, async (req: any, res) => {
     try {
-      const prices = await storage.listPrices();
-      res.json({ data: prices });
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user?.stripeSubscriptionId) {
+        return res.json({ subscription: null });
+      }
+
+      const subscription = await storage.getStripeSubscription(user.stripeSubscriptionId);
+      res.json({ subscription });
     } catch (error) {
-      console.error("Error listing prices:", error);
-      res.status(500).json({ message: "Failed to list prices" });
+      console.error("Error fetching subscription:", error);
+      res.status(500).json({ message: "Failed to fetch subscription" });
     }
   });
 
@@ -390,39 +599,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
+      const { priceId } = req.body;
+
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
 
-      const { priceId } = req.body;
       if (!priceId) {
-        return res.status(400).json({ message: "Price ID required" });
+        return res.status(400).json({ message: "Price ID is required" });
       }
 
       let customerId = user.stripeCustomerId;
       if (!customerId) {
-        const customer = await stripeService.createCustomer(user.email || "", userId);
+        const customer = await stripeService.createCustomer(user.email || '', userId);
         await storage.updateUserStripeInfo(userId, { stripeCustomerId: customer.id });
         customerId = customer.id;
-      }
-
-      // Handle 24hr pass as one-time payment
-      if (priceId === "price_24hr_pass") {
-        const session = await stripeService.createOneTimePaymentSession(
-          customerId,
-          599, // $5.99 in cents
-          "24hr All Access Pass",
-          `${req.protocol}://${req.get("host")}/checkout/success`,
-          `${req.protocol}://${req.get("host")}/checkout/cancel`
-        );
-        return res.json({ url: session.url });
       }
 
       const session = await stripeService.createCheckoutSession(
         customerId,
         priceId,
-        `${req.protocol}://${req.get("host")}/checkout/success`,
-        `${req.protocol}://${req.get("host")}/checkout/cancel`
+        `${req.protocol}://${req.get('host')}/checkout/success`,
+        `${req.protocol}://${req.get('host')}/checkout/cancel`
       );
 
       res.json({ url: session.url });
@@ -432,372 +630,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/stripe/customer-portal', isAuthenticated, async (req: any, res) => {
+  app.post('/api/stripe/portal', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
+
       if (!user?.stripeCustomerId) {
         return res.status(400).json({ message: "No Stripe customer found" });
       }
 
       const session = await stripeService.createCustomerPortalSession(
         user.stripeCustomerId,
-        `${req.protocol}://${req.get("host")}/app`
+        `${req.protocol}://${req.get('host')}/profile`
       );
 
       res.json({ url: session.url });
     } catch (error) {
-      console.error("Error creating customer portal session:", error);
+      console.error("Error creating portal session:", error);
       res.status(500).json({ message: "Failed to create portal session" });
     }
   });
 
-  app.get('/api/stripe/subscription', isAuthenticated, async (req: any, res) => {
+  app.post('/api/stripe/identity/start', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
-      if (!user?.stripeSubscriptionId) {
-        return res.json({ subscription: null });
+
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
       }
 
-      const subscription = await storage.getSubscription(user.stripeSubscriptionId);
-      res.json({ subscription });
-    } catch (error) {
-      console.error("Error fetching subscription:", error);
-      res.status(500).json({ message: "Failed to fetch subscription" });
-    }
-  });
+      let customerId = user.stripeCustomerId;
+      if (!customerId) {
+        const customer = await stripeService.createCustomer(user.email || '', userId);
+        await storage.updateUserStripeInfo(userId, { stripeCustomerId: customer.id });
+        customerId = customer.id;
+      }
 
-  // Stripe Identity routes for ID verification
-  app.post('/api/stripe/identity/create-session', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const session = await stripeService.createIdentityVerificationSession(userId);
-      
-      await storage.updateUserStripeInfo(userId, { idVerificationStatus: "pending" });
-      
+      const session = await stripeService.createIdentityVerificationSession(
+        customerId,
+        `${req.protocol}://${req.get('host')}/verification/complete`
+      );
+
       res.json({ url: session.url, sessionId: session.id });
     } catch (error) {
-      console.error("Error creating identity verification session:", error);
-      res.status(500).json({ message: "Failed to create verification session" });
+      console.error("Error creating identity session:", error);
+      res.status(500).json({ message: "Failed to start identity verification" });
     }
   });
 
-  app.get('/api/stripe/identity/status', isAuthenticated, async (req: any, res) => {
+  app.get('/api/stripe/identity/status/:sessionId', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      res.json({ status: user?.idVerificationStatus || "unverified" });
-    } catch (error) {
-      console.error("Error fetching verification status:", error);
-      res.status(500).json({ message: "Failed to fetch verification status" });
-    }
-  });
-
-  // Access Pass routes
-  app.get('/api/access-pass/status', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const activePass = await storage.getUserActivePass(userId);
+      const { sessionId } = req.params;
+      const session = await stripeService.getVerificationSession(sessionId);
+      
       res.json({ 
-        hasActivePass: !!activePass,
-        expiresAt: activePass?.expiresAt || null,
-        passType: activePass?.passType || null
+        status: session.status,
+        lastVerificationReport: session.last_verification_report,
       });
     } catch (error) {
-      console.error("Error fetching access pass status:", error);
-      res.status(500).json({ message: "Failed to fetch access pass status" });
-    }
-  });
-
-  app.post('/api/access-pass/activate', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const { sessionId } = req.body;
-      
-      const existingPass = await storage.getUserActivePass(userId);
-      if (existingPass) {
-        return res.json({ success: true, pass: existingPass, message: "Pass already active" });
-      }
-
-      const now = new Date();
-      const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-      
-      const pass = await storage.createAccessPass({
-        userId,
-        passType: "24hr_all_access",
-        stripeSessionId: sessionId || null,
-        purchasedAt: now,
-        expiresAt,
-      });
-      
-      res.json({ success: true, pass });
-    } catch (error) {
-      console.error("Error activating access pass:", error);
-      res.status(500).json({ message: "Failed to activate access pass" });
-    }
-  });
-
-  // Pride room routes
-  app.get('/api/pride/rooms', async (req, res) => {
-    try {
-      const rooms = await storage.getAllPrideRooms();
-      res.json(rooms);
-    } catch (error) {
-      console.error("Error fetching pride rooms:", error);
-      res.status(500).json({ message: "Failed to fetch pride rooms" });
-    }
-  });
-
-  app.get('/api/pride/rooms/:id', async (req, res) => {
-    try {
-      const roomId = parseInt(req.params.id);
-      const room = await storage.getPrideRoom(roomId);
-      if (!room) {
-        return res.status(404).json({ message: "Room not found" });
-      }
-      res.json(room);
-    } catch (error) {
-      console.error("Error fetching pride room:", error);
-      res.status(500).json({ message: "Failed to fetch pride room" });
-    }
-  });
-
-  app.post('/api/pride/rooms', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const validatedData = insertPrideRoomSchema.parse({
-        ...req.body,
-        hostId: userId,
-      });
-      const room = await storage.createPrideRoom(validatedData);
-      res.status(201).json(room);
-    } catch (error) {
-      console.error("Error creating pride room:", error);
-      res.status(500).json({ message: "Failed to create pride room" });
-    }
-  });
-
-  app.patch('/api/pride/rooms/:id', isAuthenticated, async (req: any, res) => {
-    try {
-      const roomId = parseInt(req.params.id);
-      const userId = req.user.claims.sub;
-      const room = await storage.getPrideRoom(roomId);
-      if (!room) {
-        return res.status(404).json({ message: "Room not found" });
-      }
-      if (room.hostId !== userId) {
-        return res.status(403).json({ message: "Only the host can update this room" });
-      }
-      const validatedData = insertPrideRoomSchema.partial().parse(req.body);
-      const updatedRoom = await storage.updatePrideRoom(roomId, validatedData);
-      res.json(updatedRoom);
-    } catch (error) {
-      console.error("Error updating pride room:", error);
-      res.status(500).json({ message: "Failed to update pride room" });
-    }
-  });
-
-  app.delete('/api/pride/rooms/:id', isAuthenticated, async (req: any, res) => {
-    try {
-      const roomId = parseInt(req.params.id);
-      const userId = req.user.claims.sub;
-      const room = await storage.getPrideRoom(roomId);
-      if (!room) {
-        return res.status(404).json({ message: "Room not found" });
-      }
-      if (room.hostId !== userId) {
-        return res.status(403).json({ message: "Only the host can delete this room" });
-      }
-      await storage.deletePrideRoom(roomId);
-      res.status(204).send();
-    } catch (error) {
-      console.error("Error deleting pride room:", error);
-      res.status(500).json({ message: "Failed to delete pride room" });
-    }
-  });
-
-  app.get('/api/pride/rooms/:id/messages', async (req, res) => {
-    try {
-      const roomId = parseInt(req.params.id);
-      const limit = parseInt(req.query.limit as string) || 100;
-      const messages = await storage.getPrideRoomMessages(roomId, limit);
-      res.json(messages);
-    } catch (error) {
-      console.error("Error fetching pride messages:", error);
-      res.status(500).json({ message: "Failed to fetch messages" });
-    }
-  });
-
-  app.post('/api/pride/rooms/:id/messages', isAuthenticated, async (req: any, res) => {
-    try {
-      const roomId = parseInt(req.params.id);
-      const userId = req.user.claims.sub;
-      const room = await storage.getPrideRoom(roomId);
-      if (!room) {
-        return res.status(404).json({ message: "Room not found" });
-      }
-      const validatedData = insertPrideMessageSchema.parse({
-        roomId,
-        userId,
-        content: req.body.content,
-      });
-      const message = await storage.createPrideMessage(validatedData);
-      res.status(201).json(message);
-    } catch (error) {
-      console.error("Error creating pride message:", error);
-      res.status(500).json({ message: "Failed to send message" });
-    }
-  });
-
-  // Pool Party event routes
-  app.get('/api/pool/events', async (req, res) => {
-    try {
-      const events = await storage.getAllPoolEvents();
-      res.json(events);
-    } catch (error) {
-      console.error("Error fetching pool events:", error);
-      res.status(500).json({ message: "Failed to fetch pool events" });
-    }
-  });
-
-  app.get('/api/pool/events/:id', async (req, res) => {
-    try {
-      const eventId = parseInt(req.params.id);
-      const event = await storage.getPoolEvent(eventId);
-      if (!event) {
-        return res.status(404).json({ message: "Event not found" });
-      }
-      res.json(event);
-    } catch (error) {
-      console.error("Error fetching pool event:", error);
-      res.status(500).json({ message: "Failed to fetch pool event" });
-    }
-  });
-
-  app.post('/api/pool/events', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const validatedData = insertPoolEventSchema.parse({
-        ...req.body,
-        hostId: userId,
-      });
-      const event = await storage.createPoolEvent(validatedData);
-      res.status(201).json(event);
-    } catch (error) {
-      console.error("Error creating pool event:", error);
-      res.status(500).json({ message: "Failed to create pool event" });
-    }
-  });
-
-  app.patch('/api/pool/events/:id', isAuthenticated, async (req: any, res) => {
-    try {
-      const eventId = parseInt(req.params.id);
-      const userId = req.user.claims.sub;
-      const event = await storage.getPoolEvent(eventId);
-      if (!event) {
-        return res.status(404).json({ message: "Event not found" });
-      }
-      if (event.hostId !== userId) {
-        return res.status(403).json({ message: "Only the host can update this event" });
-      }
-      const validatedData = insertPoolEventSchema.partial().parse(req.body);
-      const updatedEvent = await storage.updatePoolEvent(eventId, validatedData);
-      res.json(updatedEvent);
-    } catch (error) {
-      console.error("Error updating pool event:", error);
-      res.status(500).json({ message: "Failed to update pool event" });
-    }
-  });
-
-  app.delete('/api/pool/events/:id', isAuthenticated, async (req: any, res) => {
-    try {
-      const eventId = parseInt(req.params.id);
-      const userId = req.user.claims.sub;
-      const event = await storage.getPoolEvent(eventId);
-      if (!event) {
-        return res.status(404).json({ message: "Event not found" });
-      }
-      if (event.hostId !== userId) {
-        return res.status(403).json({ message: "Only the host can delete this event" });
-      }
-      await storage.deletePoolEvent(eventId);
-      res.status(204).send();
-    } catch (error) {
-      console.error("Error deleting pool event:", error);
-      res.status(500).json({ message: "Failed to delete pool event" });
-    }
-  });
-
-  app.get('/api/pool/events/:id/attendees', async (req, res) => {
-    try {
-      const eventId = parseInt(req.params.id);
-      const attendees = await storage.getPoolEventAttendees(eventId);
-      res.json(attendees);
-    } catch (error) {
-      console.error("Error fetching pool attendees:", error);
-      res.status(500).json({ message: "Failed to fetch attendees" });
-    }
-  });
-
-  app.post('/api/pool/events/:id/attend', isAuthenticated, async (req: any, res) => {
-    try {
-      const eventId = parseInt(req.params.id);
-      const userId = req.user.claims.sub;
-      const { status } = req.body;
-      const validatedData = insertPoolAttendeeSchema.parse({
-        eventId,
-        userId,
-        status: status || "going",
-      });
-      const attendee = await storage.setPoolAttendee(validatedData);
-      res.status(201).json(attendee);
-    } catch (error) {
-      console.error("Error setting pool attendee:", error);
-      res.status(500).json({ message: "Failed to set attendance" });
-    }
-  });
-
-  app.delete('/api/pool/events/:id/attend', isAuthenticated, async (req: any, res) => {
-    try {
-      const eventId = parseInt(req.params.id);
-      const userId = req.user.claims.sub;
-      await storage.removePoolAttendee(eventId, userId);
-      res.status(204).send();
-    } catch (error) {
-      console.error("Error removing pool attendee:", error);
-      res.status(500).json({ message: "Failed to remove attendance" });
-    }
-  });
-
-  app.post('/api/pool/events/:id/vote', isAuthenticated, async (req: any, res) => {
-    try {
-      const eventId = parseInt(req.params.id);
-      const userId = req.user.claims.sub;
-      const { targetId, voteType } = req.body;
-      const validatedData = insertPoolVoteSchema.parse({
-        eventId,
-        voterId: userId,
-        targetId,
-        voteType,
-      });
-      const vote = await storage.createPoolVote(validatedData);
-      res.status(201).json(vote);
-    } catch (error) {
-      console.error("Error creating pool vote:", error);
-      res.status(500).json({ message: "Failed to vote" });
-    }
-  });
-
-  app.get('/api/pool/events/:id/hotlist', async (req, res) => {
-    try {
-      const eventId = parseInt(req.params.id);
-      const limit = parseInt(req.query.limit as string) || 10;
-      const hotList = await storage.getPoolEventHotList(eventId, limit);
-      res.json(hotList);
-    } catch (error) {
-      console.error("Error fetching pool hotlist:", error);
-      res.status(500).json({ message: "Failed to fetch hotlist" });
+      console.error("Error fetching identity session:", error);
+      res.status(500).json({ message: "Failed to fetch identity status" });
     }
   });
 
@@ -816,7 +709,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const { roomId, userId, userName } = message;
             theaterClients.set(ws, { ws, roomId, userId, userName });
             
-            const roomClients = Array.from(theaterClients.values()).filter(c => c.roomId === roomId);
+            const roomClients = [...theaterClients.values()].filter(c => c.roomId === roomId);
             const userList = roomClients.map(c => ({ userId: c.userId, userName: c.userName }));
             
             roomClients.forEach(client => {
@@ -831,23 +724,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const client = theaterClients.get(ws);
             if (!client) return;
 
+            const sanitizedContent = sanitizeInput(message.content);
+            if (!sanitizedContent) return;
+
             const chatMessage = {
               type: "chat",
               userId: client.userId,
               userName: client.userName,
-              content: message.content,
+              content: sanitizedContent,
               timestamp: new Date().toISOString(),
             };
 
             if (client.userId) {
-              await storage.createTheaterMessage({
-                roomId: client.roomId,
-                userId: client.userId,
-                content: message.content,
-              });
+              try {
+                await storage.createTheaterMessage({
+                  roomId: client.roomId,
+                  userId: client.userId,
+                  content: sanitizedContent,
+                });
+              } catch (dbError) {
+                console.error("Failed to save theater message:", dbError);
+              }
             }
 
-            const roomClients = Array.from(theaterClients.values()).filter(c => c.roomId === client.roomId);
+            const roomClients = [...theaterClients.values()].filter(c => c.roomId === client.roomId);
             roomClients.forEach(c => {
               if (c.ws.readyState === WebSocket.OPEN) {
                 c.ws.send(JSON.stringify(chatMessage));
@@ -872,7 +772,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const roomId = client.roomId;
         theaterClients.delete(ws);
         
-        const roomClients = Array.from(theaterClients.values()).filter(c => c.roomId === roomId);
+        const roomClients = [...theaterClients.values()].filter(c => c.roomId === roomId);
         const userList = roomClients.map(c => ({ userId: c.userId, userName: c.userName }));
         
         roomClients.forEach(c => {

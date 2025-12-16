@@ -1,3 +1,4 @@
+// Stripe service for ASSAPP - connection:conn_stripe_01KCF5XEX2C8H08640BPGQTC7F
 import { storage } from './storage';
 import { getUncachableStripeClient } from './stripeClient';
 
@@ -10,35 +11,13 @@ export class StripeService {
     });
   }
 
-  async createCheckoutSession(customerId: string, priceId: string, successUrl: string, cancelUrl: string, isOneTime: boolean = false) {
+  async createCheckoutSession(customerId: string, priceId: string, successUrl: string, cancelUrl: string) {
     const stripe = await getUncachableStripeClient();
     return await stripe.checkout.sessions.create({
       customer: customerId,
       payment_method_types: ['card'],
       line_items: [{ price: priceId, quantity: 1 }],
-      mode: isOneTime ? 'payment' : 'subscription',
-      success_url: successUrl,
-      cancel_url: cancelUrl,
-    });
-  }
-
-  async createOneTimePaymentSession(customerId: string, amountCents: number, productName: string, successUrl: string, cancelUrl: string) {
-    const stripe = await getUncachableStripeClient();
-    return await stripe.checkout.sessions.create({
-      customer: customerId,
-      payment_method_types: ['card'],
-      line_items: [{
-        price_data: {
-          currency: 'usd',
-          product_data: {
-            name: productName,
-            description: '24-hour access to Just the Tip membership perks',
-          },
-          unit_amount: amountCents,
-        },
-        quantity: 1,
-      }],
-      mode: 'payment',
+      mode: 'subscription',
       success_url: successUrl,
       cancel_url: cancelUrl,
     });
@@ -52,25 +31,25 @@ export class StripeService {
     });
   }
 
-  async getProduct(productId: string) {
-    return await storage.getProduct(productId);
-  }
-
-  async getSubscription(subscriptionId: string) {
-    return await storage.getSubscription(subscriptionId);
-  }
-
-  async createIdentityVerificationSession(userId: string) {
+  async createIdentityVerificationSession(customerId: string, returnUrl: string) {
     const stripe = await getUncachableStripeClient();
     return await stripe.identity.verificationSessions.create({
       type: 'document',
-      metadata: { userId },
+      metadata: { customerId },
       options: {
         document: {
+          require_id_number: false,
+          require_live_capture: true,
           require_matching_selfie: true,
         },
       },
+      return_url: returnUrl,
     });
+  }
+
+  async getVerificationSession(sessionId: string) {
+    const stripe = await getUncachableStripeClient();
+    return await stripe.identity.verificationSessions.retrieve(sessionId);
   }
 }
 
