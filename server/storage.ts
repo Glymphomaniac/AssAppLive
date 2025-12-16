@@ -14,6 +14,7 @@ import {
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, sql, desc } from "drizzle-orm";
+import { Pool } from "pg";
 
 // Interface for storage operations
 export interface IStorage {
@@ -205,6 +206,108 @@ export class DatabaseStorage implements IStorage {
         score: Number(score.toFixed(1)),
       };
     });
+  }
+
+  // Stripe data queries - query from stripe schema
+  private pool: Pool | null = null;
+  
+  private getPool(): Pool {
+    if (!this.pool) {
+      this.pool = new Pool({ connectionString: process.env.DATABASE_URL });
+    }
+    return this.pool;
+  }
+
+  async getStripeProduct(productId: string) {
+    const pool = this.getPool();
+    const result = await pool.query(
+      'SELECT * FROM stripe.products WHERE id = $1',
+      [productId]
+    );
+    return result.rows[0] || null;
+  }
+
+  async listStripeProducts(active = true, limit = 20, offset = 0) {
+    const pool = this.getPool();
+    const result = await pool.query(
+      'SELECT * FROM stripe.products WHERE active = $1 LIMIT $2 OFFSET $3',
+      [active, limit, offset]
+    );
+    return result.rows;
+  }
+
+  async listStripeProductsWithPrices(active = true, limit = 20, offset = 0) {
+    const pool = this.getPool();
+    const result = await pool.query(
+      `WITH paginated_products AS (
+        SELECT id, name, description, metadata, active
+        FROM stripe.products
+        WHERE active = $1
+        ORDER BY id
+        LIMIT $2 OFFSET $3
+      )
+      SELECT 
+        p.id as product_id,
+        p.name as product_name,
+        p.description as product_description,
+        p.active as product_active,
+        p.metadata as product_metadata,
+        pr.id as price_id,
+        pr.unit_amount,
+        pr.currency,
+        pr.recurring,
+        pr.active as price_active,
+        pr.metadata as price_metadata
+      FROM paginated_products p
+      LEFT JOIN stripe.prices pr ON pr.product = p.id AND pr.active = true
+      ORDER BY p.id, pr.unit_amount`,
+      [active, limit, offset]
+    );
+    return result.rows;
+  }
+
+  async getStripePrice(priceId: string) {
+    const pool = this.getPool();
+    const result = await pool.query(
+      'SELECT * FROM stripe.prices WHERE id = $1',
+      [priceId]
+    );
+    return result.rows[0] || null;
+  }
+
+  async listStripePrices(active = true, limit = 20, offset = 0) {
+    const pool = this.getPool();
+    const result = await pool.query(
+      'SELECT * FROM stripe.prices WHERE active = $1 LIMIT $2 OFFSET $3',
+      [active, limit, offset]
+    );
+    return result.rows;
+  }
+
+  async getStripePricesForProduct(productId: string) {
+    const pool = this.getPool();
+    const result = await pool.query(
+      'SELECT * FROM stripe.prices WHERE product = $1 AND active = true',
+      [productId]
+    );
+    return result.rows;
+  }
+
+  async getStripeSubscription(subscriptionId: string) {
+    const pool = this.getPool();
+    const result = await pool.query(
+      'SELECT * FROM stripe.subscriptions WHERE id = $1',
+      [subscriptionId]
+    );
+    return result.rows[0] || null;
+  }
+
+  async updateUserStripeInfo(userId: string, stripeInfo: {
+    stripeCustomerId?: string;
+    stripeSubscriptionId?: string;
+  }) {
+    const [user] = await db.update(users).set(stripeInfo).where(eq(users.id, userId)).returning();
+    return user;
   }
 }
 
