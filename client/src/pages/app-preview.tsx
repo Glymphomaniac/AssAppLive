@@ -1,28 +1,22 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { ChevronLeft, Check, Lock, Star, Zap, Shield, Radar, Wind, Flame, Tv, Heart, Waves, Clock, Sparkles } from "lucide-react";
+import { ChevronLeft, Check, Lock, Star, Zap, Shield, Radar, Wind, Flame, Tv, Droplets, Rainbow, Sparkles } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { DarkStarBadge } from "@/components/darkstar-badge";
-import { DarkStarVerificationPanel } from "@/components/darkstar-verification-panel";
 import { TourGuide } from "@/components/tour-guide";
 import poolBg from "@assets/generated_images/abstract_pool_party_water_splash_luxury.png";
 import { cn } from "@/lib/utils";
-import { apiRequest } from "@/lib/queryClient";
-import { useAuth } from "@/hooks/useAuth";
-import { useVerificationStatus } from "@/hooks/useVerificationStatus";
 
 const tiers = [
   {
-    name: "Just the Taint",
-    price: "$10.99/mo",
-    priceId: "price_1SeMVw9LxCAROUlEJi0tvZlr",
-    description: "Dip your toes in.",
+    name: "Guest List",
+    price: "Free",
+    description: "Look but don't touch.",
     features: [
       "Browse public profiles",
-      "5 Matches per day",
-      "Basic chat features",
+      "1 Match per day",
       "Standard visibility",
     ],
     bg: "bg-card/50",
@@ -30,10 +24,9 @@ const tiers = [
     buttonVariant: "outline" as const,
   },
   {
-    name: "Just the Tip",
-    price: "$18.99/mo",
-    priceId: "price_1SeMVv9LxCAROUlEAxGghe6f",
-    description: "Go deeper.",
+    name: "Just The Taint",
+    price: "$19.99/mo",
+    description: "Get wet.",
     features: [
       "Unlimited Matches",
       "See who likes you",
@@ -46,16 +39,15 @@ const tiers = [
     popular: true,
   },
   {
-    name: "DarkStar Verified",
+    name: "Just The Tip",
     price: "Invite Only",
-    priceId: "price_1SeMVx9LxCAROUlEx5wO0NqW",
     description: "Elites only. Verified status.",
     features: [
-      "DarkStar Verified Badge",
+      "DarkStar Verified™ Badge",
       "Private events access",
       "Concierge matching",
       "Incognito mode",
-      "Drift access",
+      "Drift™ access",
     ],
     bg: "bg-black",
     border: "border-accent",
@@ -65,11 +57,7 @@ const tiers = [
 ];
 
 export default function AppPreview() {
-  const { isAuthenticated } = useAuth();
-  const { status: verificationStatus, isLoading: verificationLoading, startVerification, isStarting, error: verificationError } = useVerificationStatus();
   const [showTour, setShowTour] = useState(false);
-  const [subscribing, setSubscribing] = useState<string | null>(null);
-  const isVerified = verificationStatus === "verified";
 
   useEffect(() => {
     const tourCompleted = localStorage.getItem("assapp_tour_completed");
@@ -82,25 +70,6 @@ export default function AppPreview() {
   const handleTourComplete = () => {
     localStorage.setItem("assapp_tour_completed", "true");
     setShowTour(false);
-  };
-
-  const handleSubscribe = async (priceId: string, tierName: string) => {
-    if (!isAuthenticated) {
-      window.location.href = "/api/login";
-      return;
-    }
-    setSubscribing(tierName);
-    try {
-      const response = await apiRequest("POST", "/api/stripe/checkout", { priceId });
-      const data = await response.json();
-      if (data.url) {
-        window.location.href = data.url;
-      }
-    } catch (error) {
-      console.error("Checkout error:", error);
-    } finally {
-      setSubscribing(null);
-    }
   };
 
   return (
@@ -123,14 +92,19 @@ export default function AppPreview() {
            <span className="font-display font-bold text-xl tracking-tighter">ASSAPP</span>
         </div>
         <div className="flex items-center gap-4">
-            <Link href="/pride">
-                <Button variant="ghost" size="icon" className="hover:bg-pink-500/10" data-tour="pride" data-testid="link-pride">
-                    <span className="text-xl">🏳️‍🌈</span>
+            <Link href="/pool-party">
+                <Button variant="ghost" size="icon" className="text-cyan-400 hover:text-cyan-300 hover:bg-cyan-500/10" data-tour="pool-party" data-testid="link-pool-party">
+                    <Droplets className="w-6 h-6" />
                 </Button>
             </Link>
-            <Link href="/pool">
-                <Button variant="ghost" size="icon" className="text-cyan-400 hover:text-cyan-300 hover:bg-cyan-500/10" data-tour="pool" data-testid="link-pool">
-                    <Waves className="w-6 h-6" />
+            <Link href="/pride">
+                <Button variant="ghost" size="icon" className="text-pink-500 hover:text-pink-400 hover:bg-pink-500/10" data-tour="pride" data-testid="link-pride">
+                    <Rainbow className="w-6 h-6" />
+                </Button>
+            </Link>
+            <Link href="/verification">
+                <Button variant="ghost" size="icon" className="text-yellow-400 hover:text-yellow-300 hover:bg-yellow-500/10" data-tour="verification" data-testid="link-verification">
+                    <Sparkles className="w-6 h-6" />
                 </Button>
             </Link>
             <Link href="/theater">
@@ -139,17 +113,17 @@ export default function AppPreview() {
                 </Button>
             </Link>
             <Link href="/vote">
-                <Button variant="ghost" size="icon" className="text-orange-500 hover:text-orange-400 hover:bg-orange-500/10" data-tour="vote">
+                <Button variant="ghost" size="icon" className="text-orange-500 hover:text-orange-400 hover:bg-orange-500/10" data-tour="vote" data-testid="link-vote">
                     <Flame className="w-6 h-6" />
                 </Button>
             </Link>
             <Link href="/drift">
-                <Button variant="ghost" size="icon" className="text-purple-400 hover:text-purple-300 hover:bg-purple-500/10" data-tour="drift">
+                <Button variant="ghost" size="icon" className="text-purple-400 hover:text-purple-300 hover:bg-purple-500/10" data-tour="drift" data-testid="link-drift">
                     <Wind className="w-6 h-6" />
                 </Button>
             </Link>
             <Link href="/radar">
-                <Button variant="ghost" size="icon" className="text-accent hover:text-accent/80 hover:bg-accent/10" data-tour="radar">
+                <Button variant="ghost" size="icon" className="text-accent hover:text-accent/80 hover:bg-accent/10" data-tour="radar" data-testid="link-radar">
                     <Radar className="w-6 h-6" />
                 </Button>
             </Link>
@@ -222,42 +196,20 @@ export default function AppPreview() {
                             </ul>
                         </CardContent>
 
-                        <CardFooter className="pt-6 flex flex-col gap-3">
-                            {tier.exclusive && !isVerified && isAuthenticated ? (
-                              <>
-                                <Button 
-                                    className="w-full font-heading font-bold tracking-wide h-12 bg-accent text-black hover:bg-accent/80"
-                                    onClick={startVerification}
-                                    disabled={isStarting || verificationLoading || verificationStatus === "pending"}
-                                    data-testid="button-verify-id"
-                                >
-                                    {isStarting ? "Starting..." : verificationStatus === "pending" ? "VERIFICATION PENDING" : "VERIFY ID FIRST"}
-                                </Button>
-                                {verificationError && (
-                                  <p className="text-xs text-red-400 text-center">{verificationError}</p>
+                        <CardFooter className="pt-6">
+                            <Button 
+                                className={cn(
+                                    "w-full font-heading font-bold tracking-wide h-12",
+                                    tier.exclusive 
+                                        ? "bg-accent text-black hover:bg-accent/80" 
+                                        : tier.popular 
+                                            ? "bg-primary text-white hover:bg-primary/80 box-glow" 
+                                            : "hover:bg-white/10 text-white"
                                 )}
-                                <p className="text-xs text-gray-500 text-center">
-                                  {verificationStatus === "pending" ? "Your ID is being reviewed..." : "ID verification required for DarkStar access"}
-                                </p>
-                              </>
-                            ) : (
-                              <Button 
-                                  className={cn(
-                                      "w-full font-heading font-bold tracking-wide h-12",
-                                      tier.exclusive 
-                                          ? "bg-accent text-black hover:bg-accent/80" 
-                                          : tier.popular 
-                                              ? "bg-primary text-white hover:bg-primary/80 box-glow" 
-                                              : "hover:bg-white/10 text-white"
-                                  )}
-                                  variant={tier.buttonVariant === 'ghost' ? 'default' : tier.buttonVariant}
-                                  onClick={() => handleSubscribe(tier.priceId, tier.name)}
-                                  disabled={subscribing === tier.name}
-                                  data-testid={`button-subscribe-${tier.name.toLowerCase().replace(/\s+/g, '-')}`}
-                              >
-                                  {subscribing === tier.name ? "Processing..." : tier.exclusive ? "APPLY NOW" : "SELECT PLAN"}
-                              </Button>
-                            )}
+                                variant={tier.buttonVariant === 'ghost' ? 'default' : tier.buttonVariant}
+                            >
+                                {tier.exclusive ? "APPLY NOW" : "SELECT PLAN"}
+                            </Button>
                         </CardFooter>
                         
                         {/* Decorative glow for exclusive card */}
@@ -268,52 +220,6 @@ export default function AppPreview() {
                 </motion.div>
             ))}
         </div>
-
-        {/* 24hr All Access Pass Promo */}
-        <motion.div 
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.5 }}
-            className="mt-10 bg-gradient-to-r from-primary/20 via-purple-900/30 to-primary/20 border border-primary/40 rounded-2xl p-6 md:p-8 backdrop-blur-md relative overflow-hidden"
-        >
-            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary to-transparent" />
-            <div className="absolute -top-10 -right-10 w-40 h-40 bg-primary/20 rounded-full blur-3xl" />
-            
-            <div className="flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
-                <div className="flex items-center gap-4">
-                    <div className="p-3 rounded-full bg-primary/20 border border-primary/30">
-                        <Clock className="w-8 h-8 text-primary" />
-                    </div>
-                    <div className="text-center md:text-left">
-                        <div className="flex items-center gap-2">
-                            <Sparkles className="w-4 h-4 text-primary" />
-                            <span className="text-xs font-mono text-primary uppercase tracking-wider">Limited Time</span>
-                        </div>
-                        <h3 className="text-xl md:text-2xl font-display font-bold text-white">
-                            24hr All Access Pass
-                        </h3>
-                        <p className="text-gray-400 text-sm">
-                            Peek at <span className="text-primary font-semibold">Just the Tip</span> perks for a full day
-                        </p>
-                    </div>
-                </div>
-                
-                <div className="flex items-center gap-4">
-                    <div className="text-right">
-                        <span className="text-3xl font-bold text-white">$5.99</span>
-                        <span className="text-gray-500 text-sm block">one-time</span>
-                    </div>
-                    <Button 
-                        className="bg-primary hover:bg-primary/90 text-white font-heading font-bold h-12 px-6 box-glow"
-                        onClick={() => handleSubscribe("price_24hr_pass", "24hr Pass")}
-                        disabled={subscribing === "24hr Pass"}
-                        data-testid="button-24hr-pass"
-                    >
-                        {subscribing === "24hr Pass" ? "Processing..." : "GET ACCESS"}
-                    </Button>
-                </div>
-            </div>
-        </motion.div>
 
         <motion.div 
             initial={{ opacity: 0 }}

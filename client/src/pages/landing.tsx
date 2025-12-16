@@ -1,176 +1,18 @@
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { GlitchText } from "@/components/ui/glitch-text";
 import { PulseButton } from "@/components/ui/pulse-button";
 import { DarkStarBadge } from "@/components/darkstar-badge";
+import { useAmbientMusic } from "@/hooks/useAmbientMusic";
 import heroBg from "@assets/generated_images/dark_cinematic_nightclub_silhouette_background.png";
 import { Volume2, VolumeX, ChevronRight } from "lucide-react";
-
-// Procedural audio for slow, deep bass with tom toms
-function useProceduralAudio(muted: boolean) {
-  const audioContextRef = useRef<AudioContext | null>(null);
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
-  const gainNodeRef = useRef<GainNode | null>(null);
-
-  const playDeepBass = useCallback((ctx: AudioContext, gain: GainNode) => {
-    const now = ctx.currentTime;
-    const duration = 1.5;
-    
-    const osc = ctx.createOscillator();
-    const osc2 = ctx.createOscillator();
-    const subBass = ctx.createOscillator();
-    const oscGain = ctx.createGain();
-    const subGain = ctx.createGain();
-    
-    osc.type = 'sine';
-    osc2.type = 'sine';
-    subBass.type = 'sine';
-    
-    osc.frequency.setValueAtTime(32, now);
-    osc2.frequency.setValueAtTime(33, now);
-    subBass.frequency.setValueAtTime(25, now);
-    
-    // Smooth envelope: attack (0.05s) -> decay
-    oscGain.gain.setValueAtTime(0, now);
-    oscGain.gain.linearRampToValueAtTime(0.35, now + 0.05);
-    oscGain.gain.exponentialRampToValueAtTime(0.02, now + duration);
-    
-    subGain.gain.setValueAtTime(0, now);
-    subGain.gain.linearRampToValueAtTime(0.4, now + 0.05);
-    subGain.gain.exponentialRampToValueAtTime(0.02, now + duration + 0.3);
-    
-    osc.connect(oscGain);
-    osc2.connect(oscGain);
-    subBass.connect(subGain);
-    oscGain.connect(gain);
-    subGain.connect(gain);
-    
-    osc.start(now);
-    osc2.start(now);
-    subBass.start(now);
-    osc.stop(now + duration);
-    osc2.stop(now + duration);
-    subBass.stop(now + duration + 0.3);
-  }, []);
-
-  const playLowTom = useCallback((ctx: AudioContext, gain: GainNode) => {
-    const now = ctx.currentTime;
-    const duration = 0.35;
-    
-    const osc = ctx.createOscillator();
-    const oscGain = ctx.createGain();
-    
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(100, now);
-    osc.frequency.exponentialRampToValueAtTime(50, now + duration);
-    
-    // Smooth envelope
-    oscGain.gain.setValueAtTime(0, now);
-    oscGain.gain.linearRampToValueAtTime(0.25, now + 0.02);
-    oscGain.gain.exponentialRampToValueAtTime(0.01, now + duration);
-    
-    osc.connect(oscGain);
-    oscGain.connect(gain);
-    
-    osc.start(now);
-    osc.stop(now + duration);
-  }, []);
-
-  const playHighTom = useCallback((ctx: AudioContext, gain: GainNode) => {
-    const now = ctx.currentTime;
-    const duration = 0.25;
-    
-    const osc = ctx.createOscillator();
-    const oscGain = ctx.createGain();
-    
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(130, now);
-    osc.frequency.exponentialRampToValueAtTime(70, now + duration);
-    
-    // Smooth envelope
-    oscGain.gain.setValueAtTime(0, now);
-    oscGain.gain.linearRampToValueAtTime(0.18, now + 0.02);
-    oscGain.gain.exponentialRampToValueAtTime(0.01, now + duration);
-    
-    osc.connect(oscGain);
-    oscGain.connect(gain);
-    
-    osc.start(now);
-    osc.stop(now + duration);
-  }, []);
-
-  useEffect(() => {
-    if (muted) {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
-      }
-      if (audioContextRef.current) {
-        audioContextRef.current.close();
-        audioContextRef.current = null;
-      }
-      return;
-    }
-
-    try {
-      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
-      audioContextRef.current = ctx;
-      const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.6, ctx.currentTime);
-      gain.connect(ctx.destination);
-      gainNodeRef.current = gain;
-
-      let beat = 0;
-      const bpm = 55;
-      const beatInterval = (60 / bpm) * 1000;
-
-      const playBeat = () => {
-        if (!audioContextRef.current || !gainNodeRef.current) return;
-        
-        try {
-          // Deep bass on beat 1
-          if (beat % 8 === 0) {
-            playDeepBass(audioContextRef.current, gainNodeRef.current);
-          }
-          // Low tom on beats 3 and 5
-          if (beat % 8 === 2 || beat % 8 === 4) {
-            playLowTom(audioContextRef.current, gainNodeRef.current);
-          }
-          // High tom on beat 7
-          if (beat % 8 === 6) {
-            playHighTom(audioContextRef.current, gainNodeRef.current);
-          }
-          
-          beat = (beat + 1) % 8;
-        } catch (e) {
-          console.debug('Audio playback error:', e);
-        }
-      };
-
-      playBeat();
-      intervalRef.current = setInterval(playBeat, beatInterval);
-    } catch (e) {
-      console.debug('Audio context initialization error:', e);
-    }
-
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-      }
-      if (audioContextRef.current) {
-        audioContextRef.current.close();
-      }
-    };
-  }, [muted, playDeepBass, playLowTom, playHighTom]);
-}
 
 export default function LandingPage() {
   const [stage, setStage] = useState(0); // 0: Intro, 1: Taglines, 2: CTA
   const [muted, setMuted] = useState(true);
-
-  // Procedural audio hook
-  useProceduralAudio(muted);
+  
+  useAmbientMusic({ muted, bpm: 70 });
 
   useEffect(() => {
     // Simulate the video timing sequence

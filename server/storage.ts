@@ -5,12 +5,10 @@ import {
   votes,
   theaterRooms,
   theaterMessages,
-  prideRooms,
-  prideMessages,
-  poolEvents,
-  poolAttendees,
-  poolVotes,
-  accessPasses,
+  poolPartyAttendees,
+  poolPartyVotes,
+  poolPartySuggestions,
+  verificationRequests,
   type User,
   type UpsertUser,
   type Match,
@@ -23,18 +21,14 @@ import {
   type InsertTheaterRoom,
   type TheaterMessage,
   type InsertTheaterMessage,
-  type PrideRoom,
-  type InsertPrideRoom,
-  type PrideMessage,
-  type InsertPrideMessage,
-  type PoolEvent,
-  type InsertPoolEvent,
-  type PoolAttendee,
-  type InsertPoolAttendee,
-  type PoolVote,
-  type InsertPoolVote,
-  type AccessPass,
-  type InsertAccessPass,
+  type PoolPartyAttendee,
+  type InsertPoolPartyAttendee,
+  type PoolPartyVote,
+  type InsertPoolPartyVote,
+  type PoolPartySuggestion,
+  type InsertPoolPartySuggestion,
+  type VerificationRequest,
+  type InsertVerificationRequest,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, sql, desc } from "drizzle-orm";
@@ -75,30 +69,28 @@ export interface IStorage {
   createTheaterMessage(message: InsertTheaterMessage): Promise<TheaterMessage>;
   getTheaterRoomMessages(roomId: number, limit?: number): Promise<TheaterMessage[]>;
 
-  // Pride room operations
-  createPrideRoom(room: InsertPrideRoom): Promise<PrideRoom>;
-  getPrideRoom(id: number): Promise<PrideRoom | undefined>;
-  getAllPrideRooms(): Promise<PrideRoom[]>;
-  updatePrideRoom(id: number, updates: Partial<InsertPrideRoom>): Promise<PrideRoom | undefined>;
-  deletePrideRoom(id: number): Promise<boolean>;
-  createPrideMessage(message: InsertPrideMessage): Promise<PrideMessage>;
-  getPrideRoomMessages(roomId: number, limit?: number): Promise<PrideMessage[]>;
+  // Pool party operations
+  getPoolPartyAttendees(isPride?: boolean): Promise<PoolPartyAttendee[]>;
+  createPoolPartyAttendee(attendee: InsertPoolPartyAttendee): Promise<PoolPartyAttendee>;
+  createPoolPartyVote(vote: InsertPoolPartyVote): Promise<PoolPartyVote>;
+  getAttendeeVoteCount(attendeeId: number, isPride?: boolean): Promise<number>;
+  hasUserVoted(userId: string, attendeeId: number, isPride?: boolean): Promise<boolean>;
+  createPoolPartySuggestion(suggestion: InsertPoolPartySuggestion): Promise<PoolPartySuggestion>;
+  getPoolPartySuggestions(isPride?: boolean): Promise<PoolPartySuggestion[]>;
 
-  // Pool event operations
-  createPoolEvent(event: InsertPoolEvent): Promise<PoolEvent>;
-  getPoolEvent(id: number): Promise<PoolEvent | undefined>;
-  getAllPoolEvents(): Promise<PoolEvent[]>;
-  updatePoolEvent(id: number, updates: Partial<InsertPoolEvent>): Promise<PoolEvent | undefined>;
-  deletePoolEvent(id: number): Promise<boolean>;
-  getPoolEventAttendees(eventId: number): Promise<Array<PoolAttendee & { user: User }>>;
-  setPoolAttendee(attendee: InsertPoolAttendee): Promise<PoolAttendee>;
-  removePoolAttendee(eventId: number, userId: string): Promise<boolean>;
-  createPoolVote(vote: InsertPoolVote): Promise<PoolVote>;
-  getPoolEventHotList(eventId: number, limit?: number): Promise<Array<User & { hotVotes: number }>>;
+  // Verification operations
+  createVerificationRequest(request: InsertVerificationRequest): Promise<VerificationRequest>;
+  getUserVerificationRequest(userId: string): Promise<VerificationRequest | undefined>;
+  updateVerificationStatus(id: number, status: string): Promise<VerificationRequest | undefined>;
 
-  // Access pass operations
-  createAccessPass(pass: InsertAccessPass): Promise<AccessPass>;
-  getUserActivePass(userId: string): Promise<AccessPass | undefined>;
+  // Stripe operations (queries from stripe schema)
+  getStripeProduct(productId: string): Promise<any>;
+  listStripeProducts(active?: boolean): Promise<any[]>;
+  listStripeProductsWithPrices(active?: boolean): Promise<any[]>;
+  getStripePrice(priceId: string): Promise<any>;
+  getStripePricesForProduct(productId: string): Promise<any[]>;
+  getStripeSubscription(subscriptionId: string): Promise<any>;
+  updateUserStripeInfo(userId: string, stripeInfo: { stripeCustomerId?: string; stripeSubscriptionId?: string }): Promise<User | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -314,31 +306,112 @@ export class DatabaseStorage implements IStorage {
       .limit(limit);
   }
 
+  // Pool party operations
+  async getPoolPartyAttendees(isPride: boolean = false): Promise<PoolPartyAttendee[]> {
+    return await db
+      .select()
+      .from(poolPartyAttendees)
+      .where(eq(poolPartyAttendees.isPride, isPride))
+      .orderBy(desc(poolPartyAttendees.createdAt));
+  }
+
+  async createPoolPartyAttendee(attendeeData: InsertPoolPartyAttendee): Promise<PoolPartyAttendee> {
+    const [attendee] = await db.insert(poolPartyAttendees).values(attendeeData as any).returning();
+    return attendee;
+  }
+
+  async createPoolPartyVote(voteData: InsertPoolPartyVote): Promise<PoolPartyVote> {
+    const [vote] = await db
+      .insert(poolPartyVotes)
+      .values(voteData as any)
+      .onConflictDoUpdate({
+        target: [poolPartyVotes.voterId, poolPartyVotes.attendeeId, poolPartyVotes.isPride],
+        set: { voteCount: (voteData as any).voteCount, createdAt: new Date() },
+      })
+      .returning();
+    return vote;
+  }
+
+  async getAttendeeVoteCount(attendeeId: number, isPride: boolean = false): Promise<number> {
+    const result = await db
+      .select({
+        totalVotes: sql<number>`COALESCE(SUM(${poolPartyVotes.voteCount}), 0)`,
+      })
+      .from(poolPartyVotes)
+      .where(and(
+        eq(poolPartyVotes.attendeeId, attendeeId),
+        eq(poolPartyVotes.isPride, isPride)
+      ));
+    return Number(result[0]?.totalVotes || 0);
+  }
+
+  async hasUserVoted(userId: string, attendeeId: number, isPride: boolean = false): Promise<boolean> {
+    const [vote] = await db
+      .select()
+      .from(poolPartyVotes)
+      .where(and(
+        eq(poolPartyVotes.voterId, userId),
+        eq(poolPartyVotes.attendeeId, attendeeId),
+        eq(poolPartyVotes.isPride, isPride)
+      ));
+    return !!vote;
+  }
+
+  async createPoolPartySuggestion(suggestionData: InsertPoolPartySuggestion): Promise<PoolPartySuggestion> {
+    const [suggestion] = await db.insert(poolPartySuggestions).values(suggestionData as any).returning();
+    return suggestion;
+  }
+
+  async getPoolPartySuggestions(isPride: boolean = false): Promise<PoolPartySuggestion[]> {
+    return await db
+      .select()
+      .from(poolPartySuggestions)
+      .where(eq(poolPartySuggestions.isPride, isPride))
+      .orderBy(desc(poolPartySuggestions.createdAt));
+  }
+
+  // Verification operations
+  async createVerificationRequest(requestData: InsertVerificationRequest): Promise<VerificationRequest> {
+    const [request] = await db.insert(verificationRequests).values(requestData as any).returning();
+    return request;
+  }
+
+  async getUserVerificationRequest(userId: string): Promise<VerificationRequest | undefined> {
+    const [request] = await db
+      .select()
+      .from(verificationRequests)
+      .where(eq(verificationRequests.userId, userId))
+      .orderBy(desc(verificationRequests.createdAt));
+    return request;
+  }
+
+  async updateVerificationStatus(id: number, status: string): Promise<VerificationRequest | undefined> {
+    const [request] = await db
+      .update(verificationRequests)
+      .set({ status, reviewedAt: new Date() })
+      .where(eq(verificationRequests.id, id))
+      .returning();
+    return request;
+  }
+
   // Stripe operations - query from stripe schema (managed by stripe-replit-sync)
-  async getProduct(productId: string) {
+  async getStripeProduct(productId: string): Promise<any> {
     const result = await db.execute(
       sql`SELECT * FROM stripe.products WHERE id = ${productId}`
     );
     return result.rows[0] || null;
   }
 
-  async listProducts(active = true, limit = 20, offset = 0) {
+  async listStripeProducts(active: boolean = true): Promise<any[]> {
     const result = await db.execute(
-      sql`SELECT * FROM stripe.products WHERE active = ${active} LIMIT ${limit} OFFSET ${offset}`
+      sql`SELECT * FROM stripe.products WHERE active = ${active} ORDER BY name`
     );
     return result.rows;
   }
 
-  async listProductsWithPrices(active = true, limit = 20, offset = 0) {
+  async listStripeProductsWithPrices(active: boolean = true): Promise<any[]> {
     const result = await db.execute(
       sql`
-        WITH paginated_products AS (
-          SELECT id, name, description, metadata, active
-          FROM stripe.products
-          WHERE active = ${active}
-          ORDER BY id
-          LIMIT ${limit} OFFSET ${offset}
-        )
         SELECT 
           p.id as product_id,
           p.name as product_name,
@@ -349,190 +422,44 @@ export class DatabaseStorage implements IStorage {
           pr.unit_amount,
           pr.currency,
           pr.recurring,
-          pr.active as price_active,
-          pr.metadata as price_metadata
-        FROM paginated_products p
+          pr.active as price_active
+        FROM stripe.products p
         LEFT JOIN stripe.prices pr ON pr.product = p.id AND pr.active = true
-        ORDER BY p.id, pr.unit_amount
+        WHERE p.active = ${active}
+        ORDER BY p.name, pr.unit_amount
       `
     );
     return result.rows;
   }
 
-  async getPrice(priceId: string) {
+  async getStripePrice(priceId: string): Promise<any> {
     const result = await db.execute(
       sql`SELECT * FROM stripe.prices WHERE id = ${priceId}`
     );
     return result.rows[0] || null;
   }
 
-  async listPrices(active = true, limit = 20, offset = 0) {
-    const result = await db.execute(
-      sql`SELECT * FROM stripe.prices WHERE active = ${active} LIMIT ${limit} OFFSET ${offset}`
-    );
-    return result.rows;
-  }
-
-  async getPricesForProduct(productId: string) {
+  async getStripePricesForProduct(productId: string): Promise<any[]> {
     const result = await db.execute(
       sql`SELECT * FROM stripe.prices WHERE product = ${productId} AND active = true`
     );
     return result.rows;
   }
 
-  async getSubscription(subscriptionId: string) {
+  async getStripeSubscription(subscriptionId: string): Promise<any> {
     const result = await db.execute(
       sql`SELECT * FROM stripe.subscriptions WHERE id = ${subscriptionId}`
     );
     return result.rows[0] || null;
   }
 
-  async updateUserStripeInfo(userId: string, stripeInfo: {
-    stripeCustomerId?: string;
-    stripeSubscriptionId?: string;
-    idVerificationStatus?: string;
-  }) {
+  async updateUserStripeInfo(userId: string, stripeInfo: { stripeCustomerId?: string; stripeSubscriptionId?: string }): Promise<User | undefined> {
     const [user] = await db
       .update(users)
       .set({ ...stripeInfo, updatedAt: new Date() })
       .where(eq(users.id, userId))
       .returning();
     return user;
-  }
-
-  // Pride room operations
-  async createPrideRoom(roomData: InsertPrideRoom): Promise<PrideRoom> {
-    const [room] = await db.insert(prideRooms).values(roomData as any).returning();
-    return room;
-  }
-
-  async getPrideRoom(id: number): Promise<PrideRoom | undefined> {
-    const [room] = await db.select().from(prideRooms).where(eq(prideRooms.id, id));
-    return room;
-  }
-
-  async getAllPrideRooms(): Promise<PrideRoom[]> {
-    return await db.select().from(prideRooms).orderBy(desc(prideRooms.createdAt));
-  }
-
-  async updatePrideRoom(id: number, updates: Partial<InsertPrideRoom>): Promise<PrideRoom | undefined> {
-    const [room] = await db.update(prideRooms).set(updates).where(eq(prideRooms.id, id)).returning();
-    return room;
-  }
-
-  async deletePrideRoom(id: number): Promise<boolean> {
-    await db.delete(prideRooms).where(eq(prideRooms.id, id));
-    return true;
-  }
-
-  async createPrideMessage(messageData: InsertPrideMessage): Promise<PrideMessage> {
-    const [message] = await db.insert(prideMessages).values(messageData as any).returning();
-    return message;
-  }
-
-  async getPrideRoomMessages(roomId: number, limit: number = 100): Promise<PrideMessage[]> {
-    return await db.select().from(prideMessages).where(eq(prideMessages.roomId, roomId)).orderBy(desc(prideMessages.createdAt)).limit(limit);
-  }
-
-  // Pool Party operations
-  async createPoolEvent(eventData: InsertPoolEvent): Promise<PoolEvent> {
-    const [event] = await db.insert(poolEvents).values(eventData as any).returning();
-    return event;
-  }
-
-  async getPoolEvent(id: number): Promise<PoolEvent | undefined> {
-    const [event] = await db.select().from(poolEvents).where(eq(poolEvents.id, id));
-    return event;
-  }
-
-  async getAllPoolEvents(): Promise<PoolEvent[]> {
-    return await db.select().from(poolEvents).orderBy(poolEvents.eventDate);
-  }
-
-  async updatePoolEvent(id: number, updates: Partial<InsertPoolEvent>): Promise<PoolEvent | undefined> {
-    const [event] = await db.update(poolEvents).set(updates).where(eq(poolEvents.id, id)).returning();
-    return event;
-  }
-
-  async deletePoolEvent(id: number): Promise<boolean> {
-    await db.delete(poolEvents).where(eq(poolEvents.id, id));
-    return true;
-  }
-
-  async getPoolEventAttendees(eventId: number): Promise<Array<PoolAttendee & { user: User }>> {
-    const attendees = await db
-      .select({ attendee: poolAttendees, user: users })
-      .from(poolAttendees)
-      .innerJoin(users, eq(poolAttendees.userId, users.id))
-      .where(eq(poolAttendees.eventId, eventId));
-    return attendees.map(row => ({ ...row.attendee, user: row.user }));
-  }
-
-  async setPoolAttendee(attendeeData: InsertPoolAttendee): Promise<PoolAttendee> {
-    const [attendee] = await db
-      .insert(poolAttendees)
-      .values(attendeeData as any)
-      .onConflictDoUpdate({
-        target: [poolAttendees.eventId, poolAttendees.userId],
-        set: { status: attendeeData.status },
-      })
-      .returning();
-    return attendee;
-  }
-
-  async removePoolAttendee(eventId: number, userId: string): Promise<boolean> {
-    await db.delete(poolAttendees).where(and(eq(poolAttendees.eventId, eventId), eq(poolAttendees.userId, userId)));
-    return true;
-  }
-
-  async createPoolVote(voteData: InsertPoolVote): Promise<PoolVote> {
-    const [vote] = await db
-      .insert(poolVotes)
-      .values(voteData as any)
-      .onConflictDoUpdate({
-        target: [poolVotes.eventId, poolVotes.voterId, poolVotes.targetId],
-        set: { voteType: voteData.voteType },
-      })
-      .returning();
-    return vote;
-  }
-
-  async getPoolEventHotList(eventId: number, limit: number = 10): Promise<Array<User & { hotVotes: number }>> {
-    const topUsers = await db
-      .select({
-        user: users,
-        hotVotes: sql<number>`COUNT(CASE WHEN ${poolVotes.voteType} = 'hot' THEN 1 END)`,
-      })
-      .from(users)
-      .innerJoin(poolAttendees, eq(poolAttendees.userId, users.id))
-      .leftJoin(poolVotes, and(eq(poolVotes.targetId, users.id), eq(poolVotes.eventId, eventId)))
-      .where(eq(poolAttendees.eventId, eventId))
-      .groupBy(users.id)
-      .orderBy(sql`COUNT(CASE WHEN ${poolVotes.voteType} = 'hot' THEN 1 END) DESC`)
-      .limit(limit);
-    return topUsers.map(row => ({ ...row.user, hotVotes: Number(row.hotVotes || 0) }));
-  }
-
-  // Access pass operations
-  async createAccessPass(passData: InsertAccessPass): Promise<AccessPass> {
-    const [pass] = await db.insert(accessPasses).values(passData).returning();
-    return pass;
-  }
-
-  async getUserActivePass(userId: string): Promise<AccessPass | undefined> {
-    const now = new Date();
-    const [pass] = await db
-      .select()
-      .from(accessPasses)
-      .where(
-        and(
-          eq(accessPasses.userId, userId),
-          sql`${accessPasses.expiresAt} > ${now}`
-        )
-      )
-      .orderBy(desc(accessPasses.expiresAt))
-      .limit(1);
-    return pass;
   }
 }
 
