@@ -10,6 +10,8 @@ import AppPreview from "@/pages/app-preview";
 import RadarMatch from "@/pages/radar-match";
 import DarkStarDrift from "@/pages/drift";
 import BootyVote from "@/pages/vote";
+import CheckoutSuccess from "@/pages/checkout-success";
+import CheckoutCancel from "@/pages/checkout-cancel";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -56,6 +58,8 @@ function Router() {
       <Route path="/radar" component={RadarMatch} />
       <Route path="/drift" component={DarkStarDrift} />
       <Route path="/vote" component={BootyVote} />
+      <Route path="/checkout/success" component={CheckoutSuccess} />
+      <Route path="/checkout/cancel" component={CheckoutCancel} />
       <Route component={NotFound} />
     </Switch>
   );
