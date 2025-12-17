@@ -10,6 +10,8 @@ import AppPreview from "@/pages/app-preview";
 import RadarMatch from "@/pages/radar-match";
 import DarkStarDrift from "@/pages/drift";
 import BootyVote from "@/pages/vote";
+import Theater from "@/pages/theater";
+import Pride from "@/pages/pride";
 import CheckoutSuccess from "@/pages/checkout-success";
 import CheckoutCancel from "@/pages/checkout-cancel";
 import NotFound from "@/pages/not-found";
@@ -53,11 +55,13 @@ function Router() {
   // Fully authenticated with complete profile
   return (
     <Switch>
-      <Route path="/" component={AppPreview} />
+      <Route path="/" component={RadarMatch} />
       <Route path="/app" component={AppPreview} />
       <Route path="/radar" component={RadarMatch} />
       <Route path="/drift" component={DarkStarDrift} />
       <Route path="/vote" component={BootyVote} />
+      <Route path="/theater" component={Theater} />
+      <Route path="/pride" component={Pride} />
       <Route path="/checkout/success" component={CheckoutSuccess} />
       <Route path="/checkout/cancel" component={CheckoutCancel} />
       <Route component={NotFound} />
