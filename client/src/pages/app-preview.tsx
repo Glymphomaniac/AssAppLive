@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { ChevronLeft, Check, Lock, Star, Zap, Shield, Radar, Wind, Flame, Loader2 } from "lucide-react";
+import { ChevronLeft, Check, Lock, Star, Zap, Shield, Radar, Wind, Flame, Loader2, Trophy, Users } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
@@ -157,18 +157,28 @@ export default function AppPreview() {
            <span className="font-display font-bold text-xl tracking-tighter">ASSAPP</span>
         </div>
         <div className="flex items-center gap-4">
+            <Link href="/pride">
+                <Button variant="ghost" size="icon" className="text-yellow-400 hover:text-yellow-300 hover:bg-yellow-500/10" data-testid="button-pride">
+                    <Trophy className="w-6 h-6" />
+                </Button>
+            </Link>
+            <Link href="/theater">
+                <Button variant="ghost" size="icon" className="text-blue-400 hover:text-blue-300 hover:bg-blue-500/10" data-testid="button-theater">
+                    <Users className="w-6 h-6" />
+                </Button>
+            </Link>
             <Link href="/vote">
-                <Button variant="ghost" size="icon" className="text-orange-500 hover:text-orange-400 hover:bg-orange-500/10">
+                <Button variant="ghost" size="icon" className="text-orange-500 hover:text-orange-400 hover:bg-orange-500/10" data-testid="button-vote">
                     <Flame className="w-6 h-6" />
                 </Button>
             </Link>
             <Link href="/drift">
-                <Button variant="ghost" size="icon" className="text-purple-400 hover:text-purple-300 hover:bg-purple-500/10">
+                <Button variant="ghost" size="icon" className="text-purple-400 hover:text-purple-300 hover:bg-purple-500/10" data-testid="button-drift">
                     <Wind className="w-6 h-6" />
                 </Button>
             </Link>
             <Link href="/radar">
-                <Button variant="ghost" size="icon" className="text-accent hover:text-accent/80 hover:bg-accent/10">
+                <Button variant="ghost" size="icon" className="text-accent hover:text-accent/80 hover:bg-accent/10" data-testid="button-radar">
                     <Radar className="w-6 h-6" />
                 </Button>
             </Link>
