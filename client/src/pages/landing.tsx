@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Link } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { GlitchText } from "@/components/ui/glitch-text";
@@ -6,19 +6,42 @@ import { PulseButton } from "@/components/ui/pulse-button";
 import { DarkStarBadge } from "@/components/darkstar-badge";
 import heroBg from "@assets/generated_images/dark_cinematic_nightclub_silhouette_background.png";
 import { Volume2, VolumeX, ChevronRight } from "lucide-react";
+import { ProceduralAudioGenerator } from "@/lib/audio-generator";
 
 export default function LandingPage() {
   const [stage, setStage] = useState(0); // 0: Intro, 1: Taglines, 2: CTA
   const [muted, setMuted] = useState(true);
+  const audioGeneratorRef = useRef<ProceduralAudioGenerator | null>(null);
 
   useEffect(() => {
+    // Initialize audio generator
+    audioGeneratorRef.current = new ProceduralAudioGenerator();
+
+    // Start playing if not muted
+    if (!muted && audioGeneratorRef.current) {
+      audioGeneratorRef.current.play();
+    }
+
     // Simulate the video timing sequence
     const timers = [
       setTimeout(() => setStage(1), 2000), // Intro -> Taglines
       setTimeout(() => setStage(2), 6000), // Taglines -> CTA
     ];
-    return () => timers.forEach(clearTimeout);
+
+    return () => {
+      timers.forEach(clearTimeout);
+      audioGeneratorRef.current?.cleanup();
+    };
   }, []);
+
+  // Handle mute toggle
+  useEffect(() => {
+    if (muted) {
+      audioGeneratorRef.current?.stop();
+    } else {
+      audioGeneratorRef.current?.play();
+    }
+  }, [muted]);
 
   return (
     <div className="relative w-full h-screen overflow-hidden bg-black font-sans text-white">
