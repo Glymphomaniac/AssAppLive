@@ -14,6 +14,7 @@ import Theater from "@/pages/theater";
 import Pride from "@/pages/pride";
 import Games from "@/pages/games";
 import Verification from "@/pages/verification";
+import TierSelection from "@/pages/tier-selection";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -64,6 +65,7 @@ function Router() {
       <Route path="/pride" component={Pride} />
       <Route path="/games" component={Games} />
       <Route path="/verification" component={Verification} />
+      <Route path="/tiers" component={TierSelection} />
       <Route component={NotFound} />
     </Switch>
   );

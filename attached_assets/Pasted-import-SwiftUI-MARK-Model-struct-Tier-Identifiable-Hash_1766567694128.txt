@@ -1,0 +1,362 @@
+import SwiftUI
+
+// MARK: - Model
+
+struct Tier: Identifiable, Hashable {
+    enum Kind: String, CaseIterable {
+        case taint = "The Taint"           // Tier I
+        case couples = "Couples"           // Tier II
+        case pride = "Pride"               // Tier III
+        case prideCouples = "Pride Couples"// Tier IV
+        case premiumElite = "Premium Elite (Just the Tip)" // Tier V
+    }
+
+    let id = UUID()
+    let kind: Kind
+    let priceDisplay: String
+    let badge: String?        // e.g., "🌈", "💎"
+    let highlight: String?    // e.g., "Free for 1 year — first 1000!"
+    let perks: [String]
+    let accent: Color         // solid color, used for the glow/accent
+    let isPride: Bool
+    let order: Int            // for sorting by tier order
+}
+
+// MARK: - Data
+
+extension Tier {
+    static var all: [Tier] {
+        [
+            Tier(
+                kind: .taint,
+                priceDisplay: "$10 / month",
+                badge: "🍑",
+                highlight: "Real ID Verified",
+                perks: [
+                    "Basic messaging + photos",
+                    "Verified humans only",
+                    "Starter access"
+                ],
+                accent: Color(hex: 0xE75480), // neon pink
+                isPride: false,
+                order: 1
+            ),
+            Tier(
+                kind: .couples,
+                priceDisplay: "$20 / month",
+                badge: "🫶",
+                highlight: "Two profiles, one love",
+                perks: [
+                    "Unlimited DMs",
+                    "Couples profile linking",
+                    "Priority matching"
+                ],
+                accent: Color(hex: 0x7DF9FF), // electric cyan
+                isPride: false,
+                order: 2
+            ),
+            Tier(
+                kind: .pride,
+                priceDisplay: "$10 / month",
+                badge: "🌈",
+                highlight: "Free for 1 year — first 1000!",
+                perks: [
+                    "DarkStarVerified™ required",
+                    "Pride Portal access",
+                    "Community features"
+                ],
+                accent: Color(hex: 0xA7F432), // neon green
+                isPride: true,
+                order: 3
+            ),
+            Tier(
+                kind: .prideCouples,
+                priceDisplay: "$20 / month",
+                badge: "🌈🫶",
+                highlight: "All Pride + Couples benefits",
+                perks: [
+                    "Pride Portal for couples",
+                    "Unlimited DMs",
+                    "Linked verification"
+                ],
+                accent: Color(hex: 0xFFD300), // vivid yellow
+                isPride: true,
+                order: 4
+            ),
+            Tier(
+                kind: .premiumElite,
+                priceDisplay: "$29.99 / month",
+                badge: "💎",
+                highlight: "AssRadar™ • BootyRoulette™ • MoodMatch™",
+                perks: [
+                    "Unlimited video + live feeds",
+                    "VIP placement",
+                    "Fast-lane verification"
+                ],
+                accent: Color(hex: 0x9B30FF), // neon purple
+                isPride: false,
+                order: 5
+            )
+        ].sorted { $0.order < $1.order }
+    }
+}
+
+// MARK: - Main View
+
+struct TierSelectionView: View {
+    @State private var selectedTier: Tier? = nil
+    var onContinue: ((Tier) -> Void)? = nil
+
+    var body: some View {
+        ZStack {
+            // Solid dark background with subtle noise overlay
+            Color.black
+                .ignoresSafeArea()
+
+            VStack(spacing: 18) {
+                header
+                subHeader
+
+                ScrollView(showsIndicators: false) {
+                    LazyVStack(spacing: 16) {
+                        ForEach(Tier.all) { tier in
+                            TierCard(
+                                tier: tier,
+                                isSelected: selectedTier == tier
+                            )
+                            .onTapGesture {
+                                withAnimation(.spring(response: 0.25, dampingFraction: 0.85)) {
+                                    selectedTier = tier
+                                }
+                            }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityAddTraits(selectedTier == tier ? .isSelected : [])
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 8)
+                }
+
+                NeonButton(
+                    title: selectedTier == nil ? "Select a Tier" : "Continue",
+                    enabled: selectedTier != nil,
+                    accent: selectedTier?.accent ?? Color.white
+                ) {
+                    if let tier = selectedTier {
+                        onContinue?(tier)
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 20)
+            }
+            .frame(maxWidth: 700) // looks great on iPhone + iPad
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private var header: some View {
+        VStack(spacing: 8) {
+            Text("🍑 ASSAPP")
+                .font(.system(size: 34, weight: .heavy, design: .rounded))
+                .foregroundStyle(.white)
+                .shadow(color: .white.opacity(0.08), radius: 12, x: 0, y: 0)
+
+            Text("No bots. No catfish.\nJust cheeks.")
+                .multilineTextAlignment(.center)
+                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .foregroundStyle(.white.opacity(0.9))
+                .shadow(color: .white.opacity(0.06), radius: 8, x: 0, y: 0)
+                .padding(.top, -4)
+        }
+        .padding(.top, 28)
+        .padding(.bottom, 6)
+    }
+
+    private var subHeader: some View {
+        VStack(spacing: 12) {
+            Text("Because real asses deserve real people.")
+                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white.opacity(0.75))
+
+            VStack(spacing: 4) {
+                Text("CHOOSE YOUR TIER")
+                    .font(.system(size: 17, weight: .heavy, design: .rounded))
+                    .foregroundStyle(.white)
+                Text("Tier up. Strip down. Find your flavor.")
+                    .font(.system(size: 14, weight: .medium, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.65))
+            }
+        }
+        .padding(.bottom, 4)
+    }
+}
+
+// MARK: - TierCard
+
+struct TierCard: View {
+    let tier: Tier
+    let isSelected: Bool
+
+    var body: some View {
+        ZStack {
+            // Card base
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Color(hex: 0x111014)) // deep charcoal
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16)
+                        .strokeBorder(
+                            isSelected ? tier.accent.opacity(0.9) : Color.white.opacity(0.06),
+                            lineWidth: isSelected ? 2.0 : 1.0
+                        )
+                )
+                // "Neon" glow by stacking shadows
+                .shadow(color: tier.accent.opacity(isSelected ? 0.45 : 0.0), radius: 18)
+                .shadow(color: tier.accent.opacity(isSelected ? 0.25 : 0.0), radius: 36)
+
+            VStack(alignment: .leading, spacing: 10) {
+                // Top Row: Badge + Title + Price
+                HStack(alignment: .firstTextBaseline) {
+                    if let badge = tier.badge {
+                        Text(badge)
+                            .font(.system(size: 22))
+                            .padding(.trailing, 2)
+                    }
+                    Text(tier.kind.rawValue)
+                        .font(.system(size: 20, weight: .heavy, design: .rounded))
+                        .foregroundStyle(.white)
+
+                    Spacer(minLength: 8)
+
+                    Text(tier.priceDisplay)
+                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .foregroundStyle(tier.accent)
+                }
+
+                // Highlight pill
+                if let highlight = tier.highlight {
+                    Text(highlight)
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .foregroundStyle(tier.isPride ? .black : .white)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(
+                            Capsule()
+                                .fill(tier.accent.opacity(0.95))
+                        )
+                        .shadow(color: tier.accent.opacity(0.5), radius: 10)
+                }
+
+                // Perks
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(tier.perks, id: \.self) { perk in
+                        HStack(spacing: 8) {
+                            Circle()
+                                .fill(tier.accent.opacity(0.95))
+                                .frame(width: 6, height: 6)
+                                .shadow(color: tier.accent.opacity(0.6), radius: 8)
+                            Text(perk)
+                                .font(.system(size: 14, weight: .medium, design: .rounded))
+                                .foregroundStyle(.white.opacity(0.9))
+                        }
+                    }
+                }
+                .padding(.top, 2)
+
+                // Selected check
+                if isSelected {
+                    HStack(spacing: 8) {
+                        Image(systemName: "checkmark.seal.fill")
+                            .font(.system(size: 16, weight: .bold))
+                            .foregroundStyle(tier.accent)
+                            .shadow(color: tier.accent.opacity(0.6), radius: 10)
+                        Text("Selected")
+                            .font(.system(size: 14, weight: .semibold, design: .rounded))
+                            .foregroundStyle(.white.opacity(0.85))
+                        Spacer()
+                    }
+                    .padding(.top, 4)
+                }
+            }
+            .padding(16)
+        }
+        .accessibilityLabel(labelString)
+    }
+
+    private var labelString: String {
+        let perksString = tier.perks.joined(separator: ", ")
+        return "\(tier.kind.rawValue), \(tier.priceDisplay). \(tier.highlight ?? ""). Perks: \(perksString). \(isSelected ? "Selected." : "Not selected.")"
+    }
+}
+
+// MARK: - NeonButton
+
+struct NeonButton: View {
+    let title: String
+    let enabled: Bool
+    let accent: Color
+    var action: () -> Void
+
+    @State private var pressed = false
+
+    var body: some View {
+        Button(action: {
+            guard enabled else { return }
+            withAnimation(.spring(response: 0.2, dampingFraction: 0.8)) {
+                pressed = true
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+                    pressed = false
+                }
+                action()
+            }
+        }) {
+            Text(title.uppercased())
+                .font(.system(size: 16, weight: .heavy, design: .rounded))
+                .kerning(1.0)
+                .foregroundStyle(enabled ? .black : .white.opacity(0.5))
+                .padding(.vertical, 16)
+                .frame(maxWidth: .infinity)
+                .background(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(enabled ? accent : Color.white.opacity(0.08))
+                )
+                // Glow only when enabled
+                .shadow(color: enabled ? accent.opacity(0.45) : .clear, radius: 18)
+                .shadow(color: enabled ? accent.opacity(0.25) : .clear, radius: 36)
+                .scaleEffect(pressed ? 0.98 : 1.0)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(enabled ? "Continue to next step" : "Select a tier to continue")
+        .disabled(!enabled)
+    }
+}
+
+// MARK: - Utilities
+
+extension Color {
+    /// Create Color from 0xRRGGBB
+    init(hex: UInt, alpha: Double = 1.0) {
+        let r = Double((hex >> 16) & 0xFF) / 255.0
+        let g = Double((hex >> 8)  & 0xFF) / 255.0
+        let b = Double((hex      ) & 0xFF) / 255.0
+        self = Color(red: r, green: g, blue: b, opacity: alpha)
+    }
+}
+
+// MARK: - Preview
+
+struct TierSelectionView_Previews: PreviewProvider {
+    static var previews: some View {
+        Group {
+            TierSelectionView { tier in
+                print("Selected: \(tier.kind.rawValue)")
+            }
+            .previewDisplayName("ASSAPP Tier Selection")
+
+            TierSelectionView { _ in }
+                .environment(\.sizeCategory, .accessibilityExtraExtraExtraLarge)
+                .previewDisplayName("AX - Extra Large Text")
+        }
+    }
+}
