@@ -43,7 +43,124 @@ export const users = pgTable("users", {
   lastActive: timestamp("last_active").defaultNow(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
+  // Trust & Invite system
+  invitedById: varchar("invited_by_id"),
+  inviteTrustScore: integer("invite_trust_score").default(100).notNull(), // 0-100, affects invite privileges
+  trustScore: integer("trust_score").default(20).notNull(), // 0-100 composite trust score
+  trustTier: varchar("trust_tier").default("basic").notNull(), // basic, verified, gold
+  invitesRemaining: integer("invites_remaining").default(3).notNull(),
+  invitesResetAt: timestamp("invites_reset_at").defaultNow(),
+  // Verification proofs
+  photoVerified: boolean("photo_verified").default(false).notNull(),
+  photoVerifiedAt: timestamp("photo_verified_at"),
+  selfieImageUrl: varchar("selfie_image_url"),
+  ageVerified: boolean("age_verified").default(false).notNull(),
+  workEmailVerified: boolean("work_email_verified").default(false).notNull(),
+  workEmailDomain: varchar("work_email_domain"),
+  peerAttestations: integer("peer_attestations").default(0).notNull(),
+  eventVerified: boolean("event_verified").default(false).notNull(),
+  // Safety metrics
+  reportCount: integer("report_count").default(0).notNull(),
+  blockCount: integer("block_count").default(0).notNull(),
+  shadowBanned: boolean("shadow_banned").default(false).notNull(),
 });
+
+// Invite codes table
+export const inviteCodes = pgTable("invite_codes", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  code: varchar("code").unique().notNull(),
+  createdById: varchar("created_by_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  usedById: varchar("used_by_id").references(() => users.id, { onDelete: "set null" }),
+  expiresAt: timestamp("expires_at").notNull(),
+  usedAt: timestamp("used_at"),
+  codeType: varchar("code_type").default("standard").notNull(), // standard, event, partner
+  domain: varchar("domain"), // for domain-scoped codes (e.g., @college.edu)
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertInviteCodeSchema = createInsertSchema(inviteCodes).omit({
+  id: true,
+  usedById: true,
+  usedAt: true,
+  createdAt: true,
+});
+export type InsertInviteCode = z.infer<typeof insertInviteCodeSchema>;
+export type InviteCode = typeof inviteCodes.$inferSelect;
+
+// Verification proofs table (for optional proofs history)
+export const verificationProofs = pgTable("verification_proofs", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  proofType: varchar("proof_type").notNull(), // photo_liveness, age_doc, work_email, peer_attestation, event_checkin
+  status: varchar("status").default("pending").notNull(), // pending, verified, expired, revoked
+  verifiedAt: timestamp("verified_at"),
+  expiresAt: timestamp("expires_at"),
+  metadata: jsonb("metadata"), // store proof-specific data (domain, event name, etc.)
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertVerificationProofSchema = createInsertSchema(verificationProofs).omit({
+  id: true,
+  verifiedAt: true,
+  createdAt: true,
+});
+export type InsertVerificationProof = z.infer<typeof insertVerificationProofSchema>;
+export type VerificationProof = typeof verificationProofs.$inferSelect;
+
+// Peer attestations table
+export const peerAttestations = pgTable("peer_attestations", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  attesterId: varchar("attester_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  targetId: varchar("target_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  attestationType: varchar("attestation_type").default("know_irl").notNull(), // know_irl, verified_identity
+  weight: doublePrecision("weight").default(1.0).notNull(), // weighted by attester's trust score
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  unique().on(table.attesterId, table.targetId),
+]);
+
+export const insertPeerAttestationSchema = createInsertSchema(peerAttestations).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertPeerAttestation = z.infer<typeof insertPeerAttestationSchema>;
+export type PeerAttestation = typeof peerAttestations.$inferSelect;
+
+// Block/Report table
+export const reports = pgTable("reports", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  reporterId: varchar("reporter_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  targetId: varchar("target_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  reason: varchar("reason").notNull(), // harassment, fake_profile, spam, inappropriate_content, scam, other
+  description: text("description"),
+  status: varchar("status").default("pending").notNull(), // pending, reviewed, resolved, dismissed
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertReportSchema = createInsertSchema(reports).omit({
+  id: true,
+  status: true,
+  createdAt: true,
+});
+export type InsertReport = z.infer<typeof insertReportSchema>;
+export type Report = typeof reports.$inferSelect;
+
+// Blocks table
+export const blocks = pgTable("blocks", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  blockerId: varchar("blocker_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  blockedId: varchar("blocked_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  unique().on(table.blockerId, table.blockedId),
+]);
+
+export const insertBlockSchema = createInsertSchema(blocks).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertBlock = z.infer<typeof insertBlockSchema>;
+export type Block = typeof blocks.$inferSelect;
 
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
@@ -200,5 +317,64 @@ export const achievementsRelations = relations(achievements, ({ one }) => ({
   user: one(users, {
     fields: [achievements.userId],
     references: [users.id],
+  }),
+}));
+
+export const inviteCodesRelations = relations(inviteCodes, ({ one }) => ({
+  creator: one(users, {
+    fields: [inviteCodes.createdById],
+    references: [users.id],
+    relationName: "inviteCreator",
+  }),
+  usedBy: one(users, {
+    fields: [inviteCodes.usedById],
+    references: [users.id],
+    relationName: "inviteUser",
+  }),
+}));
+
+export const verificationProofsRelations = relations(verificationProofs, ({ one }) => ({
+  user: one(users, {
+    fields: [verificationProofs.userId],
+    references: [users.id],
+  }),
+}));
+
+export const peerAttestationsRelations = relations(peerAttestations, ({ one }) => ({
+  attester: one(users, {
+    fields: [peerAttestations.attesterId],
+    references: [users.id],
+    relationName: "attester",
+  }),
+  target: one(users, {
+    fields: [peerAttestations.targetId],
+    references: [users.id],
+    relationName: "attestationTarget",
+  }),
+}));
+
+export const reportsRelations = relations(reports, ({ one }) => ({
+  reporter: one(users, {
+    fields: [reports.reporterId],
+    references: [users.id],
+    relationName: "reporter",
+  }),
+  target: one(users, {
+    fields: [reports.targetId],
+    references: [users.id],
+    relationName: "reportTarget",
+  }),
+}));
+
+export const blocksRelations = relations(blocks, ({ one }) => ({
+  blocker: one(users, {
+    fields: [blocks.blockerId],
+    references: [users.id],
+    relationName: "blocker",
+  }),
+  blocked: one(users, {
+    fields: [blocks.blockedId],
+    references: [users.id],
+    relationName: "blocked",
   }),
 }));
