@@ -97,6 +97,7 @@ export interface IStorage {
   getLatestEliteApplication(userId: string): Promise<EliteApplication | undefined>;
   getPendingEliteApplications(): Promise<EliteApplication[]>;
   reviewEliteApplication(id: number, reviewerId: string, status: "approved" | "rejected", notes?: string): Promise<EliteApplication | undefined>;
+  updateEliteApplicationScan(id: number, scanScore: number): Promise<EliteApplication | undefined>;
   canApplyForElite(userId: string): Promise<{ canApply: boolean; reason?: string; canReapplyAt?: Date }>;
 
   // Pool party nomination/voting operations
@@ -626,6 +627,18 @@ export class DatabaseStorage implements IStorage {
         .where(eq(users.id, application.userId));
     }
 
+    return application;
+  }
+
+  async updateEliteApplicationScan(id: number, scanScore: number): Promise<EliteApplication | undefined> {
+    const [application] = await db
+      .update(eliteApplications)
+      .set({
+        scanScore,
+        status: "pending", // Move from scanning to pending after scan completes
+      })
+      .where(eq(eliteApplications.id, id))
+      .returning();
     return application;
   }
 
