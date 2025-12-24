@@ -98,6 +98,7 @@ export interface IStorage {
   getPendingEliteApplications(): Promise<EliteApplication[]>;
   reviewEliteApplication(id: number, reviewerId: string, status: "approved" | "rejected", notes?: string): Promise<EliteApplication | undefined>;
   updateEliteApplicationScan(id: number, scanScore: number): Promise<EliteApplication | undefined>;
+  completeEliteApplicationScan(id: number, scanScore: number, status: "approved" | "rejected", userId: string): Promise<EliteApplication | undefined>;
   canApplyForElite(userId: string): Promise<{ canApply: boolean; reason?: string; canReapplyAt?: Date }>;
 
   // Pool party nomination/voting operations
@@ -635,10 +636,40 @@ export class DatabaseStorage implements IStorage {
       .update(eliteApplications)
       .set({
         scanScore,
-        status: "pending", // Move from scanning to pending after scan completes
+        status: "pending",
       })
       .where(eq(eliteApplications.id, id))
       .returning();
+    return application;
+  }
+
+  async completeEliteApplicationScan(id: number, scanScore: number, status: "approved" | "rejected", userId: string): Promise<EliteApplication | undefined> {
+    const now = new Date();
+    const updateData: any = {
+      scanScore,
+      status,
+      reviewedAt: now,
+    };
+
+    // If rejected, set 72-hour cooldown before reapplying
+    if (status === "rejected") {
+      updateData.canReapplyAt = new Date(now.getTime() + 72 * 60 * 60 * 1000);
+    }
+
+    const [application] = await db
+      .update(eliteApplications)
+      .set(updateData)
+      .where(eq(eliteApplications.id, id))
+      .returning();
+
+    // If approved, upgrade user to tier 5
+    if (status === "approved" && application) {
+      await db
+        .update(users)
+        .set({ tier: 5, updatedAt: now })
+        .where(eq(users.id, userId));
+    }
+
     return application;
   }
 
