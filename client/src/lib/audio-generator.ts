@@ -1,85 +1,83 @@
 /**
- * 808 kick + old blues bass generator for ASSAPP landing page
- * Deep 808 kicks with warm, organic blues bass tone
+ * Slow West Coast style 808 + melodic bass for ASSAPP landing page
+ * Deep 808 kicks with smooth, laid-back bass guitar
  */
 
 export class ProceduralAudioGenerator {
   private audioContext: AudioContext | null = null;
   private isRunning = false;
   private masterGain: GainNode | null = null;
-  private tempo = 65; // BPM - slow, soulful blues
+  private tempo = 68; // BPM - slow and smooth
   private timerId: number | null = null;
 
   constructor() {
     if (typeof window !== "undefined") {
       this.audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
       this.masterGain = this.audioContext.createGain();
-      this.masterGain.gain.value = 0.35;
+      this.masterGain.gain.value = 0.38;
       this.masterGain.connect(this.audioContext.destination);
     }
   }
 
-  private play808Kick(time: number) {
+  private play808Kick(time: number, deep: boolean = true) {
     if (!this.audioContext || !this.masterGain) return;
 
     const osc = this.audioContext.createOscillator();
     const gain = this.audioContext.createGain();
 
     osc.type = "sine";
-    osc.frequency.setValueAtTime(140, time);
-    osc.frequency.exponentialRampToValueAtTime(38, time + 0.1);
-    osc.frequency.exponentialRampToValueAtTime(28, time + 0.35);
+    const startFreq = deep ? 120 : 100;
+    const endFreq = deep ? 32 : 40;
+    
+    osc.frequency.setValueAtTime(startFreq, time);
+    osc.frequency.exponentialRampToValueAtTime(50, time + 0.05);
+    osc.frequency.exponentialRampToValueAtTime(endFreq, time + 0.4);
 
     osc.connect(gain);
     gain.connect(this.masterGain);
 
+    const vol = deep ? 0.7 : 0.5;
     gain.gain.setValueAtTime(0, time);
-    gain.gain.linearRampToValueAtTime(0.6, time + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.3, time + 0.12);
-    gain.gain.exponentialRampToValueAtTime(0.01, time + 0.55);
+    gain.gain.linearRampToValueAtTime(vol, time + 0.01);
+    gain.gain.setValueAtTime(vol * 0.85, time + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.01, time + 0.6);
 
     osc.start(time);
-    osc.stop(time + 0.55);
+    osc.stop(time + 0.6);
   }
 
-  private playOldBluesBass(time: number, freq: number, duration: number) {
+  private playSmoothBass(time: number, freq: number, duration: number, slide: number = 0) {
     if (!this.audioContext || !this.masterGain) return;
 
-    // Main tone - warm and round like an old upright or P-bass
     const osc1 = this.audioContext.createOscillator();
     const osc2 = this.audioContext.createOscillator();
     const filter = this.audioContext.createBiquadFilter();
     const gain = this.audioContext.createGain();
 
-    // Use sine for fundamental warmth
+    // Warm, round bass tone
     osc1.type = "sine";
-    osc1.frequency.setValueAtTime(freq, time);
-    
-    // Add slight vibrato for organic feel
-    const vibrato = this.audioContext.createOscillator();
-    const vibratoGain = this.audioContext.createGain();
-    vibrato.type = "sine";
-    vibrato.frequency.value = 4.5; // Slow, subtle vibrato
-    vibratoGain.gain.value = freq * 0.008; // Very subtle pitch wobble
-    vibrato.connect(vibratoGain);
-    vibratoGain.connect(osc1.frequency);
-    vibrato.start(time + 0.15); // Delayed vibrato like a real player
-    vibrato.stop(time + duration);
+    osc2.type = "triangle";
 
-    // Second harmonic for body
-    osc2.type = "sine";
-    osc2.frequency.setValueAtTime(freq * 2, time);
+    if (slide !== 0) {
+      osc1.frequency.setValueAtTime(freq * (1 - slide * 0.1), time);
+      osc1.frequency.exponentialRampToValueAtTime(freq, time + 0.12);
+      osc2.frequency.setValueAtTime(freq * 2 * (1 - slide * 0.1), time);
+      osc2.frequency.exponentialRampToValueAtTime(freq * 2, time + 0.12);
+    } else {
+      osc1.frequency.setValueAtTime(freq, time);
+      osc2.frequency.setValueAtTime(freq * 2, time);
+    }
 
-    // Warm low-pass filter - cuts highs like old gear
+    // Mellow filter
     filter.type = "lowpass";
-    filter.frequency.setValueAtTime(400, time);
-    filter.frequency.exponentialRampToValueAtTime(180, time + duration * 0.5);
-    filter.Q.value = 0.7;
+    filter.frequency.setValueAtTime(500, time);
+    filter.frequency.exponentialRampToValueAtTime(200, time + duration * 0.7);
+    filter.Q.value = 0.5;
 
     const osc1Gain = this.audioContext.createGain();
     const osc2Gain = this.audioContext.createGain();
-    osc1Gain.gain.value = 0.4;
-    osc2Gain.gain.value = 0.12;
+    osc1Gain.gain.value = 0.35;
+    osc2Gain.gain.value = 0.08;
 
     osc1.connect(osc1Gain);
     osc2.connect(osc2Gain);
@@ -88,48 +86,17 @@ export class ProceduralAudioGenerator {
     filter.connect(gain);
     gain.connect(this.masterGain);
 
-    // Natural pluck envelope - soft attack, sustained decay
+    // Smooth, sustained envelope
     gain.gain.setValueAtTime(0, time);
-    gain.gain.linearRampToValueAtTime(0.32, time + 0.04);
-    gain.gain.setValueAtTime(0.28, time + 0.08);
-    gain.gain.linearRampToValueAtTime(0.22, time + duration * 0.6);
+    gain.gain.linearRampToValueAtTime(0.3, time + 0.025);
+    gain.gain.setValueAtTime(0.28, time + duration * 0.3);
+    gain.gain.linearRampToValueAtTime(0.2, time + duration * 0.7);
     gain.gain.exponentialRampToValueAtTime(0.01, time + duration);
 
     osc1.start(time);
     osc2.start(time);
     osc1.stop(time + duration);
     osc2.stop(time + duration);
-
-    // Add string thump/noise for attack
-    this.addStringNoise(time, duration * 0.1);
-  }
-
-  private addStringNoise(time: number, duration: number) {
-    if (!this.audioContext || !this.masterGain) return;
-
-    const bufferSize = this.audioContext.sampleRate * duration;
-    const buffer = this.audioContext.createBuffer(1, bufferSize, this.audioContext.sampleRate);
-    const data = buffer.getChannelData(0);
-    
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.3));
-    }
-
-    const noise = this.audioContext.createBufferSource();
-    const noiseFilter = this.audioContext.createBiquadFilter();
-    const noiseGain = this.audioContext.createGain();
-
-    noise.buffer = buffer;
-    noiseFilter.type = "bandpass";
-    noiseFilter.frequency.value = 150;
-    noiseFilter.Q.value = 1;
-
-    noise.connect(noiseFilter);
-    noiseFilter.connect(noiseGain);
-    noiseGain.connect(this.masterGain);
-    noiseGain.gain.value = 0.04;
-
-    noise.start(time);
   }
 
   public play() {
@@ -139,44 +106,55 @@ export class ProceduralAudioGenerator {
     this.audioContext.resume();
 
     const beatDur = 60 / this.tempo;
+    const half = beatDur / 2;
     let nextBeat = this.audioContext.currentTime;
-    let beatCount = 0;
+    let patternStep = 0;
 
-    // Simple blues in E - E1=41.2, A1=55, B1=61.7
+    // G minor feel: G2=98, Bb2=116.5, C3=130.8, D3=146.8, F3=174.6
+    // Smooth, melodic bass pattern
+    const bassPattern = [
+      // Bar 1
+      { time: 0, freq: 98, dur: beatDur * 0.9, slide: 0 },
+      { time: beatDur, freq: 116.5, dur: half * 0.9, slide: 0 },
+      { time: beatDur + half, freq: 98, dur: half * 0.8, slide: 1 },
+      { time: beatDur * 2, freq: 130.8, dur: beatDur * 0.85, slide: 0 },
+      { time: beatDur * 3, freq: 116.5, dur: beatDur * 0.9, slide: 0 },
+      // Bar 2
+      { time: beatDur * 4, freq: 98, dur: beatDur * 1.8, slide: 0 },
+      { time: beatDur * 6, freq: 146.8, dur: half * 0.85, slide: -1 },
+      { time: beatDur * 6 + half, freq: 130.8, dur: half * 0.8, slide: 0 },
+      { time: beatDur * 7, freq: 116.5, dur: beatDur * 0.9, slide: 1 },
+    ];
+
+    const kickPattern = [0, 2, 4, 6]; // Kicks on 1 and 3 of each bar
+
     const schedule = () => {
       if (!this.isRunning || !this.audioContext) return;
 
       const now = this.audioContext.currentTime;
+      
       while (nextBeat < now + 2) {
-        const bar = Math.floor(beatCount / 4) % 12;
-        const beatInBar = beatCount % 4;
+        const patternDur = beatDur * 8; // 2 bars
+        const patternStart = nextBeat;
 
-        // Root note based on 12-bar blues
-        let root = 41.2; // E1
-        if (bar >= 4 && bar < 6) root = 55; // A1
-        if (bar === 8) root = 61.7; // B1
-        if (bar === 9) root = 55; // A1
+        // Play bass pattern
+        bassPattern.forEach(note => {
+          const humanize = (Math.random() - 0.5) * 0.015;
+          this.playSmoothBass(
+            patternStart + note.time + humanize,
+            note.freq,
+            note.dur,
+            note.slide
+          );
+        });
 
-        // 808 on 1 and 3
-        if (beatInBar === 0 || beatInBar === 2) {
-          this.play808Kick(nextBeat);
-        }
+        // Play 808 kicks
+        kickPattern.forEach(beat => {
+          this.play808Kick(patternStart + beat * beatDur, beat === 0 || beat === 4);
+        });
 
-        // Simple walking bass - quarter notes with subtle timing variations
-        const humanize = (Math.random() - 0.5) * 0.02; // Slight timing drift
-        
-        // Walking pattern: root, 3rd, 5th, 6th (or chromatic approach)
-        const intervals = [1, 1.25, 1.5, 1.68];
-        const interval = intervals[beatInBar];
-        
-        this.playOldBluesBass(
-          nextBeat + humanize,
-          root * interval,
-          beatDur * 0.85
-        );
-
-        nextBeat += beatDur;
-        beatCount++;
+        nextBeat += patternDur;
+        patternStep++;
       }
 
       this.timerId = window.setTimeout(schedule, 100);
