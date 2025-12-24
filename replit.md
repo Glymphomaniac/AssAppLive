@@ -17,6 +17,7 @@ Preferred communication style: Simple, everyday language.
 - **Styling**: Tailwind CSS with shadcn/ui component library (New York style variant)
 - **Animations**: Framer Motion for complex UI animations and transitions
 - **Build Tool**: Vite with custom plugins for Replit integration
+- **Audio**: Procedural audio generator with slow low bass on landing page
 
 ### Backend Architecture
 - **Framework**: Express.js with TypeScript
@@ -39,12 +40,6 @@ Preferred communication style: Simple, everyday language.
 - Sessions stored in PostgreSQL with 7-day TTL
 - Protected routes use `isAuthenticated` middleware
 - New users go through onboarding to complete profile (age verification 21+, location)
-
-### Payment Integration
-- Stripe integration for subscription tiers (VIP, DarkStar)
-- Uses Replit's managed Stripe connector
-- Webhook handling for subscription events
-- Customer portal for subscription management
 
 ### Project Structure
 ```
@@ -74,11 +69,6 @@ Preferred communication style: Simple, everyday language.
 - **Passport.js**: Authentication middleware
 - Required env vars: `ISSUER_URL`, `REPL_ID`, `SESSION_SECRET`
 
-### Payments
-- **Stripe**: Subscription billing and payment processing
-- Uses Replit's managed Stripe connector for credentials
-- Webhook endpoint at `/api/stripe/webhook`
-
 ### Third-Party Services
 - **Google Fonts**: Inter, Montserrat, Orbitron font families
 - **Radix UI**: Headless UI primitives for accessible components
@@ -87,5 +77,18 @@ Preferred communication style: Simple, everyday language.
 - `@tanstack/react-query`: Data fetching and caching
 - `drizzle-orm` / `drizzle-zod`: Database ORM with Zod validation
 - `framer-motion`: Animation library
-- `stripe` / `stripe-replit-sync`: Payment processing
 - `wouter`: Client-side routing
+
+## Features
+
+### Core Features
+- **Radar**: Location-based user discovery with adjustable radius
+- **Drift**: Profile streaming/swiping feature
+- **BootyVote**: Community voting system with fire/ice ratings
+- **Theater**: Community chat rooms (VIP Lounge, Hot Takes, Late Night Chat)
+- **Pride**: Reputation and achievements tracking
+
+### Membership Tiers
+- **Guest List**: Free tier with limited features
+- **VIP Access**: Enhanced features with priority placement
+- **DarkStar Elite**: Premium tier with exclusive features and verification
