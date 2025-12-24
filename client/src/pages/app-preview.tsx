@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Check, Lock, Star, Zap, Shield, Radar, Wind, Flame, Trophy, Users } from "lucide-react";
+import { Check, Lock, Star, Zap, Shield, Radar, Wind, Flame, Trophy, Users, Gamepad2 } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
@@ -65,6 +65,11 @@ export default function AppPreview() {
            <span className="font-display font-bold text-xl tracking-tighter">ASSAPP</span>
         </div>
         <div className="flex items-center gap-4">
+            <Link href="/games">
+                <Button variant="ghost" size="icon" className="text-green-400 hover:text-green-300 hover:bg-green-500/10" data-testid="button-games">
+                    <Gamepad2 className="w-6 h-6" />
+                </Button>
+            </Link>
             <Link href="/pride">
                 <Button variant="ghost" size="icon" className="text-yellow-400 hover:text-yellow-300 hover:bg-yellow-500/10" data-testid="button-pride">
                     <Trophy className="w-6 h-6" />

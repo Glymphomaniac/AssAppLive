@@ -58,28 +58,58 @@ export class ProceduralAudioGenerator {
   private play808Kick(time: number, deep: boolean = true) {
     if (!this.audioContext || !this.masterGain) return;
 
+    // Main 808 tone
     const osc = this.audioContext.createOscillator();
     const gain = this.audioContext.createGain();
 
     osc.type = "sine";
-    const startFreq = deep ? 120 : 100;
-    const endFreq = deep ? 32 : 40;
+    const startFreq = deep ? 150 : 120;
+    const endFreq = deep ? 28 : 35;
     
     osc.frequency.setValueAtTime(startFreq, time);
-    osc.frequency.exponentialRampToValueAtTime(50, time + 0.05);
-    osc.frequency.exponentialRampToValueAtTime(endFreq, time + 0.4);
+    osc.frequency.exponentialRampToValueAtTime(55, time + 0.04);
+    osc.frequency.exponentialRampToValueAtTime(endFreq, time + 0.5);
 
     osc.connect(gain);
     gain.connect(this.masterGain);
 
-    const vol = deep ? 0.7 : 0.5;
+    const vol = deep ? 1.0 : 0.75;
     gain.gain.setValueAtTime(0, time);
-    gain.gain.linearRampToValueAtTime(vol, time + 0.01);
-    gain.gain.setValueAtTime(vol * 0.85, time + 0.08);
-    gain.gain.exponentialRampToValueAtTime(0.01, time + 0.6);
+    gain.gain.linearRampToValueAtTime(vol, time + 0.008);
+    gain.gain.setValueAtTime(vol * 0.9, time + 0.06);
+    gain.gain.exponentialRampToValueAtTime(0.01, time + 0.7);
 
     osc.start(time);
-    osc.stop(time + 0.6);
+    osc.stop(time + 0.7);
+
+    // Sub bass layer for that deep thump
+    const subOsc = this.audioContext.createOscillator();
+    const subGain = this.audioContext.createGain();
+    subOsc.type = "sine";
+    subOsc.frequency.setValueAtTime(55, time);
+    subOsc.frequency.exponentialRampToValueAtTime(30, time + 0.3);
+    subOsc.connect(subGain);
+    subGain.connect(this.masterGain);
+    
+    const subVol = deep ? 0.6 : 0.4;
+    subGain.gain.setValueAtTime(0, time);
+    subGain.gain.linearRampToValueAtTime(subVol, time + 0.015);
+    subGain.gain.exponentialRampToValueAtTime(0.01, time + 0.5);
+    subOsc.start(time);
+    subOsc.stop(time + 0.5);
+
+    // Click/attack transient
+    const clickOsc = this.audioContext.createOscillator();
+    const clickGain = this.audioContext.createGain();
+    clickOsc.type = "sine";
+    clickOsc.frequency.setValueAtTime(300, time);
+    clickOsc.frequency.exponentialRampToValueAtTime(80, time + 0.02);
+    clickOsc.connect(clickGain);
+    clickGain.connect(this.masterGain);
+    clickGain.gain.setValueAtTime(0.4, time);
+    clickGain.gain.exponentialRampToValueAtTime(0.01, time + 0.03);
+    clickOsc.start(time);
+    clickOsc.stop(time + 0.03);
   }
 
   private playSmoothBass(time: number, freq: number, duration: number, slide: number = 0) {

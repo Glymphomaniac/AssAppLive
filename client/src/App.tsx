@@ -12,6 +12,7 @@ import DarkStarDrift from "@/pages/drift";
 import BootyVote from "@/pages/vote";
 import Theater from "@/pages/theater";
 import Pride from "@/pages/pride";
+import Games from "@/pages/games";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -60,6 +61,7 @@ function Router() {
       <Route path="/vote" component={BootyVote} />
       <Route path="/theater" component={Theater} />
       <Route path="/pride" component={Pride} />
+      <Route path="/games" component={Games} />
       <Route component={NotFound} />
     </Switch>
   );
