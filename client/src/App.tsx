@@ -13,6 +13,7 @@ import BootyVote from "@/pages/vote";
 import Theater from "@/pages/theater";
 import Pride from "@/pages/pride";
 import Games from "@/pages/games";
+import Verification from "@/pages/verification";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -62,6 +63,7 @@ function Router() {
       <Route path="/theater" component={Theater} />
       <Route path="/pride" component={Pride} />
       <Route path="/games" component={Games} />
+      <Route path="/verification" component={Verification} />
       <Route component={NotFound} />
     </Switch>
   );
