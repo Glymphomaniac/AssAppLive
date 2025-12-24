@@ -530,7 +530,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Apply for elite tier
+  // Apply for elite tier with DarkStar photo
   app.post('/api/elite/apply', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
@@ -541,19 +541,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: reason, canReapplyAt });
       }
 
-      const { darkstarStatement } = req.body;
-      if (!darkstarStatement || darkstarStatement.trim().length < 50) {
+      const { darkstarPhotoUrl } = req.body;
+      if (!darkstarPhotoUrl) {
         return res.status(400).json({ 
-          message: "Your DarkStar statement must be at least 50 characters" 
+          message: "Please submit a DarkStar photo for scanning" 
         });
       }
 
       const application = await storage.createEliteApplication({
         userId,
-        darkstarStatement: darkstarStatement.trim(),
+        darkstarPhotoUrl,
       });
 
-      res.status(201).json(application);
+      // Simulate DarkStar scanner analysis (in real app this would be async)
+      const scanScore = Math.floor(Math.random() * 40) + 60; // 60-100 score
+      await storage.updateEliteApplicationScan(application.id, scanScore);
+
+      res.status(201).json({ ...application, scanScore, status: "pending" });
     } catch (error) {
       console.error("Error creating elite application:", error);
       res.status(500).json({ message: "Failed to submit application" });

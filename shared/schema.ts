@@ -261,8 +261,9 @@ export type Achievement = typeof achievements.$inferSelect;
 export const eliteApplications = pgTable("elite_applications", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  darkstarStatement: text("darkstar_statement").notNull(), // Their personal darkstar vision
-  status: varchar("status").default("pending").notNull(), // pending, approved, rejected
+  darkstarPhotoUrl: varchar("darkstar_photo_url").notNull(), // Photo submission for DarkStar scanner
+  scanScore: integer("scan_score"), // DarkStar scanner score (0-100)
+  status: varchar("status").default("scanning").notNull(), // scanning, pending, approved, rejected
   reviewedAt: timestamp("reviewed_at"),
   reviewedBy: varchar("reviewed_by").references(() => users.id, { onDelete: "set null" }),
   reviewNotes: text("review_notes"),
@@ -273,6 +274,7 @@ export const eliteApplications = pgTable("elite_applications", {
 export const insertEliteApplicationSchema = createInsertSchema(eliteApplications).omit({
   id: true,
   status: true,
+  scanScore: true,
   reviewedAt: true,
   reviewedBy: true,
   reviewNotes: true,
