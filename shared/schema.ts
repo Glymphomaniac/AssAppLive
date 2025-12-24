@@ -101,8 +101,49 @@ export const insertVoteSchema = createInsertSchema(votes).omit({
 export type InsertVote = z.infer<typeof insertVoteSchema>;
 export type Vote = typeof votes.$inferSelect;
 
+// Game scores table
+export const gameScores = pgTable("game_scores", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  gameType: varchar("game_type").notNull(), // quick_match, hot_streak, vibe_check
+  score: integer("score").notNull(),
+  highScore: integer("high_score").default(0).notNull(),
+  gamesPlayed: integer("games_played").default(1).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  unique().on(table.userId, table.gameType),
+]);
+
+export const insertGameScoreSchema = createInsertSchema(gameScores).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type InsertGameScore = z.infer<typeof insertGameScoreSchema>;
+export type GameScore = typeof gameScores.$inferSelect;
+
+// Achievements table
+export const achievements = pgTable("achievements", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  achievementType: varchar("achievement_type").notNull(), // first_game, streak_5, perfect_match, etc.
+  unlockedAt: timestamp("unlocked_at").defaultNow(),
+}, (table) => [
+  unique().on(table.userId, table.achievementType),
+]);
+
+export const insertAchievementSchema = createInsertSchema(achievements).omit({
+  id: true,
+  unlockedAt: true,
+});
+export type InsertAchievement = z.infer<typeof insertAchievementSchema>;
+export type Achievement = typeof achievements.$inferSelect;
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
+  gameScores: many(gameScores),
+  achievements: many(achievements),
   matchesInitiated: many(matches, { relationName: "initiator" }),
   matchesReceived: many(matches, { relationName: "receiver" }),
   messagesSent: many(messages),
@@ -145,5 +186,19 @@ export const votesRelations = relations(votes, ({ one }) => ({
     fields: [votes.targetId],
     references: [users.id],
     relationName: "target",
+  }),
+}));
+
+export const gameScoresRelations = relations(gameScores, ({ one }) => ({
+  user: one(users, {
+    fields: [gameScores.userId],
+    references: [users.id],
+  }),
+}));
+
+export const achievementsRelations = relations(achievements, ({ one }) => ({
+  user: one(users, {
+    fields: [achievements.userId],
+    references: [users.id],
   }),
 }));

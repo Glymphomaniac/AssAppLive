@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { MapPin, Navigation, X, Heart, MessageCircle, Zap, Shield, Radar } from "lucide-react";
+import { MapPin, Navigation, X, Heart, MessageCircle, Zap, Shield, Radar, Gamepad2 } from "lucide-react";
 import { Link } from "wouter";
 import { DarkStarBadge } from "@/components/darkstar-badge";
 
@@ -112,9 +112,16 @@ export default function RadarMatch() {
                  </div>
              </div>
 
-             <Button variant="ghost" size="icon" className="rounded-full text-primary hover:bg-primary/10">
-                <Navigation className="w-5 h-5" />
-             </Button>
+             <div className="flex gap-2">
+                <Link href="/games">
+                    <Button variant="ghost" size="icon" className="rounded-full text-green-400 hover:bg-green-500/10" data-testid="button-games">
+                        <Gamepad2 className="w-5 h-5" />
+                    </Button>
+                </Link>
+                <Button variant="ghost" size="icon" className="rounded-full text-primary hover:bg-primary/10">
+                    <Navigation className="w-5 h-5" />
+                </Button>
+             </div>
          </div>
       </div>
 
