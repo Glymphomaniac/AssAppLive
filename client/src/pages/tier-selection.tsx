@@ -23,7 +23,7 @@ const tiers: Tier[] = [
     kind: "The Taint",
     priceDisplay: "$10 / month",
     badge: "🍑",
-    highlight: "Real ID Verified",
+    highlight: "VIP • Real ID Verified",
     perks: [
       "Basic messaging + photos",
       "Verified humans only",
@@ -35,10 +35,10 @@ const tiers: Tier[] = [
     order: 1
   },
   {
-    id: "couples",
-    kind: "Couples",
+    id: "taint-couple",
+    kind: "Taint a Couple",
     priceDisplay: "$20 / month",
-    badge: "🫶",
+    badge: "🍑🫶",
     highlight: "Two profiles, one love",
     perks: [
       "Unlimited DMs",
