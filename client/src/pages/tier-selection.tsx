@@ -227,7 +227,11 @@ export default function TierSelection() {
 
   const handleContinue = () => {
     if (selectedTier) {
-      navigate("/app");
+      if (selectedTier.id === "premium-elite") {
+        navigate("/elite-apply");
+      } else {
+        navigate("/app");
+      }
     }
   };
 
