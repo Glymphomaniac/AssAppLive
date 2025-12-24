@@ -1,0 +1,127 @@
+1) Membership: invitation-only, but scalable
+
+Entry paths
+	•	Direct invite: existing members receive limited, expiring invite codes (e.g., 3 per month). Codes are single-use and bound to the inviter’s account.
+	•	Waitlist + sponsor: applicants join a public waitlist and can be “sponsored” by a member who vouches for them.
+	•	Contextual invites: event partners (schools, conferences) get capped, domain-scoped codes (e.g., @college.edu).
+
+Guardrails
+	•	Invite reputation: every inviter carries an Invite Trust Score that rises when their invitees behave well and falls if they churn fast, get reported, or fail verification. Repeated low-quality invites suspend invite privileges.
+	•	Network distance limits: prefer 1–2 degree connections from trusted members; throttle further distances.
+	•	Geo/segment quotas: prevent a flood of sign-ups from one device cluster, IP range, or geography.
+
+2) A unique, layered verification system (choose-your-proof with adaptive risk)
+
+Treat verification like 2 things: (a) Who are you? and (b) Are you a real, consistent human? Use a modular, risk-adaptive flow:
+
+Core layers (everyone)
+	1.	Device + liveness baseline (30–60s)
+	•	Video liveness challenge: front camera prompts two random actions (turn head left, say a number). On-device checks for depth cues + micro-movements; server checks for replay/spoof.
+	•	Face embedding (template) stored encrypted; future selfies must match within a threshold (FMR/FNMR tuned).
+	•	Device fingerprint: OS, model, sensor calibration hash; detect farms/emulators.
+	2.	Phone + email attestation
+	•	SIM binding (detect virtual numbers), email domain health; block disposable providers.
+
+Optional proofs (user picks ≥1; more proofs → higher trust badge)
+	•	ID document verify: scan NFC (ePassports) where possible; otherwise MRZ/barcode OCR + selfie match. Store only derived attributes (age-verified yes/no, first name initial, jurisdiction).
+	•	Work/edu domain: magic link to corporate or .edu email; store domain, not employer name by default.
+	•	Social graph attestations: two in-app peers confirm “I know this person IRL.” (Peer credibility weighted by their own trust score.)
+	•	Micro-transaction: $0.10 card auth in applicant’s legal name (tokenized), useful where ID is uncommon.
+	•	Event check-in: QR at partnered events grants “seen IRL” badge.
+
+Ongoing integrity
+	•	Passive re-checks: silent liveness ping when changing photos or after 30 days idle.
+	•	Active escalations: if reports spike or behavior seems bot-like, trigger a 30-second re-verify or freeze messaging.
+
+Transparency & user control
+	•	Show a Verification Dashboard: which proofs are active, what data is stored, expiration dates, and a one-tap revoke for optional proofs.
+
+3) Trust model & badges
+	•	Compute a Composite Trust Score (0–100) from: proof strength, invite lineage, behavior signals (response ratios, report rate, block rate), device consistency, account age.
+	•	Display simple badges (“Photo-Liveness”, “Age Verified”, “Work Email Verified”, “Event Verified”) and a 3-tier ring (Basic / Verified / Gold).
+	•	Gate sensitive features (unblurred photos, audio/video calls, mass likes) behind tiers.
+
+4) Onboarding flow (90 seconds target)
+	1.	Invite code → phone/email attestation
+	2.	Consent screen + privacy summary (what’s collected and why)
+	3.	30–60s liveness selfie challenge
+	4.	Choose extra proofs (ID/NFC, work email, peer attestations)
+	5.	Profile build (min 3 photos; at least 1 captured in-app during liveness)
+	6.	Safety tutorial (report/block, first-message tips) → go live
+
+5) Anti-abuse & safety operations
+
+Automation
+	•	Model ensembles for:
+	•	Photo similarity (duplicate face across multiple accounts)
+	•	Text toxicity + scam heuristics in chat
+	•	Anomalous velocity (likes/messages per minute), IP/subnet patterns
+	•	Shadow sandboxing: suspicious users can swipe but their outbound visibility is reduced until they pass re-verify.
+	•	Honey profiles to detect phishing scripts and automation.
+
+Human review
+	•	Tier-2 queue for escalations (ID mismatch, appeal of bans).
+	•	Appeals process: in-app ticketing with 48-hour SLA; offer video call re-verify.
+
+User-side controls
+	•	One-tap Block/Report with structured reasons and evidence upload.
+	•	Screenshot detection (where allowed) → optional blur of last name or workplace.
+	•	Photo watermarking to deter catfish reuse off-platform.
+
+6) Privacy & legal (practical defaults)
+	•	Data minimization: keep derived assertions, not raw docs (e.g., store “21+” not DOB). Purge raw ID scans after verification window (e.g., 24–72h).
+	•	Separation of duties: isolate biometric templates and access via service token; strict audit logs.
+	•	Regionalization: store ID data in-region; disable certain proofs where local law restricts biometric processing; explicit opt-in consent for biometrics.
+	•	Explainability: show why a re-verify was triggered (“unusual login location”).
+
+7) Product experience details
+
+Invites
+	•	Invite page shows your inviter and how your trust improves by adding proofs (“Add 1 more proof to reach Verified and unlock Video Calls”).
+	•	Cooldowns and caps: 3 invites/month; refill tied to your Invite Trust Score.
+
+Profiles
+	•	First name + initial by default; optional last name reveal after match.
+	•	Verified Photo marker on any image captured during a liveness session.
+	•	Badge filters: allow users to filter for “Age Verified” or higher trust tiers.
+
+Matching & safety nudges
+	•	Slightly boost ranking for higher trust; hard floor for unverified in discovery.
+	•	Safety nudges (“Avoid moving to other apps; never share codes”) inline in first chat.
+
+8) Architecture (high-level)
+	•	Clients: iOS/Android → Gateway → microservices:
+	•	Auth & Invites (code issue/consume, inviter graph, quotas)
+	•	Verification (liveness, doc, email/work domain, payments tokenization)
+	•	Trust Service (score calc, badge issuance)
+	•	Profile/Match (search, ranking features include trust score)
+	•	Safety (NLP, image hash DB, rules engine, shadow bans)
+	•	Data stores
+	•	PII & biometric templates in a segregated vault (KMS-encrypted, HSM-backed)
+	•	Event stream (Kafka/PubSub) for feature logging & model training
+	•	Observability
+	•	Dashboards for verification success rate, false positive rate, report rate by tier, invite quality.
+
+9) Metrics to track from day 1
+	•	Verification: conversion through each step; selfie pass rate; document verify pass/fail reasons; avg time to verify.
+	•	Trust & safety: reports per 1k swipes/messages; ban/appeal rates; repeat offender recidivism; invitee 30-day retention by inviter decile.
+	•	Business: D1/D7 retention by trust tier; match → first message rate; CAC/LTV uplift from trust badges.
+
+10) Rollout plan (pragmatic)
+	•	Private alpha (500 users): selfie liveness + phone/email only; manual review queue.
+	•	Beta: turn on ID & work/edu proofs; begin trust-weighted ranking; cap invites.
+	•	General invite-only: add peer attestations, event check-ins, and appeals portal.
+	•	Scale: tune thresholds per locale; introduce paid verification fast-lane (doesn’t change outcomes, only speed).
+
+11) Abuse & attack scenarios (and answers)
+	•	Face swap/AI video → randomized liveness prompts, texture/lighting checks, camera feed integrity, challenge expiration <10s.
+	•	Account farms → device fingerprint + SIM patterns, subnet risk lists, velocity limits, proof diversity requirement.
+	•	Borrowed IDs → selfie-to-ID face match + periodic re-verify + behavior mismatch triggers.
+	•	Inviter collusion → penalize inviter score; invite throttle; graph analytics to spot dense suspicious clusters.
+
+⸻
+
+What makes this “unique” in practice
+	•	Choose-Your-Proof: users pick which verification proofs fit their comfort (ID, work/edu, peer attestations, event check-in), yet all anchor to a strong liveness baseline.
+	•	Invite Reputation Economy: invitations are earned, not just given—your social capital is on the line.
+	•	Trust-aware UX: features, ranking, and filters are explicitly gated by verifiable trust, not paywalls alone.
