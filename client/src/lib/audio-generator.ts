@@ -285,22 +285,19 @@ export class ProceduralAudioGenerator {
         // Play bass pattern
         bassPattern.forEach(note => {
           const humanize = (Math.random() - 0.5) * 0.015;
-          this.playSmoothBass(
-            patternStart + note.time + humanize,
-            note.freq,
-            note.dur,
-            note.slide
-          );
+          const noteTime = Math.max(0.001, patternStart + note.time + humanize);
+          this.playSmoothBass(noteTime, note.freq, note.dur, note.slide);
         });
 
         // Play 808 kicks
         kickPattern.forEach(beat => {
-          this.play808Kick(patternStart + beat * beatDur, beat === 0 || beat === 4);
+          const kickTime = Math.max(0.001, patternStart + beat * beatDur);
+          this.play808Kick(kickTime, beat === 0 || beat === 4);
         });
 
         // Tambourine on every 8th note with accents on 2 and 4
         for (let i = 0; i < 16; i++) {
-          const tambTime = patternStart + i * half;
+          const tambTime = Math.max(0.001, patternStart + i * half);
           const isAccent = (i % 4 === 2); // Accent on backbeat
           this.playTambourine(tambTime, isAccent);
         }
