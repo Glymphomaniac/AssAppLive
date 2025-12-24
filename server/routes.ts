@@ -9,6 +9,9 @@ import {
   insertReportSchema,
   insertBlockSchema,
   insertPeerAttestationSchema,
+  insertEliteApplicationSchema,
+  insertPoolPartyNominationSchema,
+  insertPoolPartyVoteSchema,
 } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -498,6 +501,241 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching blocks:", error);
       res.status(500).json({ message: "Failed to fetch blocks" });
+    }
+  });
+
+  // ===== ELITE TIER (JUST THE TIP) APPLICATION ROUTES =====
+
+  // Check if user can apply for elite tier
+  app.get('/api/elite/can-apply', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const result = await storage.canApplyForElite(userId);
+      res.json(result);
+    } catch (error) {
+      console.error("Error checking elite eligibility:", error);
+      res.status(500).json({ message: "Failed to check eligibility" });
+    }
+  });
+
+  // Get user's elite application status
+  app.get('/api/elite/status', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const application = await storage.getLatestEliteApplication(userId);
+      res.json(application || null);
+    } catch (error) {
+      console.error("Error fetching elite status:", error);
+      res.status(500).json({ message: "Failed to fetch status" });
+    }
+  });
+
+  // Apply for elite tier
+  app.post('/api/elite/apply', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      // Check if can apply
+      const { canApply, reason, canReapplyAt } = await storage.canApplyForElite(userId);
+      if (!canApply) {
+        return res.status(400).json({ message: reason, canReapplyAt });
+      }
+
+      const { darkstarStatement } = req.body;
+      if (!darkstarStatement || darkstarStatement.trim().length < 50) {
+        return res.status(400).json({ 
+          message: "Your DarkStar statement must be at least 50 characters" 
+        });
+      }
+
+      const application = await storage.createEliteApplication({
+        userId,
+        darkstarStatement: darkstarStatement.trim(),
+      });
+
+      res.status(201).json(application);
+    } catch (error) {
+      console.error("Error creating elite application:", error);
+      res.status(500).json({ message: "Failed to submit application" });
+    }
+  });
+
+  // Get pending applications (admin only - for now just tier 5 users)
+  app.get('/api/elite/pending', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      // Only elite members can review applications
+      if (!user || user.tier < 5) {
+        return res.status(403).json({ message: "Not authorized to review applications" });
+      }
+
+      const applications = await storage.getPendingEliteApplications();
+      res.json(applications);
+    } catch (error) {
+      console.error("Error fetching pending applications:", error);
+      res.status(500).json({ message: "Failed to fetch applications" });
+    }
+  });
+
+  // Review an application (admin only)
+  app.post('/api/elite/review/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const reviewerId = req.user.claims.sub;
+      const reviewer = await storage.getUser(reviewerId);
+      
+      // Only elite members can review
+      if (!reviewer || reviewer.tier < 5) {
+        return res.status(403).json({ message: "Not authorized to review applications" });
+      }
+
+      const applicationId = parseInt(req.params.id);
+      const { status, notes } = req.body;
+
+      if (status !== "approved" && status !== "rejected") {
+        return res.status(400).json({ message: "Invalid status" });
+      }
+
+      const application = await storage.reviewEliteApplication(
+        applicationId, 
+        reviewerId, 
+        status, 
+        notes
+      );
+
+      if (!application) {
+        return res.status(404).json({ message: "Application not found" });
+      }
+
+      res.json(application);
+    } catch (error) {
+      console.error("Error reviewing application:", error);
+      res.status(500).json({ message: "Failed to review application" });
+    }
+  });
+
+  // ===== POOL PARTY NOMINATION/VOTING ROUTES =====
+
+  // Register for pool party (creates nomination for public vote)
+  app.post('/api/pool-party/register', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Elite members (tier 5) get automatic access
+      if (user.tier >= 5) {
+        return res.json({ 
+          status: "approved", 
+          message: "Elite members have automatic pool party access" 
+        });
+      }
+
+      // Check if already nominated
+      const existing = await storage.getPoolPartyNomination(userId);
+      if (existing) {
+        return res.json(existing);
+      }
+
+      // Create nomination with 48-hour voting window
+      const votingEndsAt = new Date(Date.now() + 48 * 60 * 60 * 1000);
+      const nomination = await storage.createPoolPartyNomination({
+        userId,
+        votingEndsAt,
+      });
+
+      res.status(201).json(nomination);
+    } catch (error) {
+      console.error("Error registering for pool party:", error);
+      res.status(500).json({ message: "Failed to register" });
+    }
+  });
+
+  // Get user's pool party nomination status
+  app.get('/api/pool-party/status', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Elite members have automatic access
+      if (user.tier >= 5) {
+        return res.json({ 
+          status: "approved", 
+          isElite: true 
+        });
+      }
+
+      const nomination = await storage.getPoolPartyNomination(userId);
+      res.json(nomination || { status: "not_registered" });
+    } catch (error) {
+      console.error("Error fetching pool party status:", error);
+      res.status(500).json({ message: "Failed to fetch status" });
+    }
+  });
+
+  // Get active nominations to vote on
+  app.get('/api/pool-party/nominations', isAuthenticated, async (req: any, res) => {
+    try {
+      const nominations = await storage.getActivePoolPartyNominations();
+      res.json(nominations);
+    } catch (error) {
+      console.error("Error fetching nominations:", error);
+      res.status(500).json({ message: "Failed to fetch nominations" });
+    }
+  });
+
+  // Cast a vote on a nomination
+  app.post('/api/pool-party/vote/:nominationId', isAuthenticated, async (req: any, res) => {
+    try {
+      const voterId = req.user.claims.sub;
+      const nominationId = parseInt(req.params.nominationId);
+      const { voteType } = req.body;
+
+      if (voteType !== "yes" && voteType !== "no") {
+        return res.status(400).json({ message: "Invalid vote type" });
+      }
+
+      // Check if already voted
+      const hasVoted = await storage.hasVotedOnNomination(nominationId, voterId);
+      if (hasVoted) {
+        return res.status(400).json({ message: "Already voted on this nomination" });
+      }
+
+      const vote = await storage.castPoolPartyVote({
+        nominationId,
+        voterId,
+        voteType,
+      });
+
+      res.status(201).json({ success: true });
+    } catch (error) {
+      console.error("Error casting vote:", error);
+      res.status(500).json({ message: "Failed to cast vote" });
+    }
+  });
+
+  // Tally votes (can be called by anyone, closes expired nominations)
+  app.post('/api/pool-party/tally/:nominationId', isAuthenticated, async (req: any, res) => {
+    try {
+      const nominationId = parseInt(req.params.nominationId);
+      const result = await storage.tallyPoolPartyVotes(nominationId);
+      
+      if (!result) {
+        return res.status(404).json({ message: "Nomination not found" });
+      }
+
+      res.json(result);
+    } catch (error) {
+      console.error("Error tallying votes:", error);
+      res.status(500).json({ message: "Failed to tally votes" });
     }
   });
 
