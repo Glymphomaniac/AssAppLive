@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { cn } from "@/lib/utils";
+import darkstarLogo from "@/assets/darkstar-logo.jpeg";
 
 function DarkStarScanner({ 
   photoUrl, 
@@ -236,7 +237,7 @@ export default function EliteApply() {
             </Button>
           </Link>
           <div className="flex items-center gap-2">
-            <Gem className="w-5 h-5 text-purple-400" />
+            <img src={darkstarLogo} alt="DarkStar" className="w-6 h-6 object-contain" />
             <h1 className="text-lg font-bold">DarkStarVerified™</h1>
           </div>
         </div>
@@ -274,13 +275,12 @@ export default function EliteApply() {
             className="text-center py-12"
           >
             <div 
-              className="w-24 h-24 mx-auto mb-6 rounded-full flex items-center justify-center"
+              className="w-32 h-32 mx-auto mb-6"
               style={{ 
-                backgroundColor: "#9B30FF",
-                boxShadow: "0 0 30px rgba(155, 48, 255, 0.5)"
+                filter: "drop-shadow(0 0 20px rgba(155, 48, 255, 0.6))"
               }}
             >
-              <Star className="w-12 h-12 text-white fill-white" />
+              <img src={darkstarLogo} alt="DarkStarVerified" className="w-full h-full object-contain" />
             </div>
             <h2 className="text-2xl font-bold mb-2">DarkStarVerified™</h2>
             <p className="text-white/70 mb-2">
@@ -358,13 +358,12 @@ export default function EliteApply() {
           >
             <div className="text-center">
               <div 
-                className="w-20 h-20 mx-auto mb-4 rounded-full flex items-center justify-center"
+                className="w-28 h-28 mx-auto mb-4"
                 style={{ 
-                  background: "linear-gradient(135deg, #9B30FF, #E75480)",
-                  boxShadow: "0 0 30px rgba(155, 48, 255, 0.4)"
+                  filter: "drop-shadow(0 0 15px rgba(155, 48, 255, 0.5))"
                 }}
               >
-                <span className="text-3xl">💎</span>
+                <img src={darkstarLogo} alt="DarkStar" className="w-full h-full object-contain" />
               </div>
               <h2 className="text-2xl font-bold mb-2">DarkStar Verification</h2>
               <p className="text-white/70">
