@@ -8,6 +8,9 @@ import {
   peerAttestations,
   reports,
   blocks,
+  eliteApplications,
+  poolPartyNominations,
+  poolPartyVotes,
   type User,
   type UpsertUser,
   type Match,
@@ -26,6 +29,12 @@ import {
   type InsertReport,
   type Block,
   type InsertBlock,
+  type EliteApplication,
+  type InsertEliteApplication,
+  type PoolPartyNomination,
+  type InsertPoolPartyNomination,
+  type PoolPartyVote,
+  type InsertPoolPartyVote,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, sql, desc, isNull, gt, lt } from "drizzle-orm";
@@ -81,6 +90,22 @@ export interface IStorage {
   removeBlock(blockerId: string, blockedId: string): Promise<void>;
   getUserBlocks(userId: string): Promise<Block[]>;
   isBlocked(blockerId: string, blockedId: string): Promise<boolean>;
+
+  // Elite tier (Just the Tip) application operations
+  createEliteApplication(application: InsertEliteApplication): Promise<EliteApplication>;
+  getEliteApplication(userId: string): Promise<EliteApplication | undefined>;
+  getLatestEliteApplication(userId: string): Promise<EliteApplication | undefined>;
+  getPendingEliteApplications(): Promise<EliteApplication[]>;
+  reviewEliteApplication(id: number, reviewerId: string, status: "approved" | "rejected", notes?: string): Promise<EliteApplication | undefined>;
+  canApplyForElite(userId: string): Promise<{ canApply: boolean; reason?: string; canReapplyAt?: Date }>;
+
+  // Pool party nomination/voting operations
+  createPoolPartyNomination(nomination: InsertPoolPartyNomination): Promise<PoolPartyNomination>;
+  getPoolPartyNomination(userId: string): Promise<PoolPartyNomination | undefined>;
+  getActivePoolPartyNominations(): Promise<PoolPartyNomination[]>;
+  castPoolPartyVote(vote: InsertPoolPartyVote): Promise<PoolPartyVote>;
+  hasVotedOnNomination(nominationId: number, voterId: string): Promise<boolean>;
+  tallyPoolPartyVotes(nominationId: number): Promise<PoolPartyNomination | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -528,6 +553,197 @@ export class DatabaseStorage implements IStorage {
         )
       );
     return !!block;
+  }
+
+  // Elite tier (Just the Tip) application operations
+  async createEliteApplication(applicationData: InsertEliteApplication): Promise<EliteApplication> {
+    const [application] = await db
+      .insert(eliteApplications)
+      .values(applicationData as any)
+      .returning();
+    return application;
+  }
+
+  async getEliteApplication(userId: string): Promise<EliteApplication | undefined> {
+    const [application] = await db
+      .select()
+      .from(eliteApplications)
+      .where(
+        and(
+          eq(eliteApplications.userId, userId),
+          eq(eliteApplications.status, "approved")
+        )
+      );
+    return application;
+  }
+
+  async getLatestEliteApplication(userId: string): Promise<EliteApplication | undefined> {
+    const [application] = await db
+      .select()
+      .from(eliteApplications)
+      .where(eq(eliteApplications.userId, userId))
+      .orderBy(desc(eliteApplications.createdAt))
+      .limit(1);
+    return application;
+  }
+
+  async getPendingEliteApplications(): Promise<EliteApplication[]> {
+    return await db
+      .select()
+      .from(eliteApplications)
+      .where(eq(eliteApplications.status, "pending"))
+      .orderBy(eliteApplications.createdAt);
+  }
+
+  async reviewEliteApplication(
+    id: number,
+    reviewerId: string,
+    status: "approved" | "rejected",
+    notes?: string
+  ): Promise<EliteApplication | undefined> {
+    const now = new Date();
+    const canReapplyAt = status === "rejected" 
+      ? new Date(now.getTime() + 72 * 60 * 60 * 1000) // 72 hours from now
+      : null;
+
+    const [application] = await db
+      .update(eliteApplications)
+      .set({
+        status,
+        reviewedAt: now,
+        reviewedBy: reviewerId,
+        reviewNotes: notes,
+        canReapplyAt,
+      })
+      .where(eq(eliteApplications.id, id))
+      .returning();
+
+    // If approved, update user's tier to premium elite (tier 5)
+    if (application && status === "approved") {
+      await db
+        .update(users)
+        .set({ tier: 5, updatedAt: now })
+        .where(eq(users.id, application.userId));
+    }
+
+    return application;
+  }
+
+  async canApplyForElite(userId: string): Promise<{ canApply: boolean; reason?: string; canReapplyAt?: Date }> {
+    // Check if already approved
+    const approvedApplication = await this.getEliteApplication(userId);
+    if (approvedApplication) {
+      return { canApply: false, reason: "Already an elite member" };
+    }
+
+    // Check if has pending application
+    const latestApplication = await this.getLatestEliteApplication(userId);
+    if (latestApplication) {
+      if (latestApplication.status === "pending") {
+        return { canApply: false, reason: "Application pending review" };
+      }
+      
+      if (latestApplication.status === "rejected" && latestApplication.canReapplyAt) {
+        const canReapplyAt = new Date(latestApplication.canReapplyAt);
+        if (new Date() < canReapplyAt) {
+          return { 
+            canApply: false, 
+            reason: "Must wait before reapplying", 
+            canReapplyAt 
+          };
+        }
+      }
+    }
+
+    return { canApply: true };
+  }
+
+  // Pool party nomination/voting operations
+  async createPoolPartyNomination(nominationData: InsertPoolPartyNomination): Promise<PoolPartyNomination> {
+    const [nomination] = await db
+      .insert(poolPartyNominations)
+      .values(nominationData as any)
+      .returning();
+    return nomination;
+  }
+
+  async getPoolPartyNomination(userId: string): Promise<PoolPartyNomination | undefined> {
+    const [nomination] = await db
+      .select()
+      .from(poolPartyNominations)
+      .where(eq(poolPartyNominations.userId, userId));
+    return nomination;
+  }
+
+  async getActivePoolPartyNominations(): Promise<PoolPartyNomination[]> {
+    return await db
+      .select()
+      .from(poolPartyNominations)
+      .where(
+        and(
+          eq(poolPartyNominations.status, "voting"),
+          gt(poolPartyNominations.votingEndsAt, new Date())
+        )
+      )
+      .orderBy(poolPartyNominations.nominatedAt);
+  }
+
+  async castPoolPartyVote(voteData: InsertPoolPartyVote): Promise<PoolPartyVote> {
+    const [vote] = await db
+      .insert(poolPartyVotes)
+      .values(voteData as any)
+      .onConflictDoNothing()
+      .returning();
+
+    // Update vote counts on nomination
+    if (vote) {
+      const updateField = voteData.voteType === "yes" 
+        ? { voteCountYes: sql`${poolPartyNominations.voteCountYes} + 1` }
+        : { voteCountNo: sql`${poolPartyNominations.voteCountNo} + 1` };
+      
+      await db
+        .update(poolPartyNominations)
+        .set(updateField)
+        .where(eq(poolPartyNominations.id, voteData.nominationId));
+    }
+
+    return vote;
+  }
+
+  async hasVotedOnNomination(nominationId: number, voterId: string): Promise<boolean> {
+    const [vote] = await db
+      .select()
+      .from(poolPartyVotes)
+      .where(
+        and(
+          eq(poolPartyVotes.nominationId, nominationId),
+          eq(poolPartyVotes.voterId, voterId)
+        )
+      );
+    return !!vote;
+  }
+
+  async tallyPoolPartyVotes(nominationId: number): Promise<PoolPartyNomination | undefined> {
+    const [nomination] = await db
+      .select()
+      .from(poolPartyNominations)
+      .where(eq(poolPartyNominations.id, nominationId));
+
+    if (!nomination) return undefined;
+
+    // Determine result based on votes (>50% yes votes to approve)
+    const totalVotes = nomination.voteCountYes + nomination.voteCountNo;
+    const status = totalVotes > 0 && nomination.voteCountYes > nomination.voteCountNo 
+      ? "approved" 
+      : "rejected";
+
+    const [updated] = await db
+      .update(poolPartyNominations)
+      .set({ status, resultAt: new Date() })
+      .where(eq(poolPartyNominations.id, nominationId))
+      .returning();
+
+    return updated;
   }
 }
 

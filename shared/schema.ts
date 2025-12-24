@@ -257,6 +257,72 @@ export const insertAchievementSchema = createInsertSchema(achievements).omit({
 export type InsertAchievement = z.infer<typeof insertAchievementSchema>;
 export type Achievement = typeof achievements.$inferSelect;
 
+// Elite tier applications (Just the Tip - invite only)
+export const eliteApplications = pgTable("elite_applications", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  darkstarStatement: text("darkstar_statement").notNull(), // Their personal darkstar vision
+  status: varchar("status").default("pending").notNull(), // pending, approved, rejected
+  reviewedAt: timestamp("reviewed_at"),
+  reviewedBy: varchar("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+  reviewNotes: text("review_notes"),
+  canReapplyAt: timestamp("can_reapply_at"), // 72 hours after rejection
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertEliteApplicationSchema = createInsertSchema(eliteApplications).omit({
+  id: true,
+  status: true,
+  reviewedAt: true,
+  reviewedBy: true,
+  reviewNotes: true,
+  canReapplyAt: true,
+  createdAt: true,
+});
+export type InsertEliteApplication = z.infer<typeof insertEliteApplicationSchema>;
+export type EliteApplication = typeof eliteApplications.$inferSelect;
+
+// Pool party nominations and voting (for non-elite tiers)
+export const poolPartyNominations = pgTable("pool_party_nominations", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }).unique(),
+  nominatedAt: timestamp("nominated_at").defaultNow(),
+  votingEndsAt: timestamp("voting_ends_at").notNull(), // e.g., 48 hours after nomination
+  status: varchar("status").default("voting").notNull(), // voting, approved, rejected
+  voteCountYes: integer("vote_count_yes").default(0).notNull(),
+  voteCountNo: integer("vote_count_no").default(0).notNull(),
+  resultAt: timestamp("result_at"),
+});
+
+export const insertPoolPartyNominationSchema = createInsertSchema(poolPartyNominations).omit({
+  id: true,
+  nominatedAt: true,
+  status: true,
+  voteCountYes: true,
+  voteCountNo: true,
+  resultAt: true,
+});
+export type InsertPoolPartyNomination = z.infer<typeof insertPoolPartyNominationSchema>;
+export type PoolPartyNomination = typeof poolPartyNominations.$inferSelect;
+
+// Pool party votes
+export const poolPartyVotes = pgTable("pool_party_votes", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  nominationId: integer("nomination_id").notNull().references(() => poolPartyNominations.id, { onDelete: "cascade" }),
+  voterId: varchar("voter_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  voteType: varchar("vote_type").notNull(), // yes, no
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  unique().on(table.nominationId, table.voterId),
+]);
+
+export const insertPoolPartyVoteSchema = createInsertSchema(poolPartyVotes).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertPoolPartyVote = z.infer<typeof insertPoolPartyVoteSchema>;
+export type PoolPartyVote = typeof poolPartyVotes.$inferSelect;
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   gameScores: many(gameScores),
@@ -376,5 +442,36 @@ export const blocksRelations = relations(blocks, ({ one }) => ({
     fields: [blocks.blockedId],
     references: [users.id],
     relationName: "blocked",
+  }),
+}));
+
+export const eliteApplicationsRelations = relations(eliteApplications, ({ one }) => ({
+  user: one(users, {
+    fields: [eliteApplications.userId],
+    references: [users.id],
+  }),
+  reviewer: one(users, {
+    fields: [eliteApplications.reviewedBy],
+    references: [users.id],
+    relationName: "applicationReviewer",
+  }),
+}));
+
+export const poolPartyNominationsRelations = relations(poolPartyNominations, ({ one, many }) => ({
+  user: one(users, {
+    fields: [poolPartyNominations.userId],
+    references: [users.id],
+  }),
+  votes: many(poolPartyVotes),
+}));
+
+export const poolPartyVotesRelations = relations(poolPartyVotes, ({ one }) => ({
+  nomination: one(poolPartyNominations, {
+    fields: [poolPartyVotes.nominationId],
+    references: [poolPartyNominations.id],
+  }),
+  voter: one(users, {
+    fields: [poolPartyVotes.voterId],
+    references: [users.id],
   }),
 }));
