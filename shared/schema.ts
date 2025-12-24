@@ -43,9 +43,6 @@ export const users = pgTable("users", {
   lastActive: timestamp("last_active").defaultNow(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
-  // Stripe integration fields
-  stripeCustomerId: varchar("stripe_customer_id"),
-  stripeSubscriptionId: varchar("stripe_subscription_id"),
 });
 
 export type UpsertUser = typeof users.$inferInsert;
@@ -63,9 +60,7 @@ export const matches = pgTable("matches", {
   unique().on(table.userId1, table.userId2),
 ]);
 
-export const insertMatchSchema = createInsertSchema(matches, {
-  status: z.string().optional(),
-}).omit({
+export const insertMatchSchema = createInsertSchema(matches).omit({
   id: true,
   createdAt: true,
 });
@@ -81,9 +76,7 @@ export const messages = pgTable("messages", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const insertMessageSchema = createInsertSchema(messages, {
-  content: z.string(),
-}).omit({
+export const insertMessageSchema = createInsertSchema(messages).omit({
   id: true,
   createdAt: true,
 });
@@ -101,9 +94,7 @@ export const votes = pgTable("votes", {
   unique().on(table.voterId, table.targetId),
 ]);
 
-export const insertVoteSchema = createInsertSchema(votes, {
-  voteType: z.string(),
-}).omit({
+export const insertVoteSchema = createInsertSchema(votes).omit({
   id: true,
   createdAt: true,
 });

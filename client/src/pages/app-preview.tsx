@@ -1,56 +1,16 @@
 import { motion } from "framer-motion";
-import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { ChevronLeft, Check, Lock, Star, Zap, Shield, Radar, Wind, Flame, Loader2, Trophy, Users } from "lucide-react";
+import { Check, Lock, Star, Zap, Shield, Radar, Wind, Flame, Trophy, Users } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { DarkStarBadge } from "@/components/darkstar-badge";
 import poolBg from "@assets/generated_images/abstract_pool_party_water_splash_luxury.png";
 import { cn } from "@/lib/utils";
-import { useToast } from "@/hooks/use-toast";
 
-interface StripePrice {
-  id: string;
-  unit_amount: number;
-  currency: string;
-  recurring: { interval: string } | null;
-  active: boolean;
-}
-
-interface StripeProduct {
-  id: string;
-  name: string;
-  description: string;
-  active: boolean;
-  prices: StripePrice[];
-}
-
-const tierConfig: Record<string, { features: string[]; bg: string; border: string; popular?: boolean; exclusive?: boolean }> = {
-  "Just The Taint": {
-    features: ["Unlimited Matches", "See who likes you", "Priority placement", "No ads", "Theater room access"],
-    bg: "bg-gradient-to-b from-purple-900/20 to-black",
-    border: "border-primary/50",
-    popular: true,
-  },
-  "Just The Tip": {
-    features: ["DarkStar Verified™ Badge", "Double votes in BootyVote", "DarkStar Drift access", "Priority support", "All VIP features"],
-    bg: "bg-gradient-to-b from-accent/20 to-black",
-    border: "border-accent/50",
-  },
-  "DarkStarVerified": {
-    features: ["Full ID Verification", "Exclusive events access", "Concierge matching", "Incognito mode", "All premium features"],
-    bg: "bg-black",
-    border: "border-accent",
-    exclusive: true,
-  },
-};
-
-const fallbackTiers = [
+const tiers = [
   {
     name: "Guest List",
     price: "Free",
-    priceId: null as string | null,
     description: "Look but don't touch.",
     features: ["Browse public profiles", "1 Match per day", "Standard visibility"],
     bg: "bg-card/50",
@@ -58,95 +18,43 @@ const fallbackTiers = [
     buttonVariant: "outline" as const,
     popular: false,
     exclusive: false,
+    current: true,
+  },
+  {
+    name: "VIP Access",
+    price: "$9.99/mo",
+    description: "Get in the door.",
+    features: ["Unlimited Matches", "See who likes you", "Priority placement", "No ads", "Theater room access"],
+    bg: "bg-gradient-to-b from-purple-900/20 to-black",
+    border: "border-primary/50",
+    buttonVariant: "default" as const,
+    popular: true,
+    exclusive: false,
+    current: false,
+  },
+  {
+    name: "DarkStar Elite",
+    price: "$29.99/mo",
+    description: "Own the night.",
+    features: ["DarkStar Verified™ Badge", "Double votes in BootyVote", "DarkStar Drift access", "Priority support", "All VIP features", "Exclusive events access"],
+    bg: "bg-gradient-to-b from-accent/20 to-black",
+    border: "border-accent/50",
+    buttonVariant: "default" as const,
+    popular: false,
+    exclusive: true,
+    current: false,
   },
 ];
 
 export default function AppPreview() {
-  const { toast } = useToast();
-  const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
-
-  const { data: productsData, isLoading: productsLoading } = useQuery({
-    queryKey: ["/api/products-with-prices"],
-    queryFn: async () => {
-      const res = await fetch("/api/products-with-prices");
-      if (!res.ok) throw new Error("Failed to fetch products");
-      return res.json();
-    },
-  });
-
-  const checkoutMutation = useMutation({
-    mutationFn: async (priceId: string) => {
-      const res = await fetch("/api/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ priceId }),
-      });
-      if (!res.ok) throw new Error("Failed to create checkout session");
-      return res.json();
-    },
-    onSuccess: (data) => {
-      if (data.url) {
-        window.location.href = data.url;
-      }
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Checkout Error",
-        description: error.message,
-        variant: "destructive",
-      });
-      setCheckoutLoading(null);
-    },
-  });
-
-  const handleCheckout = async (priceId: string) => {
-    setCheckoutLoading(priceId);
-    checkoutMutation.mutate(priceId);
-  };
-
-  const formatPrice = (amount: number, currency: string) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: currency.toUpperCase(),
-    }).format(amount / 100);
-  };
-
-  const products: StripeProduct[] = productsData?.data || [];
-  
-  const tiers = [
-    ...fallbackTiers,
-    ...products.map((product) => {
-      const config = tierConfig[product.name] || {
-        features: product.description?.split(",").map((s: string) => s.trim()) || [],
-        bg: "bg-card/50",
-        border: "border-white/10",
-      };
-      const monthlyPrice = product.prices?.find((p) => p.recurring?.interval === "month");
-      return {
-        name: product.name,
-        price: monthlyPrice ? `${formatPrice(monthlyPrice.unit_amount, monthlyPrice.currency)}/mo` : "Contact Us",
-        priceId: monthlyPrice?.id || null,
-        description: product.description || "",
-        features: config.features,
-        bg: config.bg,
-        border: config.border,
-        popular: config.popular,
-        exclusive: config.exclusive,
-        buttonVariant: config.exclusive ? ("ghost" as const) : ("default" as const),
-      };
-    }),
-  ];
-
   return (
     <div className="min-h-screen bg-black text-white font-sans overflow-x-hidden">
-      {/* Background Texture */}
       <div 
         className="fixed inset-0 z-0 opacity-20 bg-cover bg-center pointer-events-none"
         style={{ backgroundImage: `url(${poolBg})` }}
       />
       <div className="fixed inset-0 z-0 bg-gradient-to-b from-black via-transparent to-black pointer-events-none" />
 
-      {/* Header */}
       <header className="relative z-20 flex items-center justify-between p-4 md:p-6 border-b border-white/5 backdrop-blur-md bg-black/50 sticky top-0">
         <a href="/api/logout">
           <Button variant="ghost" size="sm" className="text-gray-400 hover:text-white" data-testid="button-logout">
@@ -261,24 +169,14 @@ export default function AppPreview() {
                                             ? "bg-primary text-white hover:bg-primary/80 box-glow" 
                                             : "hover:bg-white/10 text-white"
                                 )}
-                                variant={tier.buttonVariant === 'ghost' ? 'default' : tier.buttonVariant}
-                                onClick={() => tier.priceId && handleCheckout(tier.priceId)}
-                                disabled={!tier.priceId || checkoutLoading === tier.priceId}
+                                variant={tier.buttonVariant}
+                                disabled={tier.current}
                                 data-testid={`button-select-${tier.name.toLowerCase().replace(/\s+/g, '-')}`}
                             >
-                                {checkoutLoading === tier.priceId ? (
-                                    <Loader2 className="w-5 h-5 animate-spin" />
-                                ) : tier.exclusive ? (
-                                    "APPLY NOW"
-                                ) : tier.priceId ? (
-                                    "UPGRADE NOW"
-                                ) : (
-                                    "CURRENT PLAN"
-                                )}
+                                {tier.current ? "CURRENT PLAN" : tier.exclusive ? "COMING SOON" : "COMING SOON"}
                             </Button>
                         </CardFooter>
                         
-                        {/* Decorative glow for exclusive card */}
                         {tier.exclusive && (
                             <div className="absolute -inset-1 bg-accent/20 blur-xl -z-10 pointer-events-none" />
                         )}

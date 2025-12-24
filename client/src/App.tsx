@@ -12,8 +12,6 @@ import DarkStarDrift from "@/pages/drift";
 import BootyVote from "@/pages/vote";
 import Theater from "@/pages/theater";
 import Pride from "@/pages/pride";
-import CheckoutSuccess from "@/pages/checkout-success";
-import CheckoutCancel from "@/pages/checkout-cancel";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -62,8 +60,6 @@ function Router() {
       <Route path="/vote" component={BootyVote} />
       <Route path="/theater" component={Theater} />
       <Route path="/pride" component={Pride} />
-      <Route path="/checkout/success" component={CheckoutSuccess} />
-      <Route path="/checkout/cancel" component={CheckoutCancel} />
       <Route component={NotFound} />
     </Switch>
   );
