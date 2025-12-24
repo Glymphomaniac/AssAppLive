@@ -83,15 +83,15 @@ const tiers: Tier[] = [
     order: 4
   },
   {
-    id: "premium-elite",
-    kind: "Premium Elite (Just the Tip)",
-    priceDisplay: "$29.99 / month",
+    id: "just-the-tip",
+    kind: "Just the Tip",
+    priceDisplay: "FREE (Limited Time)",
     badge: "💎",
-    highlight: "AssRadar™ • BootyRoulette™ • MoodMatch™",
+    highlight: "DarkStarVerified™ • Invite Only",
     perks: [
       "Unlimited video + live feeds",
-      "VIP placement",
-      "Fast-lane verification"
+      "VIP placement in all features",
+      "AssRadar™ • BootyRoulette™ • MoodMatch™"
     ],
     accentColor: "#9B30FF",
     accentGlow: "rgba(155, 48, 255, 0.5)",
@@ -227,7 +227,7 @@ export default function TierSelection() {
 
   const handleContinue = () => {
     if (selectedTier) {
-      if (selectedTier.id === "premium-elite") {
+      if (selectedTier.id === "just-the-tip") {
         navigate("/elite-apply");
       } else {
         navigate("/app");
