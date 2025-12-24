@@ -298,6 +298,33 @@ export default function EliteApply() {
               Enter the Party
             </Button>
           </motion.div>
+        ) : application?.status === "pending" ? (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-center py-12"
+          >
+            <div 
+              className="w-28 h-28 mx-auto mb-6"
+              style={{ filter: "drop-shadow(0 0 15px rgba(155, 48, 255, 0.4))" }}
+            >
+              <img src={darkstarLogo} alt="DarkStar" className="w-full h-full object-contain" />
+            </div>
+            <h2 className="text-2xl font-bold mb-2">Scan Complete</h2>
+            <p className="text-white/70 mb-4">
+              Your DarkStar has been scanned and is awaiting final approval.
+            </p>
+            {application.scanScore && (
+              <div className="bg-white/5 rounded-lg p-4 inline-block mb-4">
+                <p className="text-sm text-white/50 mb-1">Scanner Score</p>
+                <p className="text-2xl font-bold text-purple-300">{application.scanScore}/100</p>
+              </div>
+            )}
+            <div className="flex items-center justify-center gap-2 text-yellow-400">
+              <Clock className="w-5 h-5" />
+              <span className="text-sm">Awaiting human review</span>
+            </div>
+          </motion.div>
         ) : application?.status === "rejected" && !showApplyForm ? (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -470,8 +497,8 @@ export default function EliteApply() {
             )}
 
             <p className="text-xs text-center text-white/40">
-              Your submission will be analyzed by our proprietary DarkStar scanner.
-              Score 75+ to become DarkStarVerified™. Rejections require a 72-hour wait before reapplying.
+              Your submission will be analyzed by our proprietary DarkStar scanner,
+              then reviewed by a human for final approval. Rejections require a 72-hour wait before reapplying.
             </p>
           </motion.div>
         )}

@@ -553,12 +553,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         darkstarPhotoUrl,
       });
 
-      // DarkStar scanner analysis - automatic approval/rejection based on score
+      // DarkStar scanner analysis - assigns score, then awaits human review
       const scanScore = Math.floor(Math.random() * 40) + 60; // 60-100 score
-      const passThreshold = 75; // Scores >= 75 are approved
-      const status = scanScore >= passThreshold ? "approved" : "rejected";
-      
-      const updatedApp = await storage.completeEliteApplicationScan(application.id, scanScore, status, userId);
+      const updatedApp = await storage.updateEliteApplicationScan(application.id, scanScore);
 
       res.status(201).json(updatedApp);
     } catch (error) {
