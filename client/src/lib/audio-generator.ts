@@ -19,6 +19,42 @@ export class ProceduralAudioGenerator {
     }
   }
 
+  private playTambourine(time: number, accent: boolean = false) {
+    if (!this.audioContext || !this.masterGain) return;
+
+    const bufferSize = this.audioContext.sampleRate * 0.12;
+    const buffer = this.audioContext.createBuffer(1, bufferSize, this.audioContext.sampleRate);
+    const data = buffer.getChannelData(0);
+    
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+    }
+
+    const noise = this.audioContext.createBufferSource();
+    const hiFilter = this.audioContext.createBiquadFilter();
+    const loFilter = this.audioContext.createBiquadFilter();
+    const gain = this.audioContext.createGain();
+
+    noise.buffer = buffer;
+    
+    hiFilter.type = "highpass";
+    hiFilter.frequency.value = 7000;
+    
+    loFilter.type = "lowpass";
+    loFilter.frequency.value = 12000;
+
+    noise.connect(hiFilter);
+    hiFilter.connect(loFilter);
+    loFilter.connect(gain);
+    gain.connect(this.masterGain);
+
+    const vol = accent ? 0.18 : 0.12;
+    gain.gain.setValueAtTime(vol, time);
+    gain.gain.exponentialRampToValueAtTime(0.01, time + 0.1);
+
+    noise.start(time);
+  }
+
   private play808Kick(time: number, deep: boolean = true) {
     if (!this.audioContext || !this.masterGain) return;
 
@@ -152,6 +188,13 @@ export class ProceduralAudioGenerator {
         kickPattern.forEach(beat => {
           this.play808Kick(patternStart + beat * beatDur, beat === 0 || beat === 4);
         });
+
+        // Tambourine on every 8th note with accents on 2 and 4
+        for (let i = 0; i < 16; i++) {
+          const tambTime = patternStart + i * half;
+          const isAccent = (i % 4 === 2); // Accent on backbeat
+          this.playTambourine(tambTime, isAccent);
+        }
 
         nextBeat += patternDur;
         patternStep++;
