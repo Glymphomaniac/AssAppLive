@@ -1,9 +1,11 @@
 import { motion } from "framer-motion";
-import { Check, Lock, Star, Zap, Shield, Radar, Wind, Flame, Trophy, Users, Gamepad2 } from "lucide-react";
+import { Check, Lock, Star, Zap, Shield, Radar, Wind, Flame, Trophy, Users, Gamepad2, ShieldCheck } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { DarkStarBadge } from "@/components/darkstar-badge";
+import { TrustBadge } from "@/components/trust-badge";
+import { useAuth } from "@/hooks/useAuth";
 import poolBg from "@assets/generated_images/abstract_pool_party_water_splash_luxury.png";
 import { cn } from "@/lib/utils";
 
@@ -47,6 +49,10 @@ const tiers = [
 ];
 
 export default function AppPreview() {
+  const { user } = useAuth();
+  const trustTier = (user?.trustTier as "basic" | "verified" | "gold") || "basic";
+  const trustScore = user?.trustScore || 0;
+  
   return (
     <div className="min-h-screen bg-black text-white font-sans overflow-x-hidden">
       <div 
@@ -95,11 +101,19 @@ export default function AppPreview() {
                     <Radar className="w-6 h-6" />
                 </Button>
             </Link>
-            <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-primary to-accent p-[2px]">
-               <div className="w-full h-full rounded-full bg-black flex items-center justify-center">
-                  <span className="font-heading font-bold text-xs">YOU</span>
-               </div>
-            </div>
+            <Link href="/verification">
+                <Button variant="ghost" size="icon" className="text-cyan-400 hover:text-cyan-300 hover:bg-cyan-500/10" data-testid="button-verification">
+                    <ShieldCheck className="w-6 h-6" />
+                </Button>
+            </Link>
+            <Link href="/verification">
+              <TrustBadge 
+                trustScore={trustScore} 
+                trustTier={trustTier} 
+                size="sm" 
+                showScore={true}
+              />
+            </Link>
         </div>
       </header>
 

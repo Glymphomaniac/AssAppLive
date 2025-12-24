@@ -129,7 +129,7 @@ export default function Onboarding() {
   };
 
   const handleLocationNext = async () => {
-    if (!formData.latitude || !formData.longitude) {
+    if (formData.latitude == null || formData.longitude == null) {
       toast({
         title: "Location required",
         description: "Please enable location to find matches near you.",
@@ -257,9 +257,9 @@ export default function Onboarding() {
                     
                     <Button
                       onClick={getLocation}
-                      disabled={gettingLocation || (!!formData.latitude && !!formData.longitude)}
+                      disabled={gettingLocation || (formData.latitude != null && formData.longitude != null)}
                       className="w-full max-w-xs"
-                      variant={formData.latitude && formData.longitude ? "default" : "outline"}
+                      variant={formData.latitude != null && formData.longitude != null ? "default" : "outline"}
                       data-testid="button-get-location"
                     >
                       {gettingLocation ? (
@@ -267,7 +267,7 @@ export default function Onboarding() {
                           <Loader2 className="mr-2 w-4 h-4 animate-spin" />
                           Getting Location...
                         </>
-                      ) : formData.latitude && formData.longitude ? (
+                      ) : formData.latitude != null && formData.longitude != null ? (
                         <>
                           <MapPin className="mr-2 w-4 h-4 text-green-500" />
                           Location Set
@@ -297,7 +297,7 @@ export default function Onboarding() {
                     <Button
                       onClick={handleLocationNext}
                       className="flex-1 bg-primary hover:bg-primary/80"
-                      disabled={updateProfile.isPending || !formData.latitude}
+                      disabled={updateProfile.isPending || formData.latitude == null}
                       data-testid="button-next-location"
                     >
                       {updateProfile.isPending ? (
