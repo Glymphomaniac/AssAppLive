@@ -203,10 +203,9 @@ export default function EliteApply() {
   const handleScanComplete = () => {
     setShowScanner(false);
     setShowApplyForm(false);
-    toast({
-      title: "Application Submitted!",
-      description: "Your DarkStar has been scanned. Awaiting elite review.",
-    });
+    queryClient.invalidateQueries({ queryKey: ["/api/elite/status"] });
+    queryClient.invalidateQueries({ queryKey: ["/api/elite/can-apply"] });
+    queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
   };
 
   const formatTimeRemaining = (dateStr: string) => {
@@ -298,26 +297,6 @@ export default function EliteApply() {
             >
               Enter the Party
             </Button>
-          </motion.div>
-        ) : application?.status === "pending" ? (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-center py-12"
-          >
-            <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-yellow-500/20 flex items-center justify-center">
-              <Clock className="w-12 h-12 text-yellow-400" />
-            </div>
-            <h2 className="text-2xl font-bold mb-2">Awaiting Verification</h2>
-            <p className="text-white/70 mb-4">
-              Your DarkStar is being reviewed by elite members.
-            </p>
-            {application.scanScore && (
-              <div className="bg-white/5 rounded-lg p-4 inline-block">
-                <p className="text-sm text-white/50 mb-1">Scanner Score</p>
-                <p className="text-2xl font-bold text-purple-300">{application.scanScore}/100</p>
-              </div>
-            )}
           </motion.div>
         ) : application?.status === "rejected" && !showApplyForm ? (
           <motion.div
@@ -491,8 +470,8 @@ export default function EliteApply() {
             )}
 
             <p className="text-xs text-center text-white/40">
-              Your submission will be scanned by our proprietary DarkStar algorithm,
-              then reviewed by elite members. Rejections require a 72-hour wait before reapplying.
+              Your submission will be analyzed by our proprietary DarkStar scanner.
+              Score 75+ to become DarkStarVerified™. Rejections require a 72-hour wait before reapplying.
             </p>
           </motion.div>
         )}

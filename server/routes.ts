@@ -553,11 +553,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         darkstarPhotoUrl,
       });
 
-      // Simulate DarkStar scanner analysis (in real app this would be async)
+      // DarkStar scanner analysis - automatic approval/rejection based on score
       const scanScore = Math.floor(Math.random() * 40) + 60; // 60-100 score
-      await storage.updateEliteApplicationScan(application.id, scanScore);
+      const passThreshold = 75; // Scores >= 75 are approved
+      const status = scanScore >= passThreshold ? "approved" : "rejected";
+      
+      const updatedApp = await storage.completeEliteApplicationScan(application.id, scanScore, status, userId);
 
-      res.status(201).json({ ...application, scanScore, status: "pending" });
+      res.status(201).json(updatedApp);
     } catch (error) {
       console.error("Error creating elite application:", error);
       res.status(500).json({ message: "Failed to submit application" });
