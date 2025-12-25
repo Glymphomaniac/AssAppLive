@@ -1,0 +1,161 @@
+import SwiftUI
+import StoreKit
+
+struct TierOnePaywallView: View {
+    @Environment(\.dismiss) var dismiss
+    @State private var isPurchasing = false
+    @State private var purchaseError: String?
+
+    // Replace with your actual product ID from App Store Connect
+    private let productID = "com.assapp.tier1.subscription"
+
+    var body: some View {
+        ZStack {
+            // Background
+            LinearGradient(
+                colors: [.black, .purple.opacity(0.8), .black],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+
+            VStack(spacing: 25) {
+
+                // HEADER
+                VStack(spacing: 6) {
+                    Text("🍑 Tier I — The Taint")
+                        .font(.system(size: 34, weight: .bold))
+                        .foregroundColor(.white)
+
+                    Text("Real ID Verified • Basic Messaging • Pics")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundColor(.white.opacity(0.8))
+                }
+                .padding(.top, 40)
+
+                // PRICE CARD
+                VStack(spacing: 12) {
+                    Text("$10.00 / month")
+                        .font(.system(size: 42, weight: .heavy))
+                        .foregroundColor(.white)
+
+                    Text("Recurring subscription — cancel anytime")
+                        .font(.system(size: 14))
+                        .foregroundColor(.white.opacity(0.6))
+                }
+                .padding()
+                .frame(maxWidth: .infinity)
+                .background(.white.opacity(0.08))
+                .cornerRadius(18)
+                .padding(.horizontal)
+
+                // BENEFITS LIST
+                VStack(alignment: .leading, spacing: 16) {
+
+                    benefit("Real ID Verification Included")
+                    benefit("Unlimited messaging")
+                    benefit("Photo sending unlocked")
+                    benefit("Private mode options")
+                    benefit("Advanced safety filters")
+
+                }
+                .padding(.horizontal, 35)
+                .padding(.top, 10)
+
+                Spacer()
+
+                // PURCHASE BUTTON
+                Button(action: beginPurchase) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 16)
+                            .fill(Color.purple.opacity(0.9))
+                            .frame(height: 60)
+
+                        Text("Subscribe for $10")
+                            .font(.system(size: 22, weight: .bold))
+                            .foregroundColor(.white)
+                    }
+                }
+                .padding(.horizontal)
+                .padding(.bottom, 10)
+                .disabled(isPurchasing)
+
+                // RESTORE + TERMS
+                VStack(spacing: 8) {
+                    Button("Restore Purchases", action: restorePurchase)
+                        .foregroundColor(.white.opacity(0.7))
+                        .font(.system(size: 16, weight: .medium))
+
+                    Text("By subscribing, you agree to our Terms & Privacy Policy.")
+                        .foregroundColor(.white.opacity(0.5))
+                        .font(.system(size: 12))
+                        .multilineTextAlignment(.center)
+                }
+                .padding(.bottom, 30)
+
+            }
+        }
+        .overlay(
+            errorOverlay,
+            alignment: .top
+        )
+    }
+
+    // MARK: - Benefit Item
+    @ViewBuilder
+    private func benefit(_ text: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "checkmark.seal.fill")
+                .foregroundColor(.purple)
+            Text(text)
+                .foregroundColor(.white)
+                .font(.system(size: 18, weight: .semibold))
+        }
+    }
+
+    // MARK: - Purchase Logic
+    private func beginPurchase() {
+        isPurchasing = true
+
+        Task {
+            do {
+                let result = try await AppStore.purchase(productID)
+                switch result {
+                case .success(_):
+                    // User subscribed — move to next screen
+                    print("Subscription successful!")
+                    dismiss()
+                case .userCancelled:
+                    print("User cancelled purchase.")
+                default:
+                    break
+                }
+            } catch {
+                purchaseError = error.localizedDescription
+            }
+            isPurchasing = false
+        }
+    }
+
+    private func restorePurchase() {
+        Task {
+            do {
+                try await AppStore.sync()
+            } catch {
+                purchaseError = error.localizedDescription
+            }
+        }
+    }
+
+    // MARK: - Purchase Error Overlay
+    @ViewBuilder
+    private var errorOverlay: some View {
+        if let purchaseError = purchaseError {
+            Text(purchaseError)
+                .foregroundColor(.white)
+                .padding()
+                .frame(maxWidth: .infinity)
+                .background(Color.red.opacity(0.8))
+        }
+    }
+}
