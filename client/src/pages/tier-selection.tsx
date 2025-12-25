@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Check, Heart, Rainbow, Gem, Users, Sparkles } from "lucide-react";
+import { Check, Heart, Rainbow, Gem, Users, Sparkles, Gift } from "lucide-react";
 import { useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 
@@ -21,7 +21,7 @@ const tiers: Tier[] = [
   {
     id: "taint",
     kind: "The Taint",
-    priceDisplay: "$5 / month",
+    priceDisplay: "FREE",
     badge: "🍑",
     highlight: "VIP • Real ID Verified",
     perks: [
@@ -37,7 +37,7 @@ const tiers: Tier[] = [
   {
     id: "taint-couple",
     kind: "Taint a Couple",
-    priceDisplay: "$10 / month",
+    priceDisplay: "FREE",
     badge: "🍑🫶",
     highlight: "Two profiles, one love",
     perks: [
@@ -53,9 +53,9 @@ const tiers: Tier[] = [
   {
     id: "pride",
     kind: "Pride",
-    priceDisplay: "$5 / month",
+    priceDisplay: "FREE",
     badge: "🌈",
-    highlight: "Free for 1 year — first 1000!",
+    highlight: "Free for everyone!",
     perks: [
       "DarkStarVerified™ required",
       "Pride Portal access",
@@ -69,7 +69,7 @@ const tiers: Tier[] = [
   {
     id: "pride-couples",
     kind: "Pride Couples",
-    priceDisplay: "$10 / month",
+    priceDisplay: "FREE",
     badge: "🌈🫶",
     highlight: "All Pride + Couples benefits",
     perks: [
@@ -85,7 +85,7 @@ const tiers: Tier[] = [
   {
     id: "just-the-tip",
     kind: "Just the Tip",
-    priceDisplay: "FREE (Limited Time)",
+    priceDisplay: "FREE",
     badge: "💎",
     highlight: "DarkStarVerified™ • Invite Only",
     perks: [
@@ -240,6 +240,10 @@ export default function TierSelection() {
       <div className="flex-1 overflow-auto">
         <div className="max-w-lg mx-auto px-4 py-8">
           <div className="text-center mb-6">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-green-500/20 border border-green-500/30 text-green-400 text-sm font-medium mb-4">
+              <Gift className="w-4 h-4" />
+              All tiers FREE during beta!
+            </div>
             <h1 className="text-3xl font-bold mb-2">
               🍑 ASSAPP
             </h1>

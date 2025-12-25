@@ -1,8 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { useLocation, useRoute } from "wouter";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, ArrowLeft, Loader2, CreditCard, Shield } from "lucide-react";
+import { Check, ArrowLeft, Loader2, Sparkles, Shield, Gift } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -23,7 +23,7 @@ const tierData: Record<string, TierInfo> = {
   "taint": {
     id: "taint",
     kind: "The Taint",
-    priceDisplay: "$5 / month",
+    priceDisplay: "FREE",
     badge: "🍑",
     highlight: "VIP • Real ID Verified",
     perks: ["Basic messaging + photos", "Verified humans only", "Starter access"],
@@ -34,7 +34,7 @@ const tierData: Record<string, TierInfo> = {
   "taint-couple": {
     id: "taint-couple",
     kind: "Taint a Couple",
-    priceDisplay: "$10 / month",
+    priceDisplay: "FREE",
     badge: "🍑🫶",
     highlight: "Two profiles, one love",
     perks: ["Unlimited DMs", "Couples profile linking", "Priority matching"],
@@ -45,9 +45,9 @@ const tierData: Record<string, TierInfo> = {
   "pride": {
     id: "pride",
     kind: "Pride",
-    priceDisplay: "$5 / month",
+    priceDisplay: "FREE",
     badge: "🌈",
-    highlight: "Free for 1 year — first 1000!",
+    highlight: "Free for everyone!",
     perks: ["DarkStarVerified™ required", "Pride Portal access", "Community features"],
     accentColor: "#A7F432",
     accentGlow: "rgba(167, 244, 50, 0.5)",
@@ -56,7 +56,7 @@ const tierData: Record<string, TierInfo> = {
   "pride-couples": {
     id: "pride-couples",
     kind: "Pride Couples",
-    priceDisplay: "$10 / month",
+    priceDisplay: "FREE",
     badge: "🌈🫶",
     highlight: "All Pride + Couples benefits",
     perks: ["Pride Portal for couples", "Unlimited DMs", "Linked verification"],
@@ -84,20 +84,20 @@ export default function Subscribe() {
         credentials: "include",
         body: JSON.stringify({ tier: tierNumber }),
       });
-      if (!response.ok) throw new Error("Failed to subscribe");
+      if (!response.ok) throw new Error("Failed to activate");
       return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       toast({
-        title: "Subscription Active!",
-        description: `Welcome to ${tier?.kind}! Enjoy your membership.`,
+        title: "Membership Activated!",
+        description: `Welcome to ${tier?.kind}! Enjoy your free membership.`,
       });
       navigate("/app");
     },
     onError: () => {
       toast({
-        title: "Subscription Failed",
+        title: "Activation Failed",
         description: "Please try again.",
         variant: "destructive",
       });
@@ -139,7 +139,7 @@ export default function Subscribe() {
           >
             <ArrowLeft className="w-5 h-5" />
           </Button>
-          <h1 className="text-xl font-display font-bold">Subscribe</h1>
+          <h1 className="text-xl font-display font-bold">Activate Membership</h1>
           <div className="w-10" />
         </div>
       </header>
@@ -150,6 +150,13 @@ export default function Subscribe() {
           animate={{ opacity: 1, y: 0 }}
           className="space-y-6"
         >
+          <div className="text-center mb-4">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-green-500/20 border border-green-500/30 text-green-400 text-sm font-medium">
+              <Gift className="w-4 h-4" />
+              FREE during beta testing!
+            </div>
+          </div>
+
           <div 
             className="rounded-2xl p-6 border-2"
             style={{
@@ -179,7 +186,7 @@ export default function Subscribe() {
               >
                 {tier.priceDisplay}
               </p>
-              <p className="text-sm text-gray-400 mt-1">Recurring subscription</p>
+              <p className="text-sm text-gray-400 mt-1">No credit card required</p>
             </div>
 
             <div className="space-y-3 mb-6">
@@ -205,7 +212,7 @@ export default function Subscribe() {
                 data-testid="checkbox-terms"
               />
               <span className="text-sm text-gray-400">
-                I agree to the Terms of Service and Privacy Policy. I understand this is a recurring subscription that can be cancelled anytime.
+                I agree to the Terms of Service and Privacy Policy. I'm 21+ and ready to join ASSAPP.
               </span>
             </label>
 
@@ -226,19 +233,19 @@ export default function Subscribe() {
               {subscribeMutation.isPending ? (
                 <>
                   <Loader2 className="w-5 h-5 animate-spin" />
-                  Processing...
+                  Activating...
                 </>
               ) : (
                 <>
-                  <CreditCard className="w-5 h-5" />
-                  Subscribe Now
+                  <Sparkles className="w-5 h-5" />
+                  Activate Free Membership
                 </>
               )}
             </motion.button>
 
             <div className="flex items-center justify-center gap-2 text-xs text-gray-500">
               <Shield className="w-4 h-4" />
-              <span>Secure checkout • Cancel anytime</span>
+              <span>Instant activation • No payment needed</span>
             </div>
           </div>
         </motion.div>
