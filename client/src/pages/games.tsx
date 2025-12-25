@@ -1,10 +1,13 @@
-import { motion } from "framer-motion";
-import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { useState, useEffect } from "react";
 import { Link } from "wouter";
-import { Gamepad2, Zap, Heart, Brain, Trophy, Star, ArrowLeft, Flame, X } from "lucide-react";
+import { Gamepad2, Zap, Heart, Brain, Trophy, Star, ArrowLeft, Flame, X, Crown, Medal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 type GameType = "quick_match" | "hot_streak" | "vibe_check" | null;
 
@@ -13,10 +16,11 @@ interface GameCardProps {
   description: string;
   icon: React.ReactNode;
   color: string;
+  highScore?: number;
   onClick: () => void;
 }
 
-function GameCard({ title, description, icon, color, onClick }: GameCardProps) {
+function GameCard({ title, description, icon, color, highScore, onClick }: GameCardProps) {
   return (
     <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
       <Card 
@@ -28,8 +32,16 @@ function GameCard({ title, description, icon, color, onClick }: GameCardProps) {
         data-testid={`card-game-${title.toLowerCase().replace(/\s+/g, '-')}`}
       >
         <CardHeader className="pb-2">
-          <div className={`w-14 h-14 rounded-xl bg-${color}/20 flex items-center justify-center mb-2`}>
-            {icon}
+          <div className="flex justify-between items-start">
+            <div className={`w-14 h-14 rounded-xl bg-${color}/20 flex items-center justify-center mb-2`}>
+              {icon}
+            </div>
+            {highScore !== undefined && highScore > 0 && (
+              <div className="text-right">
+                <p className="text-xs text-gray-500">High Score</p>
+                <p className="text-lg font-bold text-primary">{highScore}</p>
+              </div>
+            )}
           </div>
           <h3 className="text-xl font-display font-bold text-white">{title}</h3>
         </CardHeader>
@@ -41,8 +53,8 @@ function GameCard({ title, description, icon, color, onClick }: GameCardProps) {
   );
 }
 
-function QuickMatchGame({ onClose }: { onClose: () => void }) {
-  const [cards, setCards] = useState(() => {
+function QuickMatchGame({ onClose, onScore }: { onClose: () => void; onScore: (score: number) => void }) {
+  const generateCards = () => {
     const icons = ["🔥", "💜", "⭐", "💎", "🌙", "⚡"];
     const pairs = [...icons, ...icons];
     return pairs.sort(() => Math.random() - 0.5).map((icon, i) => ({
@@ -51,10 +63,21 @@ function QuickMatchGame({ onClose }: { onClose: () => void }) {
       flipped: false,
       matched: false,
     }));
-  });
+  };
+  
+  const [cards, setCards] = useState(generateCards);
   const [flippedCards, setFlippedCards] = useState<number[]>([]);
   const [moves, setMoves] = useState(0);
   const [matches, setMatches] = useState(0);
+  const [scoreSaved, setScoreSaved] = useState(false);
+
+  const resetGame = () => {
+    setCards(generateCards());
+    setFlippedCards([]);
+    setMoves(0);
+    setMatches(0);
+    setScoreSaved(false);
+  };
 
   const handleCardClick = (id: number) => {
     if (flippedCards.length === 2) return;
@@ -92,6 +115,13 @@ function QuickMatchGame({ onClose }: { onClose: () => void }) {
   };
 
   const score = matches === 6 ? Math.max(100 - (moves - 6) * 5, 10) : 0;
+
+  useEffect(() => {
+    if (matches === 6 && !scoreSaved) {
+      setScoreSaved(true);
+      onScore(score);
+    }
+  }, [matches, score, scoreSaved, onScore]);
 
   return (
     <div className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4">
@@ -140,6 +170,14 @@ function QuickMatchGame({ onClose }: { onClose: () => void }) {
             <Trophy className="w-10 h-10 text-yellow-400 mx-auto mb-2" />
             <p className="text-xl font-display font-bold text-white">You Won!</p>
             <p className="text-primary text-2xl font-bold">{score} Points</p>
+            <p className="text-xs text-gray-400 mt-2">Score saved!</p>
+            <Button 
+              onClick={resetGame} 
+              className="mt-4 bg-primary hover:bg-primary/80"
+              data-testid="button-play-again-quick-match"
+            >
+              Play Again
+            </Button>
           </motion.div>
         )}
       </motion.div>
@@ -147,12 +185,13 @@ function QuickMatchGame({ onClose }: { onClose: () => void }) {
   );
 }
 
-function HotStreakGame({ onClose }: { onClose: () => void }) {
+function HotStreakGame({ onClose, onScore }: { onClose: () => void; onScore: (score: number) => void }) {
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
   const [timeLeft, setTimeLeft] = useState(30);
   const [gameStarted, setGameStarted] = useState(false);
   const [gameOver, setGameOver] = useState(false);
+  const [scoreSaved, setScoreSaved] = useState(false);
   const [currentProfile, setCurrentProfile] = useState({
     name: "Alex",
     age: 25,
@@ -174,6 +213,7 @@ function HotStreakGame({ onClose }: { onClose: () => void }) {
     setStreak(0);
     setTimeLeft(30);
     setGameOver(false);
+    setScoreSaved(false);
     
     const timer = setInterval(() => {
       setTimeLeft(t => {
@@ -186,6 +226,13 @@ function HotStreakGame({ onClose }: { onClose: () => void }) {
       });
     }, 1000);
   };
+
+  useEffect(() => {
+    if (gameOver && !scoreSaved && score > 0) {
+      setScoreSaved(true);
+      onScore(score);
+    }
+  }, [gameOver, score, scoreSaved, onScore]);
 
   const handleVote = (isFire: boolean) => {
     if (gameOver) return;
@@ -227,7 +274,8 @@ function HotStreakGame({ onClose }: { onClose: () => void }) {
             <Trophy className="w-16 h-16 text-yellow-400 mx-auto mb-4" />
             <p className="text-xl font-display font-bold text-white mb-2">Time's Up!</p>
             <p className="text-3xl font-bold text-primary mb-2">{score} Points</p>
-            <p className="text-gray-400 mb-6">Best Streak: {streak}</p>
+            <p className="text-gray-400 mb-2">Best Streak: {streak}</p>
+            <p className="text-xs text-gray-500 mb-6">Score saved!</p>
             <Button onClick={startGame} className="bg-primary hover:bg-primary/80" data-testid="button-play-again">
               Play Again
             </Button>
@@ -268,10 +316,11 @@ function HotStreakGame({ onClose }: { onClose: () => void }) {
   );
 }
 
-function VibeCheckGame({ onClose }: { onClose: () => void }) {
+function VibeCheckGame({ onClose, onScore }: { onClose: () => void; onScore: (score: number) => void }) {
   const [questionIndex, setQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<string[]>([]);
   const [result, setResult] = useState<string | null>(null);
+  const [scoreSaved, setScoreSaved] = useState(false);
 
   const questions = [
     {
@@ -305,6 +354,13 @@ function VibeCheckGame({ onClose }: { onClose: () => void }) {
     }
   };
 
+  useEffect(() => {
+    if (result && !scoreSaved) {
+      setScoreSaved(true);
+      onScore(50);
+    }
+  }, [result, scoreSaved, onScore]);
+
   return (
     <div className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4">
       <motion.div 
@@ -328,7 +384,8 @@ function VibeCheckGame({ onClose }: { onClose: () => void }) {
             <Star className="w-16 h-16 text-yellow-400 mx-auto mb-4" />
             <p className="text-gray-400 mb-2">Your vibe is...</p>
             <p className="text-3xl font-display font-bold text-white mb-6">{result}</p>
-            <p className="text-sm text-gray-400 mb-4">+50 Points earned!</p>
+            <p className="text-sm text-primary mb-2">+50 Points earned!</p>
+            <p className="text-xs text-gray-500 mb-4">Score saved!</p>
             <Button onClick={onClose} className="bg-primary hover:bg-primary/80" data-testid="button-done">
               Done
             </Button>
@@ -371,14 +428,122 @@ function VibeCheckGame({ onClose }: { onClose: () => void }) {
   );
 }
 
+function Leaderboard({ gameType, onClose }: { gameType: string; onClose: () => void }) {
+  const { data: leaderboard, isLoading } = useQuery({
+    queryKey: ["/api/games/leaderboard", gameType],
+    queryFn: async () => {
+      const res = await fetch(`/api/games/leaderboard/${gameType}?limit=10`);
+      if (!res.ok) throw new Error("Failed to fetch leaderboard");
+      return res.json();
+    },
+  });
+
+  const gameName = gameType === "quick_match" ? "Quick Match" : gameType === "hot_streak" ? "Hot Streak" : "Vibe Check";
+
+  return (
+    <div className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4">
+      <motion.div 
+        initial={{ scale: 0.9, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        className="bg-card border border-white/10 rounded-2xl p-6 max-w-md w-full max-h-[80vh] overflow-y-auto"
+      >
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-2xl font-display font-bold text-white">{gameName} Leaders</h2>
+          <Button variant="ghost" size="icon" onClick={onClose} data-testid="button-close-leaderboard">
+            <X className="w-5 h-5" />
+          </Button>
+        </div>
+
+        {isLoading ? (
+          <div className="text-center py-8 text-gray-400">Loading...</div>
+        ) : !leaderboard || leaderboard.length === 0 ? (
+          <div className="text-center py-8">
+            <Trophy className="w-12 h-12 text-gray-600 mx-auto mb-4" />
+            <p className="text-gray-400">No scores yet. Be the first!</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {leaderboard.map((entry: any, index: number) => (
+              <div 
+                key={entry.user.id}
+                className={cn(
+                  "flex items-center gap-3 p-3 rounded-xl",
+                  index === 0 ? "bg-yellow-500/20 border border-yellow-500/30" :
+                  index === 1 ? "bg-gray-400/20 border border-gray-400/30" :
+                  index === 2 ? "bg-orange-700/20 border border-orange-700/30" :
+                  "bg-white/5 border border-white/10"
+                )}
+              >
+                <div className="w-8 h-8 flex items-center justify-center">
+                  {index === 0 ? <Crown className="w-6 h-6 text-yellow-400" /> :
+                   index === 1 ? <Medal className="w-6 h-6 text-gray-400" /> :
+                   index === 2 ? <Medal className="w-6 h-6 text-orange-700" /> :
+                   <span className="text-gray-500 font-bold">{index + 1}</span>}
+                </div>
+                <div className="flex-1">
+                  <p className="font-bold text-white">{entry.user.firstName || "Anonymous"}</p>
+                  <p className="text-xs text-gray-400">{entry.score.gamesPlayed} games played</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-lg font-bold text-primary">{entry.score.highScore}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </motion.div>
+    </div>
+  );
+}
+
 export default function Games() {
   const [activeGame, setActiveGame] = useState<GameType>(null);
+  const [showLeaderboard, setShowLeaderboard] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const { data: userScores } = useQuery({
+    queryKey: ["/api/games/scores"],
+    queryFn: async () => {
+      const res = await fetch("/api/games/scores", { credentials: "include" });
+      if (!res.ok) return { scores: [], totalPoints: 0 };
+      return res.json();
+    },
+  });
+
+  const saveScoreMutation = useMutation({
+    mutationFn: async ({ gameType, score }: { gameType: string; score: number }) => {
+      const res = await apiRequest("POST", "/api/games/score", { gameType, score });
+      return res.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/games/scores"] });
+      if (data.achievementsUnlocked && data.achievementsUnlocked.length > 0) {
+        data.achievementsUnlocked.forEach((achievement: string) => {
+          toast({
+            title: "Achievement Unlocked!",
+            description: achievement,
+          });
+        });
+      }
+    },
+  });
+
+  const handleScore = (gameType: string, score: number) => {
+    saveScoreMutation.mutate({ gameType, score });
+  };
+
+  const getHighScore = (gameType: string) => {
+    if (!userScores?.scores) return 0;
+    const score = userScores.scores.find((s: any) => s.gameType === gameType);
+    return score?.highScore || 0;
+  };
 
   return (
     <div className="min-h-screen bg-black text-white">
       <header className="sticky top-0 z-20 bg-black/80 backdrop-blur-lg border-b border-white/5 p-4">
         <div className="flex items-center justify-between max-w-lg mx-auto">
-          <Link href="/radar">
+          <Link href="/app">
             <Button variant="ghost" size="icon" data-testid="button-back">
               <ArrowLeft className="w-5 h-5" />
             </Button>
@@ -396,7 +561,14 @@ export default function Games() {
         >
           <Gamepad2 className="w-12 h-12 text-primary mx-auto mb-3" />
           <h2 className="text-2xl font-display font-bold mb-2">Play & Earn</h2>
-          <p className="text-gray-400">Win games to boost your profile visibility</p>
+          <p className="text-gray-400 mb-4">Win games to boost your profile visibility</p>
+          
+          {userScores?.totalPoints > 0 && (
+            <div className="inline-flex items-center gap-2 bg-primary/20 border border-primary/30 rounded-full px-4 py-2">
+              <Trophy className="w-5 h-5 text-yellow-400" />
+              <span className="font-bold text-white">{userScores.totalPoints} Total Points</span>
+            </div>
+          )}
         </motion.div>
 
         <div className="grid gap-4">
@@ -405,28 +577,89 @@ export default function Games() {
             description="Match pairs to test your memory. Fewer moves = more points!"
             icon={<Brain className="w-7 h-7 text-purple-400" />}
             color="purple"
+            highScore={getHighScore("quick_match")}
             onClick={() => setActiveGame("quick_match")}
           />
+          <div className="flex justify-end -mt-2 mb-2">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="text-xs text-gray-400 hover:text-primary"
+              onClick={() => setShowLeaderboard("quick_match")}
+              data-testid="button-leaderboard-quick-match"
+            >
+              View Leaderboard
+            </Button>
+          </div>
+
           <GameCard
             title="Hot Streak"
             description="Vote fast to build combos. 30 seconds on the clock!"
             icon={<Flame className="w-7 h-7 text-orange-400" />}
             color="orange"
+            highScore={getHighScore("hot_streak")}
             onClick={() => setActiveGame("hot_streak")}
           />
+          <div className="flex justify-end -mt-2 mb-2">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="text-xs text-gray-400 hover:text-primary"
+              onClick={() => setShowLeaderboard("hot_streak")}
+              data-testid="button-leaderboard-hot-streak"
+            >
+              View Leaderboard
+            </Button>
+          </div>
+
           <GameCard
             title="Vibe Check"
             description="Quick personality quiz. Earn badges for your profile!"
             icon={<Heart className="w-7 h-7 text-pink-400" />}
             color="pink"
+            highScore={getHighScore("vibe_check")}
             onClick={() => setActiveGame("vibe_check")}
           />
+          <div className="flex justify-end -mt-2 mb-2">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="text-xs text-gray-400 hover:text-primary"
+              onClick={() => setShowLeaderboard("vibe_check")}
+              data-testid="button-leaderboard-vibe-check"
+            >
+              View Leaderboard
+            </Button>
+          </div>
         </div>
       </main>
 
-      {activeGame === "quick_match" && <QuickMatchGame onClose={() => setActiveGame(null)} />}
-      {activeGame === "hot_streak" && <HotStreakGame onClose={() => setActiveGame(null)} />}
-      {activeGame === "vibe_check" && <VibeCheckGame onClose={() => setActiveGame(null)} />}
+      <AnimatePresence>
+        {activeGame === "quick_match" && (
+          <QuickMatchGame 
+            onClose={() => setActiveGame(null)} 
+            onScore={(score) => handleScore("quick_match", score)}
+          />
+        )}
+        {activeGame === "hot_streak" && (
+          <HotStreakGame 
+            onClose={() => setActiveGame(null)} 
+            onScore={(score) => handleScore("hot_streak", score)}
+          />
+        )}
+        {activeGame === "vibe_check" && (
+          <VibeCheckGame 
+            onClose={() => setActiveGame(null)} 
+            onScore={(score) => handleScore("vibe_check", score)}
+          />
+        )}
+        {showLeaderboard && (
+          <Leaderboard 
+            gameType={showLeaderboard} 
+            onClose={() => setShowLeaderboard(null)} 
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -743,6 +743,80 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Game score routes
+  const validGameTypes = ["quick_match", "hot_streak", "vibe_check"] as const;
+  
+  app.post('/api/games/score', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { gameType, score } = req.body;
+
+      if (!gameType || !validGameTypes.includes(gameType) || typeof score !== 'number' || score < 0) {
+        return res.status(400).json({ message: "Invalid game data" });
+      }
+
+      const gameScore = await storage.saveGameScore(userId, gameType, score);
+      
+      // Check for achievements
+      const achievementsUnlocked: string[] = [];
+      
+      if (gameScore.gamesPlayed === 1) {
+        const achievement = await storage.unlockAchievement(userId, "first_game");
+        if (achievement) achievementsUnlocked.push("First Game!");
+      }
+      
+      if (score >= 100) {
+        const achievement = await storage.unlockAchievement(userId, "high_scorer");
+        if (achievement) achievementsUnlocked.push("High Scorer!");
+      }
+      
+      if (gameScore.gamesPlayed >= 10) {
+        const achievement = await storage.unlockAchievement(userId, "arcade_regular");
+        if (achievement) achievementsUnlocked.push("Arcade Regular!");
+      }
+
+      res.json({ gameScore, achievementsUnlocked });
+    } catch (error) {
+      console.error("Error saving game score:", error);
+      res.status(500).json({ message: "Failed to save score" });
+    }
+  });
+
+  app.get('/api/games/scores', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const scores = await storage.getUserGameScores(userId);
+      const totalPoints = await storage.getTotalUserPoints(userId);
+      res.json({ scores, totalPoints });
+    } catch (error) {
+      console.error("Error fetching game scores:", error);
+      res.status(500).json({ message: "Failed to fetch scores" });
+    }
+  });
+
+  app.get('/api/games/leaderboard/:gameType', async (req, res) => {
+    try {
+      const { gameType } = req.params;
+      const limit = parseInt(req.query.limit as string) || 10;
+      const leaderboard = await storage.getLeaderboard(gameType, limit);
+      res.json(leaderboard);
+    } catch (error) {
+      console.error("Error fetching leaderboard:", error);
+      res.status(500).json({ message: "Failed to fetch leaderboard" });
+    }
+  });
+
+  app.get('/api/achievements', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const achievements = await storage.getUserAchievements(userId);
+      res.json(achievements);
+    } catch (error) {
+      console.error("Error fetching achievements:", error);
+      res.status(500).json({ message: "Failed to fetch achievements" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
