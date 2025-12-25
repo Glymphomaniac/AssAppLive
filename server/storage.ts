@@ -11,6 +11,8 @@ import {
   eliteApplications,
   poolPartyNominations,
   poolPartyVotes,
+  gameScores,
+  achievements,
   type User,
   type UpsertUser,
   type Match,
@@ -35,6 +37,10 @@ import {
   type InsertPoolPartyNomination,
   type PoolPartyVote,
   type InsertPoolPartyVote,
+  type GameScore,
+  type InsertGameScore,
+  type Achievement,
+  type InsertAchievement,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, sql, desc, isNull, gt, lt } from "drizzle-orm";
@@ -108,6 +114,16 @@ export interface IStorage {
   castPoolPartyVote(vote: InsertPoolPartyVote): Promise<PoolPartyVote>;
   hasVotedOnNomination(nominationId: number, voterId: string): Promise<boolean>;
   tallyPoolPartyVotes(nominationId: number): Promise<PoolPartyNomination | undefined>;
+
+  // Game score operations
+  saveGameScore(userId: string, gameType: string, score: number): Promise<GameScore>;
+  getUserGameScores(userId: string): Promise<GameScore[]>;
+  getLeaderboard(gameType: string, limit: number): Promise<Array<{ user: User; score: GameScore }>>;
+  getTotalUserPoints(userId: string): Promise<number>;
+
+  // Achievement operations
+  unlockAchievement(userId: string, achievementType: string): Promise<Achievement | null>;
+  getUserAchievements(userId: string): Promise<Achievement[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -788,6 +804,84 @@ export class DatabaseStorage implements IStorage {
       .returning();
 
     return updated;
+  }
+
+  // Game score operations
+  async saveGameScore(userId: string, gameType: string, score: number): Promise<GameScore> {
+    const existing = await db
+      .select()
+      .from(gameScores)
+      .where(and(eq(gameScores.userId, userId), eq(gameScores.gameType, gameType)));
+
+    if (existing.length > 0) {
+      const current = existing[0];
+      const newHighScore = Math.max(current.highScore, score);
+      const [updated] = await db
+        .update(gameScores)
+        .set({
+          score,
+          highScore: newHighScore,
+          gamesPlayed: sql`${gameScores.gamesPlayed} + 1`,
+          updatedAt: new Date(),
+        })
+        .where(eq(gameScores.id, current.id))
+        .returning();
+      return updated;
+    }
+
+    const [newScore] = await db
+      .insert(gameScores)
+      .values({ userId, gameType, score, highScore: score, gamesPlayed: 1 })
+      .returning();
+    return newScore;
+  }
+
+  async getUserGameScores(userId: string): Promise<GameScore[]> {
+    return await db
+      .select()
+      .from(gameScores)
+      .where(eq(gameScores.userId, userId));
+  }
+
+  async getLeaderboard(gameType: string, limit: number): Promise<Array<{ user: User; score: GameScore }>> {
+    const results = await db
+      .select()
+      .from(gameScores)
+      .innerJoin(users, eq(gameScores.userId, users.id))
+      .where(eq(gameScores.gameType, gameType))
+      .orderBy(desc(gameScores.highScore))
+      .limit(limit);
+
+    return results.map((r) => ({
+      user: r.users,
+      score: r.game_scores,
+    }));
+  }
+
+  async getTotalUserPoints(userId: string): Promise<number> {
+    const scores = await this.getUserGameScores(userId);
+    return scores.reduce((sum, s) => sum + s.highScore, 0);
+  }
+
+  // Achievement operations
+  async unlockAchievement(userId: string, achievementType: string): Promise<Achievement | null> {
+    try {
+      const [achievement] = await db
+        .insert(achievements)
+        .values({ userId, achievementType })
+        .onConflictDoNothing()
+        .returning();
+      return achievement || null;
+    } catch {
+      return null;
+    }
+  }
+
+  async getUserAchievements(userId: string): Promise<Achievement[]> {
+    return await db
+      .select()
+      .from(achievements)
+      .where(eq(achievements.userId, userId));
   }
 }
 
