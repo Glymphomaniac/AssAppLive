@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Users, Clock, Star } from "lucide-react";
+import { Users, Clock, Star, Video } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -9,19 +9,19 @@ export default function Theater() {
     {
       name: "VIP Lounge",
       members: 24,
-      description: "Exclusive conversation with verified members",
+      description: "Exclusive verified member chat. Post videos in chat or take turns streaming live to the theater.",
       icon: Star,
     },
     {
       name: "Hot Takes",
       members: 156,
-      description: "Real and unfiltered community discussions",
+      description: "Real and unfiltered community discussions with video chat and live streaming.",
       icon: Users,
     },
     {
       name: "Late Night Chat",
       members: 89,
-      description: "After hours hangout for night owls",
+      description: "After hours hangout for night owls. Share videos and go live with your vibe.",
       icon: Clock,
     },
   ];
@@ -50,8 +50,19 @@ export default function Theater() {
             Community <span className="text-primary">Theater</span>
           </h2>
           <p className="text-gray-400 text-lg">
-            Join exclusive rooms and connect with other members
+            Join chat rooms, post videos, or stream live to the theater for all to see
           </p>
+          <div className="mt-6 flex items-center justify-center gap-4 text-sm text-gray-300">
+            <div className="flex items-center gap-2">
+              <Video className="w-4 h-4 text-primary" />
+              Post videos in chat
+            </div>
+            <div className="w-1 h-1 bg-gray-600 rounded-full" />
+            <div className="flex items-center gap-2">
+              <Video className="w-4 h-4 text-accent" />
+              Take turns streaming live
+            </div>
+          </div>
         </motion.div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
