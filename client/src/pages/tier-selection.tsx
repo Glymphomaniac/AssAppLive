@@ -21,7 +21,7 @@ const tiers: Tier[] = [
   {
     id: "taint",
     kind: "The Taint",
-    priceDisplay: "$10 / month",
+    priceDisplay: "$5 / month",
     badge: "🍑",
     highlight: "VIP • Real ID Verified",
     perks: [
@@ -37,7 +37,7 @@ const tiers: Tier[] = [
   {
     id: "taint-couple",
     kind: "Taint a Couple",
-    priceDisplay: "$20 / month",
+    priceDisplay: "$10 / month",
     badge: "🍑🫶",
     highlight: "Two profiles, one love",
     perks: [
@@ -53,7 +53,7 @@ const tiers: Tier[] = [
   {
     id: "pride",
     kind: "Pride",
-    priceDisplay: "$10 / month",
+    priceDisplay: "$5 / month",
     badge: "🌈",
     highlight: "Free for 1 year — first 1000!",
     perks: [
@@ -69,7 +69,7 @@ const tiers: Tier[] = [
   {
     id: "pride-couples",
     kind: "Pride Couples",
-    priceDisplay: "$20 / month",
+    priceDisplay: "$10 / month",
     badge: "🌈🫶",
     highlight: "All Pride + Couples benefits",
     perks: [
