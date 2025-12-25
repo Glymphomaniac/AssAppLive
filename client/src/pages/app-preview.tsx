@@ -147,130 +147,15 @@ export default function AppPreview() {
         <motion.div 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="text-center mb-12 space-y-4"
+            className="text-center space-y-4"
         >
             <h1 className="text-4xl md:text-6xl font-display font-black uppercase italic tracking-tighter">
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-400">Tier Up. </span>
-                <span className="text-primary block md:inline">Strip Down.</span>
+                Welcome back!
             </h1>
             <p className="text-gray-400 text-lg md:text-xl font-heading max-w-2xl mx-auto">
-                Unlock the full experience. Tax on that ass is just the beginning.
+                Use the navigation buttons above to explore the app. Want to change your membership? Head to <Link href="/tiers" className="text-primary hover:text-primary/80">Tier Selection</Link>.
             </p>
         </motion.div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
-            {tiers.map((tier, index) => (
-                <motion.div
-                    key={tier.name}
-                    initial={{ opacity: 0, y: 30 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.1 }}
-                    whileHover={{ y: -10 }}
-                >
-                    <Card className={cn(
-                        "relative h-full border backdrop-blur-sm overflow-hidden flex flex-col",
-                        tier.border,
-                        tier.bg
-                    )}>
-                        {tier.popular && (
-                            <div className="absolute top-0 right-0 bg-primary text-white text-xs font-bold px-3 py-1 rounded-bl-lg font-heading">
-                                MOST POPULAR
-                            </div>
-                        )}
-                        {tier.exclusive && (
-                            <div className="absolute top-0 right-0 bg-accent text-black text-xs font-bold px-3 py-1 rounded-bl-lg font-heading flex items-center gap-1">
-                                <Star className="w-3 h-3 fill-black" /> EXCLUSIVE
-                            </div>
-                        )}
-
-                        <CardHeader className="pb-2">
-                            <h3 className={cn("text-2xl font-display font-bold", tier.exclusive ? "text-accent" : "text-white")}>
-                                {tier.name}
-                            </h3>
-                            <div className="flex items-baseline gap-1">
-                                <span className="text-3xl font-bold">{tier.price}</span>
-                            </div>
-                            <p className="text-sm text-gray-400 italic">{tier.description}</p>
-                        </CardHeader>
-
-                        <CardContent className="space-y-4 pt-6 flex-grow">
-                            <ul className="space-y-3">
-                                {tier.features.map((feature) => (
-                                    <li key={feature} className="flex items-start gap-3 text-sm text-gray-300">
-                                        <Check className={cn("w-5 h-5 shrink-0", tier.exclusive ? "text-accent" : "text-primary")} />
-                                        {feature}
-                                    </li>
-                                ))}
-                            </ul>
-                        </CardContent>
-
-                        <CardFooter className="pt-6">
-                            <Link href={tier.exclusive ? "/elite-apply" : "/tiers"} className="w-full">
-                              <Button 
-                                  className={cn(
-                                      "w-full font-heading font-bold tracking-wide h-12",
-                                      tier.exclusive 
-                                          ? "bg-accent text-black hover:bg-accent/80" 
-                                          : tier.popular 
-                                              ? "bg-primary text-white hover:bg-primary/80 box-glow" 
-                                              : "hover:bg-white/10 text-white"
-                                  )}
-                                  variant={tier.buttonVariant}
-                                  data-testid={`button-select-${tier.name.toLowerCase().replace(/\s+/g, '-')}`}
-                              >
-                                  {tier.exclusive ? "APPLY NOW" : "SELECT TIER"}
-                              </Button>
-                            </Link>
-                        </CardFooter>
-                        
-                        {tier.exclusive && (
-                            <div className="absolute -inset-1 bg-accent/20 blur-xl -z-10 pointer-events-none" />
-                        )}
-                    </Card>
-                </motion.div>
-            ))}
-        </div>
-
-        <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.8 }}
-            className="mt-16 bg-card/40 border border-white/5 rounded-2xl p-6 md:p-8 backdrop-blur-md relative overflow-hidden"
-        >
-            <div className="absolute top-0 right-0 p-4 opacity-20">
-                <Shield className="w-24 h-24 text-gray-500" />
-            </div>
-            
-            <div className="flex flex-col md:flex-row items-center gap-8 relative z-10">
-                <div className="shrink-0">
-                    <DarkStarBadge className="w-32 h-32" />
-                </div>
-                <div className="space-y-4 text-center md:text-left">
-                    <h3 className="text-2xl font-display font-bold text-white">
-                        What is <span className="text-accent glitch-effect" data-text="DarkStar Verified™">DarkStar Verified™</span>?
-                    </h3>
-                    <p className="text-gray-400 max-w-2xl">
-                        Our proprietary verification system uses AI-driven biometric analysis to ensure that every profile is 100% authentic. 
-                        No catfishes. No bots. Just real people, ready to connect.
-                    </p>
-                    <div className="flex flex-wrap gap-4 justify-center md:justify-start pt-2">
-                        <div className="flex items-center gap-2 text-xs font-mono text-primary border border-primary/30 px-3 py-1 rounded-full bg-primary/5">
-                            <Zap className="w-3 h-3" />
-                            AI BIOMETRICS
-                        </div>
-                        <div className="flex items-center gap-2 text-xs font-mono text-primary border border-primary/30 px-3 py-1 rounded-full bg-primary/5">
-                            <Lock className="w-3 h-3" />
-                            ENCRYPTED DATA
-                        </div>
-                        <div className="flex items-center gap-2 text-xs font-mono text-primary border border-primary/30 px-3 py-1 rounded-full bg-primary/5">
-                            <Star className="w-3 h-3" />
-                            ELITE STATUS
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </motion.div>
-
       </main>
     </div>
   );
