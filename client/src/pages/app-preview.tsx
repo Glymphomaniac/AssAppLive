@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 const tiers = [
   {
     name: "The Taint",
-    price: "$10/mo",
+    price: "$5/mo",
     description: "VIP • Real ID Verified",
     features: ["Basic messaging + photos", "Verified humans only", "Starter access"],
     bg: "bg-gradient-to-b from-pink-900/20 to-black",
@@ -24,7 +24,7 @@ const tiers = [
   },
   {
     name: "Taint a Couple",
-    price: "$20/mo",
+    price: "$10/mo",
     description: "Two profiles, one love.",
     features: ["Unlimited DMs", "Couples profile linking", "Priority matching"],
     bg: "bg-gradient-to-b from-cyan-900/20 to-black",
@@ -36,7 +36,7 @@ const tiers = [
   },
   {
     name: "Pride",
-    price: "$10/mo",
+    price: "$5/mo",
     description: "Free for 1 year — first 1000!",
     features: ["Pride Portal access", "Community features", "DarkStarVerified™ required"],
     bg: "bg-gradient-to-b from-green-900/20 to-black",
@@ -49,7 +49,7 @@ const tiers = [
   },
   {
     name: "Pride Couples",
-    price: "$20/mo",
+    price: "$10/mo",
     description: "All Pride + Couples benefits",
     features: ["Pride Portal for couples", "Unlimited DMs", "Linked verification"],
     bg: "bg-gradient-to-b from-yellow-900/20 to-black",

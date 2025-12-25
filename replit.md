@@ -89,8 +89,8 @@ Preferred communication style: Simple, everyday language.
 - **Pride**: Reputation and achievements tracking
 
 ### Membership Tiers
-- **Tier 1 - The Taint**: $10/month - VIP tier with real ID verification, basic messaging + photos
-- **Tier 2 - Taint a Couple**: $20/month - Couples tier with unlimited DMs, profile linking, priority matching
-- **Tier 3 - Pride**: $10/month (Free for 1 year for first 1000!) - LGBTQ+ tier with Pride Portal access
-- **Tier 4 - Pride Couples**: $20/month - LGBTQ+ couples tier with all Pride + Couples benefits
+- **Tier 1 - The Taint**: $5/month - VIP tier with real ID verification, basic messaging + photos
+- **Tier 2 - Taint a Couple**: $10/month - Couples tier with unlimited DMs, profile linking, priority matching
+- **Tier 3 - Pride**: $5/month (Free for 1 year for first 1000!) - LGBTQ+ tier with Pride Portal access
+- **Tier 4 - Pride Couples**: $10/month - LGBTQ+ couples tier with all Pride + Couples benefits
 - **Tier 5 - Just the Tip**: FREE (limited time) - DarkStarVerified™, invite only, requires application and human approval
