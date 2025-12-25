@@ -15,6 +15,7 @@ import Pride from "@/pages/pride";
 import Games from "@/pages/games";
 import Verification from "@/pages/verification";
 import TierSelection from "@/pages/tier-selection";
+import Subscribe from "@/pages/subscribe";
 import EliteApply from "@/pages/elite-apply";
 import NotFound from "@/pages/not-found";
 
@@ -67,6 +68,7 @@ function Router() {
       <Route path="/games" component={Games} />
       <Route path="/verification" component={Verification} />
       <Route path="/tiers" component={TierSelection} />
+      <Route path="/subscribe/:tierId" component={Subscribe} />
       <Route path="/elite-apply" component={EliteApply} />
       <Route component={NotFound} />
     </Switch>

@@ -230,7 +230,7 @@ export default function TierSelection() {
       if (selectedTier.id === "just-the-tip") {
         navigate("/elite-apply");
       } else {
-        navigate("/app");
+        navigate(`/subscribe/${selectedTier.id}`);
       }
     }
   };
