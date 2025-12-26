@@ -30,7 +30,7 @@ export default function Theater() {
     <div className="min-h-screen bg-black text-white font-sans">
       <header className="border-b border-white/5 backdrop-blur-md bg-black/50 sticky top-0 z-20">
         <div className="container mx-auto px-4 py-6 flex items-center justify-between">
-          <Link href="/">
+          <Link href="/app">
             <Button variant="ghost" size="sm" className="text-gray-400">
               ← Back
             </Button>
