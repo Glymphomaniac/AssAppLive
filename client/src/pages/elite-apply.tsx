@@ -110,11 +110,11 @@ export default function EliteApply() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [cameraActive, setCameraActive] = useState(false);
 
-  const { data: eligibility, isLoading: checkingEligibility } = useQuery({
+  const { data: eligibility, isLoading: checkingEligibility } = useQuery<{ canApply: boolean; canReapplyAt?: string }>({
     queryKey: ["/api/elite/can-apply"],
   });
 
-  const { data: application, isLoading: loadingStatus } = useQuery({
+  const { data: application, isLoading: loadingStatus } = useQuery<{ status?: string; scanScore?: number }>({
     queryKey: ["/api/elite/status"],
   });
 
