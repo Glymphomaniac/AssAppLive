@@ -17,6 +17,7 @@ import Verification from "@/pages/verification";
 import TierSelection from "@/pages/tier-selection";
 import Subscribe from "@/pages/subscribe";
 import EliteApply from "@/pages/elite-apply";
+import Profile from "@/pages/profile";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -70,6 +71,7 @@ function Router() {
       <Route path="/tiers" component={TierSelection} />
       <Route path="/subscribe/:tierId" component={Subscribe} />
       <Route path="/elite-apply" component={EliteApply} />
+      <Route path="/profile" component={Profile} />
       <Route component={NotFound} />
     </Switch>
   );

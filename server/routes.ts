@@ -817,6 +817,208 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===== PROFILE PHOTO ROUTES =====
+  
+  app.get('/api/profile/photos', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const photos = await storage.getUserPhotos(userId);
+      res.json(photos);
+    } catch (error) {
+      console.error("Error fetching photos:", error);
+      res.status(500).json({ message: "Failed to fetch photos" });
+    }
+  });
+
+  app.post('/api/profile/photos', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { imageUrl, sortOrder, isMain } = req.body;
+      
+      if (!imageUrl) {
+        return res.status(400).json({ message: "Image URL required" });
+      }
+      
+      const photo = await storage.addProfilePhoto({
+        userId,
+        imageUrl,
+        sortOrder: sortOrder || 0,
+        isMain: isMain || false,
+      });
+      
+      res.status(201).json(photo);
+    } catch (error) {
+      console.error("Error adding photo:", error);
+      res.status(500).json({ message: "Failed to add photo" });
+    }
+  });
+
+  app.delete('/api/profile/photos/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const photoId = parseInt(req.params.id);
+      await storage.deleteProfilePhoto(photoId, userId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting photo:", error);
+      res.status(500).json({ message: "Failed to delete photo" });
+    }
+  });
+
+  app.post('/api/profile/photos/:id/main', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const photoId = parseInt(req.params.id);
+      await storage.setMainPhoto(photoId, userId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error setting main photo:", error);
+      res.status(500).json({ message: "Failed to set main photo" });
+    }
+  });
+
+  // Get user's full profile with photos
+  app.get('/api/profile/full', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const photos = await storage.getUserPhotos(userId);
+      const achievements = await storage.getUserAchievements(userId);
+      const voteScore = await storage.getUserVoteScore(userId);
+      
+      res.json({
+        user,
+        photos,
+        achievements,
+        voteScore,
+      });
+    } catch (error) {
+      console.error("Error fetching full profile:", error);
+      res.status(500).json({ message: "Failed to fetch profile" });
+    }
+  });
+
+  // Get another user's profile
+  app.get('/api/users/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.params.id;
+      const user = await storage.getUser(userId);
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      const photos = await storage.getUserPhotos(userId);
+      const voteScore = await storage.getUserVoteScore(userId);
+      
+      res.json({
+        user,
+        photos,
+        voteScore,
+      });
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Get all users for browsing (Drift)
+  app.get('/api/users', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const users = await storage.getAllUsers(userId);
+      res.json(users);
+    } catch (error) {
+      console.error("Error fetching users:", error);
+      res.status(500).json({ message: "Failed to fetch users" });
+    }
+  });
+
+  // Get users for voting
+  app.get('/api/votes/next', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const limit = parseInt(req.query.limit as string) || 10;
+      const users = await storage.getUsersForVoting(userId, limit);
+      res.json(users);
+    } catch (error) {
+      console.error("Error fetching users for voting:", error);
+      res.status(500).json({ message: "Failed to fetch users" });
+    }
+  });
+
+  // ===== THEATER ROUTES =====
+
+  app.get('/api/theater/rooms', async (req, res) => {
+    try {
+      let rooms = await storage.getTheaterRooms();
+      
+      // Seed default rooms if none exist
+      if (rooms.length === 0) {
+        await storage.createTheaterRoom({ name: "VIP Lounge", description: "Exclusive verified member chat", icon: "star" });
+        await storage.createTheaterRoom({ name: "Hot Takes", description: "Real and unfiltered discussions", icon: "users" });
+        await storage.createTheaterRoom({ name: "Late Night Chat", description: "After hours hangout for night owls", icon: "clock" });
+        rooms = await storage.getTheaterRooms();
+      }
+      
+      res.json(rooms);
+    } catch (error) {
+      console.error("Error fetching rooms:", error);
+      res.status(500).json({ message: "Failed to fetch rooms" });
+    }
+  });
+
+  app.get('/api/theater/rooms/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const roomId = parseInt(req.params.id);
+      const room = await storage.getTheaterRoom(roomId);
+      
+      if (!room) {
+        return res.status(404).json({ message: "Room not found" });
+      }
+      
+      res.json(room);
+    } catch (error) {
+      console.error("Error fetching room:", error);
+      res.status(500).json({ message: "Failed to fetch room" });
+    }
+  });
+
+  app.get('/api/theater/rooms/:id/messages', isAuthenticated, async (req: any, res) => {
+    try {
+      const roomId = parseInt(req.params.id);
+      const limit = parseInt(req.query.limit as string) || 50;
+      const messages = await storage.getTheaterMessages(roomId, limit);
+      res.json(messages);
+    } catch (error) {
+      console.error("Error fetching messages:", error);
+      res.status(500).json({ message: "Failed to fetch messages" });
+    }
+  });
+
+  app.post('/api/theater/rooms/:id/messages', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const roomId = parseInt(req.params.id);
+      const { content } = req.body;
+      
+      if (!content || content.trim().length === 0) {
+        return res.status(400).json({ message: "Message content required" });
+      }
+      
+      const message = await storage.createTheaterMessage({
+        roomId,
+        senderId: userId,
+        content: content.trim(),
+      });
+      
+      res.status(201).json(message);
+    } catch (error) {
+      console.error("Error creating message:", error);
+      res.status(500).json({ message: "Failed to send message" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

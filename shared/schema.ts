@@ -477,3 +477,75 @@ export const poolPartyVotesRelations = relations(poolPartyVotes, ({ one }) => ({
     references: [users.id],
   }),
 }));
+
+// Profile photos table (for multiple photos per user)
+export const profilePhotos = pgTable("profile_photos", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  imageUrl: text("image_url").notNull(),
+  sortOrder: integer("sort_order").default(0).notNull(),
+  isMain: boolean("is_main").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertProfilePhotoSchema = createInsertSchema(profilePhotos).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertProfilePhoto = z.infer<typeof insertProfilePhotoSchema>;
+export type ProfilePhoto = typeof profilePhotos.$inferSelect;
+
+export const profilePhotosRelations = relations(profilePhotos, ({ one }) => ({
+  user: one(users, {
+    fields: [profilePhotos.userId],
+    references: [users.id],
+  }),
+}));
+
+// Theater rooms table
+export const theaterRooms = pgTable("theater_rooms", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  icon: varchar("icon").default("users"),
+  isPrivate: boolean("is_private").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertTheaterRoomSchema = createInsertSchema(theaterRooms).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertTheaterRoom = z.infer<typeof insertTheaterRoomSchema>;
+export type TheaterRoom = typeof theaterRooms.$inferSelect;
+
+// Theater messages table
+export const theaterMessages = pgTable("theater_messages", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  roomId: integer("room_id").notNull().references(() => theaterRooms.id, { onDelete: "cascade" }),
+  senderId: varchar("sender_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  content: text("content").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertTheaterMessageSchema = createInsertSchema(theaterMessages).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertTheaterMessage = z.infer<typeof insertTheaterMessageSchema>;
+export type TheaterMessage = typeof theaterMessages.$inferSelect;
+
+export const theaterRoomsRelations = relations(theaterRooms, ({ many }) => ({
+  messages: many(theaterMessages),
+}));
+
+export const theaterMessagesRelations = relations(theaterMessages, ({ one }) => ({
+  room: one(theaterRooms, {
+    fields: [theaterMessages.roomId],
+    references: [theaterRooms.id],
+  }),
+  sender: one(users, {
+    fields: [theaterMessages.senderId],
+    references: [users.id],
+  }),
+}));
