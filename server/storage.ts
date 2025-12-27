@@ -13,6 +13,9 @@ import {
   poolPartyVotes,
   gameScores,
   achievements,
+  profilePhotos,
+  theaterRooms,
+  theaterMessages,
   type User,
   type UpsertUser,
   type Match,
@@ -41,6 +44,12 @@ import {
   type InsertGameScore,
   type Achievement,
   type InsertAchievement,
+  type ProfilePhoto,
+  type InsertProfilePhoto,
+  type TheaterRoom,
+  type InsertTheaterRoom,
+  type TheaterMessage,
+  type InsertTheaterMessage,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, sql, desc, isNull, gt, lt } from "drizzle-orm";
@@ -124,6 +133,25 @@ export interface IStorage {
   // Achievement operations
   unlockAchievement(userId: string, achievementType: string): Promise<Achievement | null>;
   getUserAchievements(userId: string): Promise<Achievement[]>;
+
+  // Profile photo operations
+  addProfilePhoto(photo: InsertProfilePhoto): Promise<ProfilePhoto>;
+  getUserPhotos(userId: string): Promise<ProfilePhoto[]>;
+  deleteProfilePhoto(id: number, userId: string): Promise<void>;
+  setMainPhoto(id: number, userId: string): Promise<void>;
+
+  // Theater operations
+  getTheaterRooms(): Promise<TheaterRoom[]>;
+  getTheaterRoom(id: number): Promise<TheaterRoom | undefined>;
+  createTheaterRoom(room: InsertTheaterRoom): Promise<TheaterRoom>;
+  getTheaterMessages(roomId: number, limit?: number): Promise<Array<TheaterMessage & { sender: User }>>;
+  createTheaterMessage(message: InsertTheaterMessage): Promise<TheaterMessage>;
+
+  // Get users for voting (random users excluding self and already voted)
+  getUsersForVoting(userId: string, limit: number): Promise<User[]>;
+  
+  // Get all users for browsing
+  getAllUsers(excludeUserId: string): Promise<User[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -882,6 +910,115 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(achievements)
       .where(eq(achievements.userId, userId));
+  }
+
+  // Profile photo operations
+  async addProfilePhoto(photoData: InsertProfilePhoto): Promise<ProfilePhoto> {
+    const [photo] = await db
+      .insert(profilePhotos)
+      .values(photoData as any)
+      .returning();
+    return photo;
+  }
+
+  async getUserPhotos(userId: string): Promise<ProfilePhoto[]> {
+    return await db
+      .select()
+      .from(profilePhotos)
+      .where(eq(profilePhotos.userId, userId))
+      .orderBy(profilePhotos.sortOrder);
+  }
+
+  async deleteProfilePhoto(id: number, userId: string): Promise<void> {
+    await db
+      .delete(profilePhotos)
+      .where(and(eq(profilePhotos.id, id), eq(profilePhotos.userId, userId)));
+  }
+
+  async setMainPhoto(id: number, userId: string): Promise<void> {
+    // First, unset all main photos for user
+    await db
+      .update(profilePhotos)
+      .set({ isMain: false })
+      .where(eq(profilePhotos.userId, userId));
+    
+    // Then set the selected photo as main
+    await db
+      .update(profilePhotos)
+      .set({ isMain: true })
+      .where(and(eq(profilePhotos.id, id), eq(profilePhotos.userId, userId)));
+  }
+
+  // Theater operations
+  async getTheaterRooms(): Promise<TheaterRoom[]> {
+    return await db.select().from(theaterRooms).orderBy(theaterRooms.id);
+  }
+
+  async getTheaterRoom(id: number): Promise<TheaterRoom | undefined> {
+    const [room] = await db.select().from(theaterRooms).where(eq(theaterRooms.id, id));
+    return room;
+  }
+
+  async createTheaterRoom(roomData: InsertTheaterRoom): Promise<TheaterRoom> {
+    const [room] = await db.insert(theaterRooms).values(roomData as any).returning();
+    return room;
+  }
+
+  async getTheaterMessages(roomId: number, limit: number = 50): Promise<Array<TheaterMessage & { sender: User }>> {
+    const results = await db
+      .select()
+      .from(theaterMessages)
+      .innerJoin(users, eq(theaterMessages.senderId, users.id))
+      .where(eq(theaterMessages.roomId, roomId))
+      .orderBy(desc(theaterMessages.createdAt))
+      .limit(limit);
+    
+    return results.map(r => ({
+      ...r.theater_messages,
+      sender: r.users
+    })).reverse();
+  }
+
+  async createTheaterMessage(messageData: InsertTheaterMessage): Promise<TheaterMessage> {
+    const [message] = await db
+      .insert(theaterMessages)
+      .values(messageData as any)
+      .returning();
+    return message;
+  }
+
+  // Get users for voting (excluding self and already voted on)
+  async getUsersForVoting(userId: string, limit: number): Promise<User[]> {
+    const votedUserIds = db
+      .select({ targetId: votes.targetId })
+      .from(votes)
+      .where(eq(votes.voterId, userId));
+
+    return await db
+      .select()
+      .from(users)
+      .where(
+        and(
+          sql`${users.id} != ${userId}`,
+          sql`${users.id} NOT IN (${votedUserIds})`,
+          sql`${users.age} IS NOT NULL`
+        )
+      )
+      .limit(limit);
+  }
+
+  // Get all users for browsing
+  async getAllUsers(excludeUserId: string): Promise<User[]> {
+    return await db
+      .select()
+      .from(users)
+      .where(
+        and(
+          sql`${users.id} != ${excludeUserId}`,
+          sql`${users.age} IS NOT NULL`
+        )
+      )
+      .orderBy(desc(users.lastActive));
   }
 }
 
