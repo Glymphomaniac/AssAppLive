@@ -9,19 +9,13 @@ import { ArrowLeft, Trophy, Flame, Star } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 
 interface LeaderboardUser {
-  user: {
-    id: string;
-    firstName: string | null;
-    profileImageUrl: string | null;
-    selfieImageUrl: string | null;
-    trustScore: number;
-    trustTier: string;
-  };
-  score: {
-    fireCount: number;
-    iceCount: number;
-    rating: number;
-  };
+  id: string;
+  firstName: string | null;
+  profileImageUrl: string | null;
+  selfieImageUrl: string | null;
+  trustScore: number;
+  trustTier: string;
+  score: number;
 }
 
 const tierColors: Record<string, { bg: string; text: string; border: string }> = {
@@ -95,17 +89,17 @@ export default function Pride() {
               <CardContent>
                 <div className="flex items-center gap-4">
                   <Avatar className="w-16 h-16 border-2 border-primary">
-                    <AvatarImage src={user.profileImageUrl || user.selfieImageUrl || undefined} />
-                    <AvatarFallback>{user.firstName?.[0] || "?"}</AvatarFallback>
+                    <AvatarImage src={user?.profileImageUrl || user?.selfieImageUrl || undefined} />
+                    <AvatarFallback>{user?.firstName?.[0] || "?"}</AvatarFallback>
                   </Avatar>
                   <div className="flex-1">
                     <h3 className="text-2xl font-bold" data-testid="text-user-name">
-                      {user.firstName}, {user.age}
+                      {user?.firstName}, {user?.age}
                     </h3>
                     <div className="flex items-center gap-4 mt-2 text-sm">
                       <span className="flex items-center gap-1">
                         <Star className="w-4 h-4 text-yellow-500" />
-                        Trust Score: {user.trustScore}
+                        Trust Score: {user?.trustScore}
                       </span>
                     </div>
                   </div>
@@ -125,11 +119,11 @@ export default function Pride() {
             <div className="text-center text-gray-400 py-8">No rankings yet. Be the first!</div>
           ) : (
             leaderboard.map((entry, index) => {
-              const tierInfo = getTierInfo(entry.user.trustTier || "basic");
-              const userImage = entry.user.profileImageUrl || entry.user.selfieImageUrl;
+              const tierInfo = getTierInfo(entry.trustTier || "basic");
+              const userImage = entry.profileImageUrl || entry.selfieImageUrl;
               return (
                 <motion.div
-                  key={entry.user.id}
+                  key={entry.id}
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: index * 0.05 }}
@@ -146,42 +140,27 @@ export default function Pride() {
                           {userImage ? (
                             <AvatarImage src={userImage} />
                           ) : null}
-                          <AvatarFallback>{entry.user.firstName?.[0] || "?"}</AvatarFallback>
+                          <AvatarFallback>{entry.firstName?.[0] || "?"}</AvatarFallback>
                         </Avatar>
 
                         <div className="flex-1">
                           <h4 className="font-bold text-white" data-testid={`rank-name-${index}`}>
-                            {entry.user.firstName || "Anonymous"}
+                            {entry.firstName || "Anonymous"}
                           </h4>
                           <div className="flex items-center gap-3 mt-1 text-xs text-gray-400">
                             <span className="flex items-center gap-1">
                               <Star className="w-3 h-3 text-yellow-500" />
-                              Trust: {entry.user.trustScore}
+                              Trust: {entry.trustScore}
                             </span>
                           </div>
                         </div>
 
                         <div className="text-right">
-                          <div className="flex items-center gap-3 justify-end">
-                            <div className="text-center">
-                              <div className="text-lg font-bold text-orange-500 flex items-center gap-1" data-testid={`rank-fire-${index}`}>
-                                <Flame className="w-4 h-4" />
-                                {entry.score.fireCount || 0}
-                              </div>
-                              <div className="text-xs text-gray-500">Fire</div>
+                          <div className="text-center">
+                            <div className="text-xl font-bold text-primary" data-testid={`rank-score-${index}`}>
+                              {entry.score?.toFixed(1) || "0.0"}
                             </div>
-                            <div className="text-center">
-                              <div className="text-lg font-bold text-cyan-400 flex items-center gap-1" data-testid={`rank-ice-${index}`}>
-                                ❄️ {entry.score.iceCount || 0}
-                              </div>
-                              <div className="text-xs text-gray-500">Ice</div>
-                            </div>
-                            <div className="text-center">
-                              <div className="text-lg font-bold text-primary" data-testid={`rank-score-${index}`}>
-                                {entry.score.rating?.toFixed(1) || "0.0"}
-                              </div>
-                              <div className="text-xs text-gray-500">Score</div>
-                            </div>
+                            <div className="text-xs text-gray-500">Score</div>
                           </div>
                         </div>
                       </div>
