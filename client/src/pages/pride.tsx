@@ -1,46 +1,89 @@
-import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Trophy, Flame, Star } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
+import { ArrowLeft, Star, Shield, Award, CheckCircle, Lock, Sparkles } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 
-interface LeaderboardUser {
-  id: string;
-  firstName: string | null;
-  profileImageUrl: string | null;
-  selfieImageUrl: string | null;
-  trustScore: number;
-  trustTier: string;
-  score: number;
-}
-
-const tierColors: Record<string, { bg: string; text: string; border: string }> = {
-  gold: { bg: "bg-yellow-500/20", text: "text-yellow-400", border: "border-yellow-500/50" },
-  silver: { bg: "bg-gray-400/20", text: "text-gray-300", border: "border-gray-400/50" },
-  bronze: { bg: "bg-orange-600/20", text: "text-orange-400", border: "border-orange-600/50" },
-  verified: { bg: "bg-green-500/20", text: "text-green-400", border: "border-green-500/50" },
-  basic: { bg: "bg-blue-500/20", text: "text-blue-400", border: "border-blue-500/50" },
-};
+const tiers = [
+  {
+    name: "Taint",
+    level: 1,
+    color: "from-gray-600 to-gray-800",
+    borderColor: "border-gray-500",
+    textColor: "text-gray-300",
+    icon: Shield,
+    description: "Entry level member",
+    requirements: [
+      { text: "Create account", done: true },
+      { text: "Complete basic profile", done: true },
+    ],
+    benefits: [
+      "Access to Radar",
+      "Basic matching",
+      "Limited messages per day",
+    ],
+  },
+  {
+    name: "Tip",
+    level: 2,
+    color: "from-purple-600 to-purple-800",
+    borderColor: "border-purple-500",
+    textColor: "text-purple-300",
+    icon: Award,
+    description: "Verified member with enhanced access",
+    requirements: [
+      { text: "Photo verification", done: false },
+      { text: "Age verification", done: false },
+      { text: "10+ days active", done: false },
+    ],
+    benefits: [
+      "Unlimited messages",
+      "See who viewed you",
+      "Priority in Radar",
+      "Access to Drift",
+    ],
+  },
+  {
+    name: "DarkStar",
+    level: 3,
+    color: "from-yellow-500 to-orange-600",
+    borderColor: "border-yellow-400",
+    textColor: "text-yellow-300",
+    icon: Sparkles,
+    description: "Elite verified member - Full access",
+    requirements: [
+      { text: "All Tip requirements", done: false },
+      { text: "Trust score 70+", done: false },
+      { text: "3+ peer attestations", done: false },
+      { text: "Community approved", done: false },
+    ],
+    benefits: [
+      "VIP Theater access",
+      "Go live anytime",
+      "Featured in Drift",
+      "Exclusive events",
+      "DarkStar badge",
+    ],
+  },
+];
 
 export default function Pride() {
   const { user } = useAuth();
-
-  const { data: leaderboard = [], isLoading } = useQuery({
-    queryKey: ["/api/votes/leaderboard"],
-    queryFn: async () => {
-      const res = await fetch("/api/votes/leaderboard?limit=10", { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch leaderboard");
-      return res.json() as Promise<LeaderboardUser[]>;
-    },
-  });
-
-  const getTierInfo = (tier: string) => {
-    return tierColors[tier.toLowerCase()] || tierColors.basic;
+  
+  const getUserTierLevel = () => {
+    if (!user) return 1;
+    const score = user.trustScore || 0;
+    if (score >= 70 && user.photoVerified) return 3;
+    if (score >= 40 || user.photoVerified) return 2;
+    return 1;
   };
+
+  const currentTierLevel = getUserTierLevel();
+  const currentTier = tiers[currentTierLevel - 1];
+  const progress = ((user?.trustScore || 0) / 100) * 100;
 
   return (
     <div className="min-h-screen bg-black text-white font-sans">
@@ -51,144 +94,165 @@ export default function Pride() {
               <ArrowLeft className="w-5 h-5" />
             </Button>
           </Link>
-          <h1 className="font-display font-bold text-xl tracking-tighter">PRIDE LEADERBOARD</h1>
+          <h1 className="font-display font-bold text-xl tracking-tighter">PRIDE</h1>
           <div className="w-10" />
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-12 max-w-3xl">
+      <main className="container mx-auto px-4 py-8 max-w-2xl">
+        {/* Current Status */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="text-center mb-12"
+          className="text-center mb-8"
         >
-          <h2 className="text-4xl font-display font-black uppercase mb-2">
-            Community <span className="text-primary">Rankings</span>
+          <h2 className="text-3xl font-display font-black uppercase mb-2">
+            Your <span className="text-primary">Status</span>
           </h2>
           <p className="text-gray-400">
-            Top rated members based on BootyVote™ scores
+            Level up your reputation to unlock more features
           </p>
         </motion.div>
 
-        {/* Your Stats */}
-        {user && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="mb-12"
-          >
-            <Card className={`${getTierInfo(user.trustTier || "basic").bg} border ${getTierInfo(user.trustTier || "basic").border}`}>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-mono text-gray-400">YOUR RANK</span>
-                  <Badge className={getTierInfo(user.trustTier || "basic").text}>
-                    {(user.trustTier || "basic").toUpperCase()}
-                  </Badge>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-center gap-4">
-                  <Avatar className="w-16 h-16 border-2 border-primary">
-                    <AvatarImage src={user?.profileImageUrl || user?.selfieImageUrl || undefined} />
-                    <AvatarFallback>{user?.firstName?.[0] || "?"}</AvatarFallback>
-                  </Avatar>
-                  <div className="flex-1">
-                    <h3 className="text-2xl font-bold" data-testid="text-user-name">
-                      {user?.firstName}, {user?.age}
+        {/* Current Tier Card */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="mb-8"
+        >
+          <Card className={`bg-gradient-to-br ${currentTier.color} border-2 ${currentTier.borderColor}`}>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <currentTier.icon className={`w-8 h-8 ${currentTier.textColor}`} />
+                  <div>
+                    <h3 className="text-2xl font-display font-black" data-testid="text-current-tier">
+                      {currentTier.name}
                     </h3>
-                    <div className="flex items-center gap-4 mt-2 text-sm">
-                      <span className="flex items-center gap-1">
-                        <Star className="w-4 h-4 text-yellow-500" />
-                        Trust Score: {user?.trustScore}
-                      </span>
-                    </div>
+                    <p className="text-sm text-white/70">{currentTier.description}</p>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
-          </motion.div>
-        )}
+                <Badge className={`${currentTier.textColor} bg-black/30 text-lg px-4 py-1`}>
+                  Level {currentTier.level}
+                </Badge>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div>
+                  <div className="flex justify-between text-sm mb-2">
+                    <span className="text-white/70">Trust Score</span>
+                    <span className="font-bold" data-testid="text-trust-score">{user?.trustScore || 0}/100</span>
+                  </div>
+                  <Progress value={progress} className="h-2" />
+                </div>
+                
+                <div className="pt-4 border-t border-white/20">
+                  <h4 className="font-bold mb-2">Your Benefits</h4>
+                  <ul className="space-y-1">
+                    {currentTier.benefits.map((benefit, i) => (
+                      <li key={i} className="flex items-center gap-2 text-sm text-white/80">
+                        <CheckCircle className="w-4 h-4 text-green-400" />
+                        {benefit}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
 
-        {/* Leaderboard */}
-        <div className="space-y-3">
-          <h3 className="text-xl font-bold mb-4">Top Members</h3>
+        {/* All Tiers */}
+        <div className="space-y-4">
+          <h3 className="text-xl font-bold">All Tiers</h3>
           
-          {isLoading ? (
-            <div className="text-center text-gray-400 py-8">Loading leaderboard...</div>
-          ) : leaderboard.length === 0 ? (
-            <div className="text-center text-gray-400 py-8">No rankings yet. Be the first!</div>
-          ) : (
-            leaderboard.map((entry, index) => {
-              const tierInfo = getTierInfo(entry.trustTier || "basic");
-              const userImage = entry.profileImageUrl || entry.selfieImageUrl;
-              return (
-                <motion.div
-                  key={entry.id}
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: index * 0.05 }}
-                  data-testid={`leaderboard-entry-${index}`}
-                >
-                  <Card className={`${tierInfo.bg} border ${tierInfo.border} hover:border-primary/50 transition-colors`}>
-                    <CardContent className="p-4">
-                      <div className="flex items-center gap-4">
-                        <div className="text-3xl font-display font-black text-primary w-12 text-center">
-                          #{index + 1}
+          {tiers.map((tier, index) => {
+            const isUnlocked = currentTierLevel >= tier.level;
+            const isCurrent = currentTierLevel === tier.level;
+            const Icon = tier.icon;
+            
+            return (
+              <motion.div
+                key={tier.name}
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: index * 0.1 }}
+                data-testid={`tier-card-${tier.name.toLowerCase()}`}
+              >
+                <Card className={`${isUnlocked ? `bg-gradient-to-r ${tier.color}` : 'bg-white/5'} border ${isCurrent ? tier.borderColor : 'border-white/10'} ${isCurrent ? 'ring-2 ring-primary' : ''}`}>
+                  <CardContent className="p-4">
+                    <div className="flex items-start gap-4">
+                      <div className={`p-3 rounded-full ${isUnlocked ? 'bg-white/20' : 'bg-white/5'}`}>
+                        {isUnlocked ? (
+                          <Icon className={`w-6 h-6 ${tier.textColor}`} />
+                        ) : (
+                          <Lock className="w-6 h-6 text-gray-500" />
+                        )}
+                      </div>
+                      
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <h4 className={`font-bold text-lg ${isUnlocked ? 'text-white' : 'text-gray-500'}`}>
+                            {tier.name}
+                          </h4>
+                          {isCurrent && (
+                            <Badge className="bg-primary text-xs">CURRENT</Badge>
+                          )}
+                          {isUnlocked && !isCurrent && (
+                            <Badge variant="outline" className="text-green-400 border-green-400/50 text-xs">UNLOCKED</Badge>
+                          )}
                         </div>
                         
-                        <Avatar className="w-12 h-12 border-2 border-primary/30">
-                          {userImage ? (
-                            <AvatarImage src={userImage} />
-                          ) : null}
-                          <AvatarFallback>{entry.firstName?.[0] || "?"}</AvatarFallback>
-                        </Avatar>
-
-                        <div className="flex-1">
-                          <h4 className="font-bold text-white" data-testid={`rank-name-${index}`}>
-                            {entry.firstName || "Anonymous"}
-                          </h4>
-                          <div className="flex items-center gap-3 mt-1 text-xs text-gray-400">
-                            <span className="flex items-center gap-1">
-                              <Star className="w-3 h-3 text-yellow-500" />
-                              Trust: {entry.trustScore}
-                            </span>
+                        <p className={`text-sm ${isUnlocked ? 'text-white/70' : 'text-gray-600'}`}>
+                          {tier.description}
+                        </p>
+                        
+                        {!isUnlocked && (
+                          <div className="mt-3">
+                            <p className="text-xs text-gray-500 mb-2">Requirements:</p>
+                            <ul className="space-y-1">
+                              {tier.requirements.map((req, i) => (
+                                <li key={i} className="flex items-center gap-2 text-xs text-gray-500">
+                                  {req.done ? (
+                                    <CheckCircle className="w-3 h-3 text-green-500" />
+                                  ) : (
+                                    <div className="w-3 h-3 rounded-full border border-gray-600" />
+                                  )}
+                                  {req.text}
+                                </li>
+                              ))}
+                            </ul>
                           </div>
-                        </div>
-
-                        <div className="text-right">
-                          <div className="text-center">
-                            <div className="text-xl font-bold text-primary" data-testid={`rank-score-${index}`}>
-                              {entry.score?.toFixed(1) || "0.0"}
-                            </div>
-                            <div className="text-xs text-gray-500">Score</div>
-                          </div>
-                        </div>
+                        )}
                       </div>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              );
-            })
-          )}
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            );
+          })}
         </div>
 
-        {/* Tier Legend */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.3 }}
-          className="mt-12 pt-8 border-t border-white/10"
-        >
-          <h3 className="text-sm font-bold text-gray-400 uppercase tracking-widest mb-4">Tier System</h3>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-            {Object.entries(tierColors).map(([tier, colors]) => (
-              <div key={tier} className={`${colors.bg} border ${colors.border} rounded-lg p-3`}>
-                <div className={`text-sm font-bold ${colors.text}`}>{tier.toUpperCase()}</div>
-                <div className="text-xs text-gray-400 mt-1">Reputation tier</div>
-              </div>
-            ))}
-          </div>
-        </motion.div>
+        {/* Level Up CTA */}
+        {currentTierLevel < 3 && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.5 }}
+            className="mt-8 text-center"
+          >
+            <Link href="/verification">
+              <Button className="bg-primary hover:bg-primary/80 text-lg px-8 py-6" data-testid="button-level-up">
+                <Star className="w-5 h-5 mr-2" />
+                Level Up Now
+              </Button>
+            </Link>
+            <p className="text-sm text-gray-500 mt-2">
+              Complete verification to unlock the next tier
+            </p>
+          </motion.div>
+        )}
       </main>
     </div>
   );

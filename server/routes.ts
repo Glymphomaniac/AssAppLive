@@ -1000,22 +1000,94 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const roomId = parseInt(req.params.id);
-      const { content } = req.body;
+      const { content, mediaUrl } = req.body;
       
-      if (!content || content.trim().length === 0) {
-        return res.status(400).json({ message: "Message content required" });
+      if ((!content || content.trim().length === 0) && !mediaUrl) {
+        return res.status(400).json({ message: "Message content or media required" });
+      }
+      
+      // Detect media type from URL
+      let mediaType: string | undefined = undefined;
+      if (mediaUrl) {
+        const lowerUrl = mediaUrl.toLowerCase();
+        if (lowerUrl.match(/\.(mp4|webm|mov|avi)(\?|$)/)) {
+          mediaType = "video";
+        } else if (lowerUrl.match(/\.(jpg|jpeg|png|gif|webp)(\?|$)/)) {
+          mediaType = "image";
+        } else {
+          mediaType = "image"; // Default to image
+        }
       }
       
       const message = await storage.createTheaterMessage({
         roomId,
         senderId: userId,
-        content: content.trim(),
+        content: content?.trim() || "",
+        mediaUrl: mediaUrl || undefined,
+        mediaType,
       });
       
       res.status(201).json(message);
     } catch (error) {
       console.error("Error creating message:", error);
       res.status(500).json({ message: "Failed to send message" });
+    }
+  });
+
+  // ===== MOOD MATCH ROUTES =====
+
+  app.post('/api/mood', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { mood } = req.body;
+      
+      if (!mood) {
+        return res.status(400).json({ message: "Mood is required" });
+      }
+      
+      const validMoods = ["horny", "cuddle", "chill", "date", "hangout"];
+      if (!validMoods.includes(mood)) {
+        return res.status(400).json({ message: "Invalid mood" });
+      }
+      
+      await storage.upsertUser({
+        id: userId,
+        status: mood,
+      });
+      
+      res.json({ success: true, mood });
+    } catch (error) {
+      console.error("Error setting mood:", error);
+      res.status(500).json({ message: "Failed to set mood" });
+    }
+  });
+
+  app.get('/api/mood/matches', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { mood } = req.query;
+      
+      if (!mood) {
+        return res.status(400).json({ message: "Mood query param required" });
+      }
+      
+      const allUsers = await storage.getAllUsers(userId);
+      const moodMatches = allUsers
+        .filter(u => u.status === mood)
+        .map(u => ({
+          id: u.id,
+          firstName: u.firstName,
+          profileImageUrl: u.profileImageUrl,
+          selfieImageUrl: u.selfieImageUrl,
+          bio: u.bio,
+          mood: u.status,
+          trustScore: u.trustScore,
+        }));
+      
+      res.json(moodMatches);
+    } catch (error) {
+      console.error("Error fetching mood matches:", error);
+      res.status(500).json({ message: "Failed to fetch matches" });
     }
   });
 

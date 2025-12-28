@@ -18,6 +18,7 @@ import TierSelection from "@/pages/tier-selection";
 import Subscribe from "@/pages/subscribe";
 import EliteApply from "@/pages/elite-apply";
 import Profile from "@/pages/profile";
+import MoodMatch from "@/pages/mood-match";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -72,6 +73,7 @@ function Router() {
       <Route path="/subscribe/:tierId" component={Subscribe} />
       <Route path="/elite-apply" component={EliteApply} />
       <Route path="/profile" component={Profile} />
+      <Route path="/mood" component={MoodMatch} />
       <Route component={NotFound} />
     </Switch>
   );
