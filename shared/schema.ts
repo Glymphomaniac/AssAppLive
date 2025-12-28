@@ -525,6 +525,8 @@ export const theaterMessages = pgTable("theater_messages", {
   roomId: integer("room_id").notNull().references(() => theaterRooms.id, { onDelete: "cascade" }),
   senderId: varchar("sender_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   content: text("content").notNull(),
+  mediaUrl: varchar("media_url"),
+  mediaType: varchar("media_type"), // "image" or "video"
   createdAt: timestamp("created_at").defaultNow(),
 });
 
