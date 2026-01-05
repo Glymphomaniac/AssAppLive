@@ -15,7 +15,7 @@ const tiers = [
     borderColor: "border-gray-500",
     textColor: "text-gray-300",
     icon: Shield,
-    description: "Entry level member",
+    description: "Entry level member - FREE for first 6 months!",
     requirements: [
       { text: "Create account", done: true },
       { text: "Complete basic profile", done: true },
@@ -24,6 +24,7 @@ const tiers = [
       "Access to Radar",
       "Basic matching",
       "Limited messages per day",
+      "Alumni status eligibility",
     ],
   },
   {
@@ -33,7 +34,7 @@ const tiers = [
     borderColor: "border-purple-500",
     textColor: "text-purple-300",
     icon: Award,
-    description: "Verified member with enhanced access",
+    description: "Verified member - FREE for first 6 months!",
     requirements: [
       { text: "Photo verification", done: false },
       { text: "Age verification", done: false },
@@ -44,6 +45,7 @@ const tiers = [
       "See who viewed you",
       "Priority in Radar",
       "Access to Drift",
+      "Alumni status eligibility",
     ],
   },
   {
@@ -100,6 +102,51 @@ export default function Pride() {
       </header>
 
       <main className="container mx-auto px-4 py-8 max-w-2xl">
+        {/* Alumni Banner */}
+        {user?.isAlumni && (
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mb-8"
+          >
+            <Card className="bg-gradient-to-r from-yellow-500/20 to-orange-500/20 border-yellow-500/50">
+              <CardContent className="p-4 flex items-center gap-4">
+                <div className="p-2 bg-yellow-500 rounded-full">
+                  <Star className="w-5 h-5 text-black" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-yellow-500">ALUMNI STATUS GRANTED</h4>
+                  <p className="text-sm text-gray-300">
+                    You're immune to future price changes. Permanent "Just the Tip" access unlocked.
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
+
+        {!user?.isAlumni && (
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mb-8"
+          >
+            <Card className="bg-blue-500/10 border-blue-500/30">
+              <CardContent className="p-4">
+                <div className="flex items-center gap-3 mb-2">
+                  <Sparkles className="w-5 h-5 text-blue-400" />
+                  <h4 className="font-bold text-blue-400 uppercase tracking-wider">Early Access Promo</h4>
+                </div>
+                <p className="text-sm text-gray-300">
+                  Join now and get 6 months of <strong>Taint & Tip FREE</strong>. 
+                  Early members will be grandfathered as <strong>Alumni</strong> with 
+                  permanent "Just the Tip" status!
+                </p>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
+
         {/* Current Status */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}

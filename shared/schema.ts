@@ -50,6 +50,9 @@ export const users = pgTable("users", {
   trustTier: varchar("trust_tier").default("basic").notNull(), // basic, verified, gold
   invitesRemaining: integer("invites_remaining").default(3).notNull(),
   invitesResetAt: timestamp("invites_reset_at").defaultNow(),
+  // Alumni status & Free tier logic
+  isAlumni: boolean("is_alumni").default(false).notNull(),
+  alumniStatusGrantedAt: timestamp("alumni_status_granted_at"),
   // Verification proofs
   photoVerified: boolean("photo_verified").default(false).notNull(),
   photoVerifiedAt: timestamp("photo_verified_at"),
