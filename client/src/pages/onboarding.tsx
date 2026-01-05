@@ -168,19 +168,17 @@ export default function Onboarding() {
         animate={{ opacity: 1, y: 0 }}
         className="w-full max-w-md"
       >
-        <Card className="bg-black/40 backdrop-blur-2xl border-white/5 shadow-[0_0_50px_-12px_rgba(var(--primary),0.2)]">
-          <CardHeader className="pt-8">
-            <CardTitle className="text-4xl font-display font-black tracking-tighter text-center uppercase italic">
-              Welcome to <span className="text-primary drop-shadow-[0_0_10px_rgba(var(--primary),0.5)]">ASSAPP</span>
+        <Card className="bg-card/80 backdrop-blur-xl border-white/10">
+          <CardHeader>
+            <CardTitle className="text-3xl font-display text-center">
+              Welcome to <span className="text-primary">ASSAPP</span>
             </CardTitle>
-            <div className="flex justify-center gap-1.5 mt-6">
+            <div className="flex justify-center gap-2 mt-4">
               {steps.map((s, i) => (
                 <div
                   key={s}
-                  className={`h-1.5 w-10 rounded-full transition-all duration-500 ${
-                    i <= currentStepIndex 
-                      ? "bg-primary shadow-[0_0_8px_rgba(var(--primary),0.6)]" 
-                      : "bg-white/10"
+                  className={`h-1 w-12 rounded-full transition-colors ${
+                    i <= currentStepIndex ? "bg-primary" : "bg-white/20"
                   }`}
                 />
               ))}

@@ -147,16 +147,13 @@ export default function AppPreview() {
         <motion.div 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="text-center space-y-6"
+            className="text-center space-y-4"
         >
-            <div className="inline-block px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 mb-4">
-              <span className="text-primary text-xs font-mono font-bold tracking-[0.2em] uppercase">System Online • Beta 1.0.4</span>
-            </div>
-            <h1 className="text-5xl md:text-8xl font-display font-black uppercase italic tracking-tighter leading-none">
-                Welcome <span className="text-primary drop-shadow-[0_0_20px_rgba(var(--primary),0.4)]">Back</span>
+            <h1 className="text-4xl md:text-6xl font-display font-black uppercase italic tracking-tighter">
+                Welcome back!
             </h1>
-            <p className="text-gray-400 text-lg md:text-2xl font-heading max-w-2xl mx-auto font-light leading-relaxed">
-                The city is alive. <span className="text-white font-medium">Explore the network</span> or upgrade your access in <Link href="/tiers" className="text-primary hover:text-primary/80 transition-colors border-b border-primary/30">Tier Selection</Link>.
+            <p className="text-gray-400 text-lg md:text-xl font-heading max-w-2xl mx-auto">
+                Use the navigation buttons above to explore the app. Want to change your membership? Head to <Link href="/tiers" className="text-primary hover:text-primary/80">Tier Selection</Link>.
             </p>
         </motion.div>
       </main>
