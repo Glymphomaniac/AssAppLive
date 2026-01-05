@@ -99,22 +99,22 @@ export default function RadarMatch() {
 
       {/* RADAR SCANNER EFFECT */}
       <div className="absolute inset-0 z-0 flex items-center justify-center pointer-events-none">
-        <div className="relative w-[80vw] h-[80vw] md:w-[600px] md:h-[600px] rounded-full border border-primary/20 opacity-50">
+        <div className="relative w-[80vw] h-[80vw] md:w-[600px] md:h-[600px] rounded-full border border-primary/20 opacity-30 shadow-[0_0_100px_rgba(var(--primary),0.1)]">
             <div className="absolute inset-0 m-auto w-[75%] h-[75%] rounded-full border border-primary/10" />
             <div className="absolute inset-0 m-auto w-[50%] h-[50%] rounded-full border border-primary/10" />
             <div className="absolute inset-0 m-auto w-[25%] h-[25%] rounded-full border border-primary/10" />
             
             <motion.div 
-                className="absolute top-1/2 left-1/2 w-1/2 h-1 bg-gradient-to-r from-transparent to-primary/50 origin-left"
+                className="absolute top-1/2 left-1/2 w-1/2 h-1 bg-gradient-to-r from-transparent via-primary/30 to-primary origin-left"
                 animate={{ rotate: 360 }}
                 transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
                 style={{ marginTop: "-2px" }}
             >
-                <div className="absolute right-0 top-1/2 -translate-y-1/2 w-4 h-4 bg-primary rounded-full blur-md" />
+                <div className="absolute right-0 top-1/2 -translate-y-1/2 w-6 h-6 bg-primary rounded-full blur-xl" />
             </motion.div>
             
             <motion.div 
-                className="absolute inset-0 rounded-full bg-[conic-gradient(from_0deg,transparent_0deg,transparent_270deg,rgba(168,85,247,0.2)_360deg)]"
+                className="absolute inset-0 rounded-full bg-[conic-gradient(from_0deg,transparent_0deg,transparent_270deg,rgba(var(--primary),0.3)_360deg)]"
                 animate={{ rotate: 360 }}
                 transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
             />
