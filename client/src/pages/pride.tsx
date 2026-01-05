@@ -25,6 +25,7 @@ const tiers = [
       "Basic matching",
       "Limited messages per day",
       "Alumni status eligibility",
+      "Immune to future price changes",
     ],
   },
   {
@@ -66,6 +67,7 @@ const tiers = [
       "Priority in Radar",
       "Access to Drift",
       "Alumni status eligibility",
+      "Immune to future price changes",
     ],
   },
   {
