@@ -1,0 +1,34 @@
+{pkgs}: {
+  deps = [
+    pkgs.topicctl
+    pkgs.sbclPackages.floating-point-contractions
+    pkgs.sbclPackages.cl-xkeysym
+    pkgs.perl538Packages.MailMaildir
+    pkgs.haskellPackages.pokitdok
+    pkgs.haskellPackages.hsqml-demo-samples
+    pkgs.rocmPackages_6.tensile
+    pkgs.python312Packages.moreorless
+    pkgs.python311Packages.tldextract
+    pkgs.haskellPackages.hvect
+    pkgs.haskellPackages.conduit-zstd
+    pkgs.python311Packages.ipyxact
+    pkgs.rPackages.test3probe
+    pkgs.rPackages.wiqid
+    pkgs.rPackages.sleev
+    pkgs.haskellPackages.string-variants
+    pkgs.python312Packages.graphite-web
+    pkgs.mini-calc
+    pkgs.rPackages.hurricaneexposure
+    pkgs.rPackages.IterativeHardThresholding
+    pkgs.python312Packages.fabric
+    pkgs.vimPlugins.vim-pug
+    pkgs.sbclPackages.doplus
+    pkgs.luastatus
+    pkgs.libretro.fbneo
+    pkgs.swayidle
+    pkgs.python312Packages.python-lsp-black
+    pkgs.sbclPackages.parse-float
+    pkgs.perlPackages.PodMarkdown
+    pkgs.rPackages.rintrojs
+  ];
+}

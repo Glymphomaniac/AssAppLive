@@ -1,4 +1,4 @@
-modules = ["nodejs-20", "web", "postgresql-16"]
+modules = ["nodejs-20", "web", "postgresql-16", "dotnet-10.0", "angular-node-24", "bash", "bun-1.2", "cpp-clang14", "clojure-1.12", "elixir-1_18", "go-1.24", "gcloud", "haskell-ghc9.8", "java-graalvm22.3", "hermit-0.38.2", "lua-5.2", "nix", "nodejs-24", "php-8.4", "postgresql-17", "python-3.9", "python-base-3.13", "ruby-3.2", "rust-stable", "svelte-kit-node-20", "nodejs-with-prybar-18", "ruff", "python-with-prybar-3.10", "docker", "swift-5.8"]
 run = "npm run dev"
 hidden = [".config", ".git", "generated-icon.png", "node_modules", "dist"]
 
@@ -39,9 +39,11 @@ name = "Start application"
 author = "agent"
 
 [[workflows.workflow.tasks]]
+task = "packager.installForAll"
+
+[[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "npm run dev"
-waitForPort = 5000
+args = ""
 
 [agent]
 mockupState = "FULLSTACK"
