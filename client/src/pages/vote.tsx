@@ -162,20 +162,24 @@ export default function BootyVote() {
                             )}
                             <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent" />
                             
-                            <div className="absolute bottom-0 left-0 right-0 p-8 space-y-2">
-                                 <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-2">
-                                      <h2 className="text-4xl font-display font-bold" data-testid="text-current-name">
-                                        {currentProfile.firstName || "Anonymous"}
-                                      </h2>
-                                      {currentProfile.photoVerified && <DarkStarBadge className="w-6 h-6" />}
+                            <div className="absolute bottom-0 left-0 right-0 p-8 pt-20 bg-gradient-to-t from-black via-black/80 to-transparent">
+                                 <div className="flex items-end justify-between">
+                                    <div className="space-y-1">
+                                      <p className="text-primary text-xs font-mono font-bold tracking-[0.2em] uppercase opacity-70">Daily Contender</p>
+                                      <div className="flex items-center gap-3">
+                                        <h2 className="text-5xl font-display font-black italic tracking-tighter" data-testid="text-current-name">
+                                          {currentProfile.firstName || "Anonymous"}
+                                        </h2>
+                                        {currentProfile.photoVerified && <DarkStarBadge className="w-7 h-7" />}
+                                      </div>
                                     </div>
-                                    <Badge variant="outline" className="border-yellow-500/50 text-yellow-500">
-                                      <Shield className="w-3 h-3 mr-1" />
-                                      {currentProfile.trustScore}
-                                    </Badge>
+                                    <div className="flex flex-col items-end gap-2">
+                                      <Badge variant="outline" className="bg-yellow-500/10 border-yellow-500/50 text-yellow-500 font-mono font-bold px-3 py-1">
+                                        <Shield className="w-3.5 h-3.5 mr-1.5" />
+                                        {currentProfile.trustScore}
+                                      </Badge>
+                                    </div>
                                  </div>
-                                 <p className="text-gray-300 font-light">Daily Contender</p>
                             </div>
 
                             {/* Vote Feedback Overlay */}
