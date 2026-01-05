@@ -554,3 +554,435 @@ export const theaterMessagesRelations = relations(theaterMessages, ({ one }) => 
     references: [users.id],
   }),
 }));
+
+export const matchesRelations = relations(matches, ({ one, many }) => ({
+  user1: one(users, {
+    fields: [matches.userId1],
+    references: [users.id],
+    relationName: "initiator",
+  }),
+  user2: one(users, {
+    fields: [matches.userId2],
+    references: [users.id],
+    relationName: "receiver",
+  }),
+  messages: many(messages),
+}));
+
+export const messagesRelations = relations(messages, ({ one }) => ({
+  match: one(matches, {
+    fields: [messages.matchId],
+    references: [matches.id],
+  }),
+  sender: one(users, {
+    fields: [messages.senderId],
+    references: [users.id],
+  }),
+}));
+
+export const votesRelations = relations(votes, ({ one }) => ({
+  voter: one(users, {
+    fields: [votes.voterId],
+    references: [users.id],
+    relationName: "voter",
+  }),
+  target: one(users, {
+    fields: [votes.targetId],
+    references: [users.id],
+    relationName: "target",
+  }),
+}));
+
+export const gameScoresRelations = relations(gameScores, ({ one }) => ({
+  user: one(users, {
+    fields: [gameScores.userId],
+    references: [users.id],
+  }),
+}));
+
+export const achievementsRelations = relations(achievements, ({ one }) => ({
+  user: one(users, {
+    fields: [achievements.userId],
+    references: [users.id],
+  }),
+}));
+
+export const inviteCodesRelations = relations(inviteCodes, ({ one }) => ({
+  creator: one(users, {
+    fields: [inviteCodes.createdById],
+    references: [users.id],
+    relationName: "inviteCreator",
+  }),
+  usedBy: one(users, {
+    fields: [inviteCodes.usedById],
+    references: [users.id],
+    relationName: "inviteUser",
+  }),
+}));
+
+export const verificationProofsRelations = relations(verificationProofs, ({ one }) => ({
+  user: one(users, {
+    fields: [verificationProofs.userId],
+    references: [users.id],
+  }),
+}));
+
+export const peerAttestationsRelations = relations(peerAttestations, ({ one }) => ({
+  attester: one(users, {
+    fields: [peerAttestations.attesterId],
+    references: [users.id],
+    relationName: "attester",
+  }),
+  target: one(users, {
+    fields: [peerAttestations.targetId],
+    references: [users.id],
+    relationName: "attestationTarget",
+  }),
+}));
+
+export const reportsRelations = relations(reports, ({ one }) => ({
+  reporter: one(users, {
+    fields: [reports.reporterId],
+    references: [users.id],
+    relationName: "reporter",
+  }),
+  target: one(users, {
+    fields: [reports.targetId],
+    references: [users.id],
+    relationName: "reportTarget",
+  }),
+}));
+
+export const blocksRelations = relations(blocks, ({ one }) => ({
+  blocker: one(users, {
+    fields: [blocks.blockerId],
+    references: [users.id],
+    relationName: "blocker",
+  }),
+  blocked: one(users, {
+    fields: [blocks.blockedId],
+    references: [users.id],
+    relationName: "blocked",
+  }),
+}));
+
+export const eliteApplicationsRelations = relations(eliteApplications, ({ one }) => ({
+  user: one(users, {
+    fields: [eliteApplications.userId],
+    references: [users.id],
+  }),
+  reviewer: one(users, {
+    fields: [eliteApplications.reviewedBy],
+    references: [users.id],
+    relationName: "applicationReviewer",
+  }),
+}));
+
+export const poolPartyNominationsRelations = relations(poolPartyNominations, ({ one, many }) => ({
+  user: one(users, {
+    fields: [poolPartyNominations.userId],
+    references: [users.id],
+  }),
+  votes: many(poolPartyVotes),
+}));
+
+export const poolPartyVotesRelations = relations(poolPartyVotes, ({ one }) => ({
+  nomination: one(poolPartyNominations, {
+    fields: [poolPartyVotes.nominationId],
+    references: [poolPartyNominations.id],
+  }),
+  voter: one(users, {
+    fields: [poolPartyVotes.voterId],
+    references: [users.id],
+  }),
+}));
+
+// Profile photos table (for multiple photos per user)
+export const profilePhotos = pgTable("profile_photos", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  imageUrl: text("image_url").notNull(),
+  sortOrder: integer("sort_order").default(0).notNull(),
+  isMain: boolean("is_main").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertProfilePhotoSchema = createInsertSchema(profilePhotos).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertProfilePhoto = z.infer<typeof insertProfilePhotoSchema>;
+export type ProfilePhoto = typeof profilePhotos.$inferSelect;
+
+export const profilePhotosRelations = relations(profilePhotos, ({ one }) => ({
+  user: one(users, {
+    fields: [profilePhotos.userId],
+    references: [users.id],
+  }),
+}));
+
+// Theater rooms table
+export const theaterRooms = pgTable("theater_rooms", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  icon: varchar("icon").default("users"),
+  isPrivate: boolean("is_private").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertTheaterRoomSchema = createInsertSchema(theaterRooms).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertTheaterRoom = z.infer<typeof insertTheaterRoomSchema>;
+export type TheaterRoom = typeof theaterRooms.$inferSelect;
+
+// Theater messages table
+export const theaterMessages = pgTable("theater_messages", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  roomId: integer("room_id").notNull().references(() => theaterRooms.id, { onDelete: "cascade" }),
+  senderId: varchar("sender_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  content: text("content").notNull(),
+  mediaUrl: varchar("media_url"),
+  mediaType: varchar("media_type"), // "image" or "video"
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertTheaterMessageSchema = createInsertSchema(theaterMessages).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertTheaterMessage = z.infer<typeof insertTheaterMessageSchema>;
+export type TheaterMessage = typeof theaterMessages.$inferSelect;
+
+export const theaterRoomsRelations = relations(theaterRooms, ({ many }) => ({
+  messages: many(theaterMessages),
+}));
+
+export const theaterMessagesRelations = relations(theaterMessages, ({ one }) => ({
+  room: one(theaterRooms, {
+    fields: [theaterMessages.roomId],
+    references: [theaterRooms.id],
+  }),
+  sender: one(users, {
+    fields: [theaterMessages.senderId],
+    references: [users.id],
+  }),
+}));
+
+export const matchesRelations = relations(matches, ({ one, many }) => ({
+  user1: one(users, {
+    fields: [matches.userId1],
+    references: [users.id],
+    relationName: "initiator",
+  }),
+  user2: one(users, {
+    fields: [matches.userId2],
+    references: [users.id],
+    relationName: "receiver",
+  }),
+  messages: many(messages),
+}));
+
+export const messagesRelations = relations(messages, ({ one }) => ({
+  match: one(matches, {
+    fields: [messages.matchId],
+    references: [matches.id],
+  }),
+  sender: one(users, {
+    fields: [messages.senderId],
+    references: [users.id],
+  }),
+}));
+
+export const votesRelations = relations(votes, ({ one }) => ({
+  voter: one(users, {
+    fields: [votes.voterId],
+    references: [users.id],
+    relationName: "voter",
+  }),
+  target: one(users, {
+    fields: [votes.targetId],
+    references: [users.id],
+    relationName: "target",
+  }),
+}));
+
+export const gameScoresRelations = relations(gameScores, ({ one }) => ({
+  user: one(users, {
+    fields: [gameScores.userId],
+    references: [users.id],
+  }),
+}));
+
+export const achievementsRelations = relations(achievements, ({ one }) => ({
+  user: one(users, {
+    fields: [achievements.userId],
+    references: [users.id],
+  }),
+}));
+
+export const inviteCodesRelations = relations(inviteCodes, ({ one }) => ({
+  creator: one(users, {
+    fields: [inviteCodes.createdById],
+    references: [users.id],
+    relationName: "inviteCreator",
+  }),
+  usedBy: one(users, {
+    fields: [inviteCodes.usedById],
+    references: [users.id],
+    relationName: "inviteUser",
+  }),
+}));
+
+export const verificationProofsRelations = relations(verificationProofs, ({ one }) => ({
+  user: one(users, {
+    fields: [verificationProofs.userId],
+    references: [users.id],
+  }),
+}));
+
+export const peerAttestationsRelations = relations(peerAttestations, ({ one }) => ({
+  attester: one(users, {
+    fields: [peerAttestations.attesterId],
+    references: [users.id],
+    relationName: "attester",
+  }),
+  target: one(users, {
+    fields: [peerAttestations.targetId],
+    references: [users.id],
+    relationName: "attestationTarget",
+  }),
+}));
+
+export const reportsRelations = relations(reports, ({ one }) => ({
+  reporter: one(users, {
+    fields: [reports.reporterId],
+    references: [users.id],
+    relationName: "reporter",
+  }),
+  target: one(users, {
+    fields: [reports.targetId],
+    references: [users.id],
+    relationName: "reportTarget",
+  }),
+}));
+
+export const blocksRelations = relations(blocks, ({ one }) => ({
+  blocker: one(users, {
+    fields: [blocks.blockerId],
+    references: [users.id],
+    relationName: "blocker",
+  }),
+  blocked: one(users, {
+    fields: [blocks.blockedId],
+    references: [users.id],
+    relationName: "blocked",
+  }),
+}));
+
+export const eliteApplicationsRelations = relations(eliteApplications, ({ one }) => ({
+  user: one(users, {
+    fields: [eliteApplications.userId],
+    references: [users.id],
+  }),
+  reviewer: one(users, {
+    fields: [eliteApplications.reviewedBy],
+    references: [users.id],
+    relationName: "applicationReviewer",
+  }),
+}));
+
+export const poolPartyNominationsRelations = relations(poolPartyNominations, ({ one, many }) => ({
+  user: one(users, {
+    fields: [poolPartyNominations.userId],
+    references: [users.id],
+  }),
+  votes: many(poolPartyVotes),
+}));
+
+export const poolPartyVotesRelations = relations(poolPartyVotes, ({ one }) => ({
+  nomination: one(poolPartyNominations, {
+    fields: [poolPartyVotes.nominationId],
+    references: [poolPartyNominations.id],
+  }),
+  voter: one(users, {
+    fields: [poolPartyVotes.voterId],
+    references: [users.id],
+  }),
+}));
+
+// Profile photos table (for multiple photos per user)
+export const profilePhotos = pgTable("profile_photos", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  imageUrl: text("image_url").notNull(),
+  sortOrder: integer("sort_order").default(0).notNull(),
+  isMain: boolean("is_main").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertProfilePhotoSchema = createInsertSchema(profilePhotos).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertProfilePhoto = z.infer<typeof insertProfilePhotoSchema>;
+export type ProfilePhoto = typeof profilePhotos.$inferSelect;
+
+export const profilePhotosRelations = relations(profilePhotos, ({ one }) => ({
+  user: one(users, {
+    fields: [profilePhotos.userId],
+    references: [users.id],
+  }),
+}));
+
+// Theater rooms table
+export const theaterRooms = pgTable("theater_rooms", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  icon: varchar("icon").default("users"),
+  isPrivate: boolean("is_private").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertTheaterRoomSchema = createInsertSchema(theaterRooms).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertTheaterRoom = z.infer<typeof insertTheaterRoomSchema>;
+export type TheaterRoom = typeof theaterRooms.$inferSelect;
+
+// Theater messages table
+export const theaterMessages = pgTable("theater_messages", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  roomId: integer("room_id").notNull().references(() => theaterRooms.id, { onDelete: "cascade" }),
+  senderId: varchar("sender_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  content: text("content").notNull(),
+  mediaUrl: varchar("media_url"),
+  mediaType: varchar("media_type"), // "image" or "video"
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertTheaterMessageSchema = createInsertSchema(theaterMessages).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertTheaterMessage = z.infer<typeof insertTheaterMessageSchema>;
+export type TheaterMessage = typeof theaterMessages.$inferSelect;
+
+export const theaterRoomsRelations = relations(theaterRooms, ({ many }) => ({
+  messages: many(theaterMessages),
+}));
+
+export const theaterMessagesRelations = relations(theaterMessages, ({ one }) => ({
+  room: one(theaterRooms, {
+    fields: [theaterMessages.roomId],
+    references: [theaterRooms.id],
+  }),
+  sender: one(users, {
+    fields: [theaterMessages.senderId],
+    references: [users.id],
+  }),
+}));

@@ -28,6 +28,26 @@ const tiers = [
     ],
   },
   {
+    name: "Taint a Couple",
+    level: 1,
+    color: "from-blue-600 to-blue-800",
+    borderColor: "border-blue-500",
+    textColor: "text-blue-300",
+    icon: Shield,
+    description: "Entry level couples - FREE for first 6 months!",
+    requirements: [
+      { text: "Link partner profile", done: false },
+      { text: "Complete joint bio", done: false },
+    ],
+    benefits: [
+      "Access to Radar",
+      "Couple matching",
+      "Verified couple badge",
+      "Alumni status eligibility",
+      "Immune to future price changes",
+    ],
+  },
+  {
     name: "Tip",
     level: 2,
     color: "from-purple-600 to-purple-800",
@@ -46,6 +66,26 @@ const tiers = [
       "Priority in Radar",
       "Access to Drift",
       "Alumni status eligibility",
+    ],
+  },
+  {
+    name: "Tip for Couples",
+    level: 2,
+    color: "from-pink-600 to-pink-800",
+    borderColor: "border-pink-500",
+    textColor: "text-pink-300",
+    icon: Award,
+    description: "Verified couples - FREE for first 6 months!",
+    requirements: [
+      { text: "Both partners verified", done: false },
+      { text: "Joint photo verification", done: false },
+    ],
+    benefits: [
+      "Unlimited DMs",
+      "Priority matching",
+      "Drift for couples",
+      "Alumni status eligibility",
+      "Immune to future price changes",
     ],
   },
   {
