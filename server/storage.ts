@@ -164,13 +164,13 @@ export class DatabaseStorage implements IStorage {
   async upsertUser(userData: UpsertUser): Promise<User> {
     const [user] = await db
       .insert(users)
-      .values(userData)
+      .values(userData as any)
       .onConflictDoUpdate({
         target: users.id,
         set: {
           ...userData,
           updatedAt: new Date(),
-        },
+        } as any,
       })
       .returning();
     return user;
@@ -344,7 +344,7 @@ export class DatabaseStorage implements IStorage {
     await db
       .update(users)
       .set({ invitesRemaining: sql`${users.invitesRemaining} - 1` })
-      .where(eq(users.id, inviteData.createdById));
+      .where(eq(users.id, inviteData.createdById as string));
     
     return inviteCode;
   }
@@ -440,7 +440,7 @@ export class DatabaseStorage implements IStorage {
   // Peer attestation operations
   async createPeerAttestation(attestationData: InsertPeerAttestation): Promise<PeerAttestation> {
     // Get attester's trust score to weight the attestation
-    const attester = await this.getUser(attestationData.attesterId);
+    const attester = await this.getUser(attestationData.attesterId as string);
     const weight = attester ? (attester.trustScore / 100) : 0.5;
     
     const [attestation] = await db
@@ -453,10 +453,10 @@ export class DatabaseStorage implements IStorage {
     await db
       .update(users)
       .set({ peerAttestations: sql`${users.peerAttestations} + 1` })
-      .where(eq(users.id, attestationData.targetId));
+      .where(eq(users.id, attestationData.targetId as string));
     
     // Recalculate target's trust score
-    await this.updateUserTrustScore(attestationData.targetId);
+    await this.updateUserTrustScore(attestationData.targetId as string);
     
     return attestation;
   }
@@ -534,13 +534,13 @@ export class DatabaseStorage implements IStorage {
     await db
       .update(users)
       .set({ reportCount: sql`${users.reportCount} + 1` })
-      .where(eq(users.id, reportData.targetId));
+      .where(eq(users.id, reportData.targetId as string));
     
     // Recalculate target's trust score
-    await this.updateUserTrustScore(reportData.targetId);
+    await this.updateUserTrustScore(reportData.targetId as string);
     
     // Update inviter's trust score if applicable
-    const target = await this.getUser(reportData.targetId);
+    const target = await this.getUser(reportData.targetId as string);
     if (target?.invitedById) {
       await db
         .update(users)
@@ -562,10 +562,10 @@ export class DatabaseStorage implements IStorage {
     await db
       .update(users)
       .set({ blockCount: sql`${users.blockCount} + 1` })
-      .where(eq(users.id, blockData.blockedId));
+      .where(eq(users.id, blockData.blockedId as string));
     
     // Recalculate target's trust score
-    await this.updateUserTrustScore(blockData.blockedId);
+    await this.updateUserTrustScore(blockData.blockedId as string);
     
     return block;
   }
@@ -779,20 +779,24 @@ export class DatabaseStorage implements IStorage {
   async castPoolPartyVote(voteData: InsertPoolPartyVote): Promise<PoolPartyVote> {
     const [vote] = await db
       .insert(poolPartyVotes)
-      .values(voteData as any)
+      .values({
+        nominationId: voteData.nominationId as number,
+        voterId: voteData.voterId as string,
+        voteType: voteData.voteType as string,
+      } as any)
       .onConflictDoNothing()
       .returning();
 
     // Update vote counts on nomination
     if (vote) {
-      const updateField = voteData.voteType === "yes" 
+      const updateField = vote.voteType === "yes" 
         ? { voteCountYes: sql`${poolPartyNominations.voteCountYes} + 1` }
         : { voteCountNo: sql`${poolPartyNominations.voteCountNo} + 1` };
       
       await db
         .update(poolPartyNominations)
         .set(updateField)
-        .where(eq(poolPartyNominations.id, voteData.nominationId));
+        .where(eq(poolPartyNominations.id, vote.nominationId));
     }
 
     return vote;
