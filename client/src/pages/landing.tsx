@@ -89,25 +89,25 @@ export default function LandingPage() {
               <div className="relative">
                  {/* Pulsing Logo Effect */}
                  <motion.div 
-                   className="absolute -inset-10 bg-primary/20 blur-3xl rounded-full"
-                   animate={{ opacity: [0.2, 0.5, 0.2], scale: [0.8, 1.2, 0.8] }}
-                   transition={{ duration: 4, repeat: Infinity }}
+                   className="absolute -inset-10 bg-primary/30 blur-3xl rounded-full"
+                   animate={{ opacity: [0.3, 0.6, 0.3], scale: [0.9, 1.3, 0.9] }}
+                   transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
                  />
-                 <GlitchText text="ASSAPP" size="xl" className="mb-2" />
+                 <GlitchText text="ASSAPP" size="xl" className="mb-2 drop-shadow-[0_0_15px_rgba(var(--primary),0.5)]" />
               </div>
 
               {stage === 1 && (
                 <motion.div
                     key="taglines-1"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0, x: -50 }}
-                    className="space-y-2"
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, x: -50, filter: "blur(10px)" }}
+                    className="space-y-4"
                 >
-                    <p className="text-2xl md:text-4xl font-heading font-bold text-white tracking-wider">
-                        Real People. Real Asses.
+                    <p className="text-3xl md:text-5xl font-heading font-bold text-white tracking-tight leading-none">
+                        Real People. <span className="text-primary italic">Real Asses.</span>
                     </p>
-                    <p className="text-xl md:text-3xl font-heading font-light text-primary tracking-widest">
+                    <p className="text-xl md:text-3xl font-heading font-light text-primary/80 tracking-[0.3em] uppercase">
                         In Your Area.
                     </p>
                 </motion.div>
