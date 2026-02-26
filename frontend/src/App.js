@@ -545,7 +545,7 @@ const PoolPartyPage = () => {
                 placeholder="Enter nominee's username"
                 value={voteNominee}
                 onChange={(e) => setVoteNominee(e.target.value)}
-                className="w-full mb-4 bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white placeholder:text-white/30"
+                className="w-full mb-4 bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl px-4 py-3 text-white placeholder:text-white/40"
               />
               <button 
                 data-testid="cast-vote"
