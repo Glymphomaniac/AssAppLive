@@ -29,50 +29,51 @@ const API = `${BACKEND_URL}/api`;
 // ============== AUTO-HIDING BOTTOM TOOLBAR ==============
 const BottomToolbar = ({ currentPage }) => {
   const navigate = useNavigate();
-  const [isVisible, setIsVisible] = useState(true);
-
-  useEffect(() => {
-    // Auto-hide after 3 seconds
-    const hideTimer = setTimeout(() => setIsVisible(false), 3000);
-    return () => clearTimeout(hideTimer);
-  }, []);
+  const [isVisible, setIsVisible] = useState(false);
 
   const navItems = [
-    { icon: Radio, label: "Radar", path: "/radar" },
-    { icon: Vote, label: "Vote", path: "/vote" },
-    { icon: Compass, label: "Drift", path: "/drift" },
-    { icon: Crown, label: "Verified", path: "/verified" },
-    { icon: Waves, label: "Pool", path: "/poolparty" },
+    { icon: Radio, label: "ASS RADAR", path: "/radar" },
+    { icon: Vote, label: "BOOTY VOTE", path: "/vote" },
+    { icon: Compass, label: "DARK STAR DRIFT", path: "/drift" },
+    { icon: Crown, label: "DARK STAR VERIFIED", path: "/verified" },
+    { icon: Waves, label: "POOL PARTY", path: "/poolparty" },
   ];
 
   return (
-    <motion.div
+    <div
       data-testid="bottom-toolbar"
-      initial={{ y: 50 }}
-      animate={{ y: isVisible ? 0 : 50 }}
-      transition={{ duration: 0.2 }}
-      className="fixed bottom-2 left-1/2 transform -translate-x-1/2 z-50"
+      className="fixed bottom-0 left-0 right-0 z-50"
       onMouseEnter={() => setIsVisible(true)}
+      onMouseLeave={() => setIsVisible(false)}
+      style={{ height: '40px' }}
     >
-      <div className="bg-black/70 backdrop-blur-sm border border-white/10 rounded-full px-3 py-1.5 flex items-center gap-1">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = currentPage === item.path;
-          return (
-            <button
-              key={item.path}
-              onClick={() => navigate(item.path)}
-              className={`p-1.5 rounded-full transition-all ${
-                isActive ? 'text-[#00F0FF]' : 'text-white/40 hover:text-white/80'
-              }`}
-              title={item.label}
-            >
-              <Icon size={14} />
-            </button>
-          );
-        })}
+      <div 
+        className={`absolute bottom-0 left-0 right-0 bg-black/90 border-t border-white/20 transition-transform duration-300 ${
+          isVisible ? 'translate-y-0' : 'translate-y-full'
+        }`}
+      >
+        <div className="flex items-center justify-center gap-6 py-2">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = currentPage === item.path;
+            return (
+              <button
+                key={item.path}
+                onClick={() => navigate(item.path)}
+                className={`flex items-center gap-1.5 px-2 py-1 text-xs tracking-wider transition-colors ${
+                  isActive ? 'text-[#00F0FF]' : 'text-white/70 hover:text-white'
+                }`}
+              >
+                <Icon size={14} />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
-    </motion.div>
+      {/* Hover trigger zone at bottom */}
+      <div className="absolute bottom-0 left-0 right-0 h-2 bg-transparent" />
+    </div>
   );
 };
 
