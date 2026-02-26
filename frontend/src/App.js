@@ -1,8 +1,6 @@
-import React, { useState, useEffect, useRef, Suspense } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import "@/App.css";
 import { BrowserRouter, Routes, Route, useNavigate, useLocation } from "react-router-dom";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { MeshDistortMaterial, Sphere } from "@react-three/drei";
 import { motion, AnimatePresence } from "framer-motion";
 import axios from "axios";
 import { 
@@ -22,36 +20,58 @@ import {
   Sparkles,
   MapPin,
   Play,
-  Users
+  Users,
+  Droplets
 } from "lucide-react";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-// ============== 3D WATER SPLASH COMPONENT ==============
-function WaterSphere() {
-  const meshRef = useRef();
-  
-  useFrame(({ clock }) => {
-    if (meshRef.current) {
-      meshRef.current.rotation.x = clock.getElapsedTime() * 0.2;
-      meshRef.current.rotation.y = clock.getElapsedTime() * 0.3;
-    }
-  });
-
+// ============== CSS WATER SPLASH COMPONENT ==============
+function WaterSplashAnimation() {
   return (
-    <Sphere ref={meshRef} args={[1, 64, 64]} scale={2.5}>
-      <MeshDistortMaterial
-        color="#00F0FF"
-        attach="material"
-        distort={0.5}
-        speed={2}
-        roughness={0}
-        metalness={0.8}
-        transparent
-        opacity={0.7}
+    <div className="relative w-full h-full flex items-center justify-center">
+      {/* Central pulsing orb */}
+      <motion.div
+        className="absolute w-40 h-40 rounded-full bg-gradient-to-br from-[#00F0FF] to-[#BD00FF]"
+        animate={{
+          scale: [1, 1.2, 1],
+          opacity: [0.6, 0.8, 0.6],
+        }}
+        transition={{ duration: 2, repeat: Infinity }}
+        style={{ filter: 'blur(20px)' }}
       />
-    </Sphere>
+      <motion.div
+        className="absolute w-32 h-32 rounded-full bg-[#00F0FF]"
+        animate={{
+          scale: [1, 1.3, 1],
+        }}
+        transition={{ duration: 1.5, repeat: Infinity }}
+        style={{ filter: 'blur(10px)' }}
+      />
+      
+      {/* Ripple effects */}
+      {[...Array(4)].map((_, i) => (
+        <motion.div
+          key={i}
+          className="absolute rounded-full border-2 border-[#00F0FF]"
+          initial={{ width: 50, height: 50, opacity: 1 }}
+          animate={{ 
+            width: [50, 300], 
+            height: [50, 300], 
+            opacity: [0.8, 0] 
+          }}
+          transition={{ 
+            duration: 2, 
+            repeat: Infinity, 
+            delay: i * 0.5,
+            ease: "easeOut"
+          }}
+        />
+      ))}
+      
+      <Droplets className="absolute text-[#00F0FF] z-10" size={64} />
+    </div>
   );
 }
 
