@@ -250,7 +250,7 @@ const HomePage = () => {
             data-testid="feature-ass-radar"
             whileHover={{ scale: 1.02, borderColor: '#00F0FF' }}
             onClick={() => navigate('/radar')}
-            className="p-4 bg-black/40 backdrop-blur-sm border border-white/20 rounded-lg flex flex-col items-center gap-2 transition-all"
+            className="p-4 bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl flex flex-col items-center gap-2 transition-all"
           >
             <Radio className="text-[#00F0FF]" size={24} />
             <span className="text-white/80 font-mono text-sm tracking-wider">ASS RADAR</span>
@@ -261,7 +261,7 @@ const HomePage = () => {
             data-testid="feature-pride-portal"
             whileHover={{ scale: 1.02, borderColor: '#BD00FF' }}
             onClick={() => navigate('/portal')}
-            className="p-4 bg-black/40 backdrop-blur-sm border border-white/20 rounded-lg flex flex-col items-center gap-2 transition-all"
+            className="p-4 bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl flex flex-col items-center gap-2 transition-all"
           >
             <Users className="text-[#BD00FF]" size={24} />
             <span className="text-white/80 font-mono text-sm tracking-wider">PRIDE PORTAL</span>
@@ -272,7 +272,7 @@ const HomePage = () => {
             data-testid="feature-booty-vote"
             whileHover={{ scale: 1.02, borderColor: '#FF0055' }}
             onClick={() => navigate('/vote')}
-            className="p-4 bg-black/40 backdrop-blur-sm border border-white/20 rounded-lg flex flex-col items-center gap-2 transition-all"
+            className="p-4 bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl flex flex-col items-center gap-2 transition-all"
           >
             <Vote className="text-[#FF0055]" size={24} />
             <span className="text-white/80 font-mono text-sm tracking-wider">BOOTY VOTE</span>
@@ -283,7 +283,7 @@ const HomePage = () => {
             data-testid="feature-dark-star-drift"
             whileHover={{ scale: 1.02, borderColor: '#D4AF37' }}
             onClick={() => navigate('/drift')}
-            className="p-4 bg-black/40 backdrop-blur-sm border border-white/20 rounded-lg flex flex-col items-center gap-2 transition-all"
+            className="p-4 bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl flex flex-col items-center gap-2 transition-all"
           >
             <Compass className="text-[#D4AF37]" size={24} />
             <span className="text-white/80 font-mono text-sm tracking-wider">DARK STAR DRIFT</span>
