@@ -26,73 +26,49 @@ import {
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-// ============== AUTO-HIDING BOTTOM DOCK ==============
-const BottomDock = ({ currentPage }) => {
+// ============== AUTO-HIDING BOTTOM TOOLBAR ==============
+const BottomToolbar = ({ currentPage }) => {
   const navigate = useNavigate();
   const [isVisible, setIsVisible] = useState(true);
-  const [lastScrollY, setLastScrollY] = useState(0);
 
   useEffect(() => {
-    const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-      setIsVisible(currentScrollY < lastScrollY || currentScrollY < 50);
-      setLastScrollY(currentScrollY);
-    };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    
-    // Auto-hide after 3 seconds of inactivity
+    // Auto-hide after 3 seconds
     const hideTimer = setTimeout(() => setIsVisible(false), 3000);
-    
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-      clearTimeout(hideTimer);
-    };
-  }, [lastScrollY]);
+    return () => clearTimeout(hideTimer);
+  }, []);
 
   const navItems = [
-    { icon: HomeIcon, label: "Home", path: "/" },
-    { icon: Radio, label: "Ass Radar", path: "/radar" },
-    { icon: Vote, label: "Booty Vote", path: "/vote" },
-    { icon: Compass, label: "Dark Star Drift", path: "/drift" },
-    { icon: Crown, label: "Dark Star Verified", path: "/verified" },
-    { icon: Waves, label: "Pool Party", path: "/poolparty" },
-    { icon: Users, label: "Pride Portal", path: "/portal" },
+    { icon: Radio, label: "Radar", path: "/radar" },
+    { icon: Vote, label: "Vote", path: "/vote" },
+    { icon: Compass, label: "Drift", path: "/drift" },
+    { icon: Crown, label: "Verified", path: "/verified" },
+    { icon: Waves, label: "Pool", path: "/poolparty" },
   ];
 
   return (
     <motion.div
-      data-testid="bottom-dock"
-      initial={{ y: 100, opacity: 0 }}
-      animate={{ 
-        y: isVisible ? 0 : 100, 
-        opacity: isVisible ? 1 : 0 
-      }}
-      transition={{ duration: 0.3 }}
-      className="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-50"
+      data-testid="bottom-toolbar"
+      initial={{ y: 50 }}
+      animate={{ y: isVisible ? 0 : 50 }}
+      transition={{ duration: 0.2 }}
+      className="fixed bottom-2 left-1/2 transform -translate-x-1/2 z-50"
       onMouseEnter={() => setIsVisible(true)}
     >
-      <div className="bg-black/80 backdrop-blur-xl border border-white/10 rounded-full px-6 py-3 flex items-center gap-4">
+      <div className="bg-black/70 backdrop-blur-sm border border-white/10 rounded-full px-3 py-1.5 flex items-center gap-1">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = currentPage === item.path;
           return (
-            <motion.button
+            <button
               key={item.path}
-              data-testid={`dock-${item.label.toLowerCase().replace(/\s+/g, '-')}`}
               onClick={() => navigate(item.path)}
-              whileHover={{ scale: 1.2, y: -5 }}
-              whileTap={{ scale: 0.9 }}
-              className={`flex flex-col items-center gap-1 p-2 rounded-xl transition-all ${
-                isActive 
-                  ? 'text-[#00F0FF]' 
-                  : 'text-white/50 hover:text-white'
+              className={`p-1.5 rounded-full transition-all ${
+                isActive ? 'text-[#00F0FF]' : 'text-white/40 hover:text-white/80'
               }`}
               title={item.label}
             >
-              <Icon size={20} />
-              <span className="text-[10px] font-mono uppercase tracking-wider">{item.label}</span>
-            </motion.button>
+              <Icon size={14} />
+            </button>
           );
         })}
       </div>
