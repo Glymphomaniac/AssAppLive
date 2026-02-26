@@ -220,77 +220,7 @@ const HomePage = () => {
           </motion.button>
         </div>
 
-        {/* Feature Grid */}
-        <div className="w-full max-w-3xl grid grid-cols-2 md:grid-cols-3 gap-4">
-          {/* Ass Radar */}
-          <motion.button
-            data-testid="feature-ass-radar"
-            whileHover={{ scale: 1.02, borderColor: '#00F0FF' }}
-            onClick={() => navigate('/radar')}
-            className="p-4 bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl flex flex-col items-center gap-2 transition-all"
-          >
-            <Radio className="text-[#00F0FF]" size={24} />
-            <span className="text-white/80 font-mono text-sm tracking-wider">ASS RADAR</span>
-          </motion.button>
-
-          {/* Pride Portal */}
-          <motion.button
-            data-testid="feature-pride-portal"
-            whileHover={{ scale: 1.02, borderColor: '#BD00FF' }}
-            onClick={() => navigate('/portal')}
-            className="p-4 bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl flex flex-col items-center gap-2 transition-all"
-          >
-            <Users className="text-[#BD00FF]" size={24} />
-            <span className="text-white/80 font-mono text-sm tracking-wider">PRIDE PORTAL</span>
-          </motion.button>
-
-          {/* Booty Vote */}
-          <motion.button
-            data-testid="feature-booty-vote"
-            whileHover={{ scale: 1.02, borderColor: '#FF0055' }}
-            onClick={() => navigate('/vote')}
-            className="p-4 bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl flex flex-col items-center gap-2 transition-all"
-          >
-            <Vote className="text-[#FF0055]" size={24} />
-            <span className="text-white/80 font-mono text-sm tracking-wider">BOOTY VOTE</span>
-          </motion.button>
-
-          {/* Dark Star Drift */}
-          <motion.button
-            data-testid="feature-dark-star-drift"
-            whileHover={{ scale: 1.02, borderColor: '#D4AF37' }}
-            onClick={() => navigate('/drift')}
-            className="p-4 bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl flex flex-col items-center gap-2 transition-all"
-          >
-            <Compass className="text-[#D4AF37]" size={24} />
-            <span className="text-white/80 font-mono text-sm tracking-wider">DARK STAR DRIFT</span>
-          </motion.button>
-
-          {/* Dark Star Verified - Apply Here */}
-          <motion.button
-            data-testid="feature-dark-star-verified"
-            whileHover={{ scale: 1.02, borderColor: '#D4AF37' }}
-            onClick={() => navigate('/verified')}
-            className="p-4 bg-black/40 backdrop-blur-sm border border-white/20 rounded-lg flex flex-col items-center gap-2 transition-all col-span-2 md:col-span-1"
-          >
-            <Crown className="text-[#D4AF37]" size={24} />
-            <span className="text-[#D4AF37] font-mono text-sm tracking-wider">DARK STAR VERIFIED</span>
-            <span className="text-white/50 font-mono text-xs tracking-wider">APPLY HERE</span>
-          </motion.button>
-
-          {/* Pool Party - NEW */}
-          <motion.button
-            data-testid="feature-pool-party"
-            whileHover={{ scale: 1.02, borderColor: '#00F0FF' }}
-            onClick={() => navigate('/poolparty')}
-            className="p-4 bg-black/40 backdrop-blur-sm border border-white/20 rounded-lg flex flex-col items-center gap-2 transition-all col-span-2 md:col-span-3"
-          >
-            <Waves className="text-[#00F0FF]" size={24} />
-            <span className="text-[#00F0FF] font-mono text-sm tracking-wider">POOL PARTY</span>
-            <span className="text-white/50 font-mono text-xs tracking-wider">SEMI-ANNUAL EVENT</span>
-          </motion.button>
-        </div>
-      </main>
+</main>
     </div>
   );
 };
