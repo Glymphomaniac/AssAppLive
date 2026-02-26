@@ -1,82 +1,33 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import "@/App.css";
 import { BrowserRouter, Routes, Route, useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import axios from "axios";
 import { 
-  Home as HomeIcon, 
-  Star, 
-  Radio, 
-  Waves, 
-  Film, 
-  MessageCircle, 
-  Vote, 
-  User, 
-  Settings,
-  Upload,
-  Send,
-  ChevronUp,
+  Menu,
+  X,
+  Radio,
+  Vote,
   Crown,
-  Sparkles,
-  MapPin,
-  Play,
+  Waves,
+  Compass,
   Users,
+  Home as HomeIcon,
+  MessageCircle,
+  User,
+  Sparkles,
+  Upload,
+  Play,
+  Send,
+  Film,
   Droplets
 } from "lucide-react";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-// ============== CSS WATER SPLASH COMPONENT ==============
-function WaterSplashAnimation() {
-  return (
-    <div className="relative w-full h-full flex items-center justify-center">
-      {/* Central pulsing orb */}
-      <motion.div
-        className="absolute w-40 h-40 rounded-full bg-gradient-to-br from-[#00F0FF] to-[#BD00FF]"
-        animate={{
-          scale: [1, 1.2, 1],
-          opacity: [0.6, 0.8, 0.6],
-        }}
-        transition={{ duration: 2, repeat: Infinity }}
-        style={{ filter: 'blur(20px)' }}
-      />
-      <motion.div
-        className="absolute w-32 h-32 rounded-full bg-[#00F0FF]"
-        animate={{
-          scale: [1, 1.3, 1],
-        }}
-        transition={{ duration: 1.5, repeat: Infinity }}
-        style={{ filter: 'blur(10px)' }}
-      />
-      
-      {/* Ripple effects */}
-      {[...Array(4)].map((_, i) => (
-        <motion.div
-          key={i}
-          className="absolute rounded-full border-2 border-[#00F0FF]"
-          initial={{ width: 50, height: 50, opacity: 1 }}
-          animate={{ 
-            width: [50, 300], 
-            height: [50, 300], 
-            opacity: [0.8, 0] 
-          }}
-          transition={{ 
-            duration: 2, 
-            repeat: Infinity, 
-            delay: i * 0.5,
-            ease: "easeOut"
-          }}
-        />
-      ))}
-      
-      <Droplets className="absolute text-[#00F0FF] z-10" size={64} />
-    </div>
-  );
-}
-
-// ============== FLOATING DOCK NAVIGATION ==============
-const FloatingDock = ({ currentPage }) => {
+// ============== AUTO-HIDING BOTTOM DOCK ==============
+const BottomDock = ({ currentPage }) => {
   const navigate = useNavigate();
   const [isVisible, setIsVisible] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
@@ -84,28 +35,34 @@ const FloatingDock = ({ currentPage }) => {
   useEffect(() => {
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
-      setIsVisible(currentScrollY < lastScrollY || currentScrollY < 100);
+      setIsVisible(currentScrollY < lastScrollY || currentScrollY < 50);
       setLastScrollY(currentScrollY);
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    
+    // Auto-hide after 3 seconds of inactivity
+    const hideTimer = setTimeout(() => setIsVisible(false), 3000);
+    
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      clearTimeout(hideTimer);
+    };
   }, [lastScrollY]);
 
   const navItems = [
     { icon: HomeIcon, label: "Home", path: "/" },
-    { icon: Crown, label: "Dark Star", path: "/darkstar" },
     { icon: Radio, label: "Ass Radar", path: "/radar" },
-    { icon: Waves, label: "Pool Party", path: "/poolparty" },
-    { icon: Film, label: "Theater", path: "/theater" },
-    { icon: MessageCircle, label: "Chat", path: "/chat" },
     { icon: Vote, label: "Booty Vote", path: "/vote" },
-    { icon: User, label: "Profile", path: "/profile" },
+    { icon: Compass, label: "Dark Star Drift", path: "/drift" },
+    { icon: Crown, label: "Dark Star Verified", path: "/verified" },
+    { icon: Waves, label: "Pool Party", path: "/poolparty" },
+    { icon: Users, label: "Pride Portal", path: "/portal" },
   ];
 
   return (
     <motion.div
-      data-testid="floating-dock"
+      data-testid="bottom-dock"
       initial={{ y: 100, opacity: 0 }}
       animate={{ 
         y: isVisible ? 0 : 100, 
@@ -115,25 +72,26 @@ const FloatingDock = ({ currentPage }) => {
       className="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-50"
       onMouseEnter={() => setIsVisible(true)}
     >
-      <div className="glass rounded-full px-4 py-3 flex items-center gap-2">
+      <div className="bg-black/80 backdrop-blur-xl border border-white/10 rounded-full px-6 py-3 flex items-center gap-4">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = currentPage === item.path;
           return (
             <motion.button
               key={item.path}
-              data-testid={`nav-${item.label.toLowerCase().replace(' ', '-')}`}
+              data-testid={`dock-${item.label.toLowerCase().replace(/\s+/g, '-')}`}
               onClick={() => navigate(item.path)}
-              whileHover={{ scale: 1.2 }}
+              whileHover={{ scale: 1.2, y: -5 }}
               whileTap={{ scale: 0.9 }}
-              className={`p-3 rounded-full transition-all ${
+              className={`flex flex-col items-center gap-1 p-2 rounded-xl transition-all ${
                 isActive 
-                  ? 'bg-[#D4AF37] text-black' 
-                  : 'text-white/60 hover:text-white hover:bg-white/10'
+                  ? 'text-[#00F0FF]' 
+                  : 'text-white/50 hover:text-white'
               }`}
               title={item.label}
             >
               <Icon size={20} />
+              <span className="text-[10px] font-mono uppercase tracking-wider">{item.label}</span>
             </motion.button>
           );
         })}
@@ -142,110 +100,230 @@ const FloatingDock = ({ currentPage }) => {
   );
 };
 
-// ============== HOME PAGE ==============
+// ============== HAMBURGER MENU ==============
+const HamburgerMenu = () => {
+  const [isOpen, setIsOpen] = useState(false);
+  const navigate = useNavigate();
+
+  const menuItems = [
+    { label: "Home", path: "/" },
+    { label: "Ass Radar", path: "/radar" },
+    { label: "Booty Vote", path: "/vote" },
+    { label: "Dark Star Drift", path: "/drift" },
+    { label: "Dark Star Verified", path: "/verified" },
+    { label: "Pool Party", path: "/poolparty" },
+    { label: "Pride Portal", path: "/portal" },
+    { label: "Community Theater", path: "/theater" },
+    { label: "Private Chat", path: "/chat" },
+    { label: "Profile", path: "/profile" },
+  ];
+
+  return (
+    <>
+      <button 
+        data-testid="hamburger-menu"
+        onClick={() => setIsOpen(!isOpen)}
+        className="text-white p-2 hover:bg-white/10 rounded-lg transition-colors"
+      >
+        {isOpen ? <X size={28} /> : <Menu size={28} />}
+      </button>
+
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0, x: 300 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 300 }}
+            className="fixed top-0 right-0 w-72 h-full bg-black/95 backdrop-blur-xl border-l border-white/10 z-50 p-6"
+          >
+            <button onClick={() => setIsOpen(false)} className="absolute top-4 right-4 text-white">
+              <X size={24} />
+            </button>
+            <div className="mt-12 space-y-2">
+              {menuItems.map((item) => (
+                <button
+                  key={item.path}
+                  onClick={() => { navigate(item.path); setIsOpen(false); }}
+                  className="w-full text-left py-3 px-4 text-white/70 hover:text-white hover:bg-white/5 rounded-lg transition-all font-mono uppercase tracking-wider text-sm"
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+};
+
+// ============== HOME PAGE - MATCHING YOUR ORIGINAL DESIGN ==============
 const HomePage = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-8 relative overflow-hidden">
-      {/* Background gradient */}
-      <div className="absolute inset-0 bg-gradient-to-br from-[#050505] via-[#121212] to-[#1a0a1a]" />
-      
-      {/* Animated circles */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-[#D4AF37]/10 rounded-full blur-3xl" />
-      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-[#FF0055]/10 rounded-full blur-3xl" />
-      
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8 }}
-        className="relative z-10 text-center"
-      >
-        <h1 
-          data-testid="app-title"
-          className="text-7xl md:text-9xl font-bold mb-4"
-          style={{ fontFamily: 'Playfair Display, serif' }}
+    <div 
+      className="min-h-screen relative"
+      style={{
+        backgroundImage: 'url(https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920)',
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+      }}
+    >
+      {/* Dark overlay */}
+      <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/80" />
+
+      {/* Header */}
+      <header className="relative z-20 flex items-center justify-between p-4">
+        <div className="flex items-center gap-2">
+          <span className="text-[#FF0055] font-bold text-xl tracking-wider" style={{ fontFamily: 'monospace' }}>ASS</span>
+          <span className="text-white font-bold text-xl tracking-wider" style={{ fontFamily: 'monospace' }}>APP</span>
+          <span className="text-[#00F0FF] font-bold text-xl tracking-wider" style={{ fontFamily: 'monospace' }}>LIVE</span>
+        </div>
+        <HamburgerMenu />
+      </header>
+
+      {/* Main Content */}
+      <main className="relative z-10 flex flex-col items-center justify-center px-4 pt-8 pb-32">
+        {/* Beta Banner */}
+        <motion.div 
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          data-testid="beta-banner"
+          className="mb-8 px-6 py-2 rounded-full border-2 border-[#00F0FF] bg-black/40 backdrop-blur-sm"
         >
-          <span className="gradient-text">ASS</span>
-          <span className="text-white"> App</span>
-          <span className="text-[#D4AF37]"> Live</span>
-        </h1>
-        
-        <p className="text-xl text-[#A1A1AA] mb-12 max-w-xl mx-auto">
-          The exclusive adult social experience. Where connections are real and the elite are verified.
+          <span className="text-[#00F0FF] font-mono text-sm tracking-widest">
+            ALL TIERS FREE FOR 2 MONTHS!
+          </span>
+        </motion.div>
+
+        {/* Main Title */}
+        <motion.div 
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.2 }}
+          className="text-center mb-6"
+        >
+          <h1 
+            data-testid="app-title"
+            className="text-7xl md:text-8xl font-bold tracking-wider mb-2"
+            style={{ fontFamily: 'serif' }}
+          >
+            <span className="text-white">ASS APP</span>
+          </h1>
+          <h2 className="text-4xl md:text-5xl font-bold tracking-[0.3em] text-[#00F0FF]">
+            LIVE
+          </h2>
+        </motion.div>
+
+        {/* Tagline */}
+        <p className="text-white/70 text-lg mb-8 tracking-wide">
+          All-inclusive. Everyone welcome.
         </p>
 
-        <div className="flex flex-col sm:flex-row gap-4 justify-center">
+        {/* CTA Buttons */}
+        <div className="flex flex-col sm:flex-row gap-4 mb-12">
           <motion.button
-            data-testid="get-verified-btn"
+            data-testid="signup-btn"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            onClick={() => navigate('/darkstar')}
-            className="btn-gold flex items-center gap-2 justify-center"
+            className="px-8 py-3 bg-[#FF0055] text-white font-bold tracking-widest rounded-lg hover:shadow-[0_0_30px_rgba(255,0,85,0.5)] transition-all"
           >
-            <Crown size={20} />
-            Dark Star Verified - Apply Now
+            SIGN UP FREE
           </motion.button>
           
           <motion.button
-            data-testid="explore-btn"
+            data-testid="enter-portal-btn"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            onClick={() => navigate('/radar')}
-            className="btn-outline-blue flex items-center gap-2 justify-center"
+            onClick={() => navigate('/portal')}
+            className="px-8 py-3 bg-[#BD00FF] text-white font-bold tracking-widest rounded-lg hover:shadow-[0_0_30px_rgba(189,0,255,0.5)] transition-all"
           >
-            <Radio size={20} />
-            Explore Ass Radar
+            ENTER PORTAL
           </motion.button>
         </div>
 
-        {/* Tier badges */}
-        <div className="mt-16 flex flex-wrap gap-4 justify-center">
-          {['Pride', 'Taint', 'Couples', 'Just the Tip', 'Dark Star'].map((tier, i) => (
-            <motion.div
-              key={tier}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5 + i * 0.1 }}
-              className={`px-4 py-2 rounded-full text-sm ${
-                tier === 'Dark Star' 
-                  ? 'bg-[#D4AF37]/20 text-[#D4AF37] border border-[#D4AF37]' 
-                  : 'bg-white/5 text-white/60 border border-white/10'
-              }`}
-            >
-              {tier}
-            </motion.div>
-          ))}
+        {/* Feature Grid */}
+        <div className="w-full max-w-3xl grid grid-cols-2 md:grid-cols-3 gap-4">
+          {/* Ass Radar */}
+          <motion.button
+            data-testid="feature-ass-radar"
+            whileHover={{ scale: 1.02, borderColor: '#00F0FF' }}
+            onClick={() => navigate('/radar')}
+            className="p-4 bg-black/40 backdrop-blur-sm border border-white/20 rounded-lg flex flex-col items-center gap-2 transition-all"
+          >
+            <Radio className="text-[#00F0FF]" size={24} />
+            <span className="text-white/80 font-mono text-sm tracking-wider">ASS RADAR</span>
+          </motion.button>
+
+          {/* Pride Portal */}
+          <motion.button
+            data-testid="feature-pride-portal"
+            whileHover={{ scale: 1.02, borderColor: '#BD00FF' }}
+            onClick={() => navigate('/portal')}
+            className="p-4 bg-black/40 backdrop-blur-sm border border-white/20 rounded-lg flex flex-col items-center gap-2 transition-all"
+          >
+            <Users className="text-[#BD00FF]" size={24} />
+            <span className="text-white/80 font-mono text-sm tracking-wider">PRIDE PORTAL</span>
+          </motion.button>
+
+          {/* Booty Vote */}
+          <motion.button
+            data-testid="feature-booty-vote"
+            whileHover={{ scale: 1.02, borderColor: '#FF0055' }}
+            onClick={() => navigate('/vote')}
+            className="p-4 bg-black/40 backdrop-blur-sm border border-white/20 rounded-lg flex flex-col items-center gap-2 transition-all"
+          >
+            <Vote className="text-[#FF0055]" size={24} />
+            <span className="text-white/80 font-mono text-sm tracking-wider">BOOTY VOTE</span>
+          </motion.button>
+
+          {/* Dark Star Drift */}
+          <motion.button
+            data-testid="feature-dark-star-drift"
+            whileHover={{ scale: 1.02, borderColor: '#D4AF37' }}
+            onClick={() => navigate('/drift')}
+            className="p-4 bg-black/40 backdrop-blur-sm border border-white/20 rounded-lg flex flex-col items-center gap-2 transition-all"
+          >
+            <Compass className="text-[#D4AF37]" size={24} />
+            <span className="text-white/80 font-mono text-sm tracking-wider">DARK STAR DRIFT</span>
+          </motion.button>
+
+          {/* Dark Star Verified - Apply Here */}
+          <motion.button
+            data-testid="feature-dark-star-verified"
+            whileHover={{ scale: 1.02, borderColor: '#D4AF37' }}
+            onClick={() => navigate('/verified')}
+            className="p-4 bg-black/40 backdrop-blur-sm border border-white/20 rounded-lg flex flex-col items-center gap-2 transition-all col-span-2 md:col-span-1"
+          >
+            <Crown className="text-[#D4AF37]" size={24} />
+            <span className="text-[#D4AF37] font-mono text-sm tracking-wider">DARK STAR VERIFIED</span>
+            <span className="text-white/50 font-mono text-xs tracking-wider">APPLY HERE</span>
+          </motion.button>
+
+          {/* Pool Party - NEW */}
+          <motion.button
+            data-testid="feature-pool-party"
+            whileHover={{ scale: 1.02, borderColor: '#00F0FF' }}
+            onClick={() => navigate('/poolparty')}
+            className="p-4 bg-black/40 backdrop-blur-sm border border-white/20 rounded-lg flex flex-col items-center gap-2 transition-all col-span-2 md:col-span-3"
+          >
+            <Waves className="text-[#00F0FF]" size={24} />
+            <span className="text-[#00F0FF] font-mono text-sm tracking-wider">POOL PARTY</span>
+            <span className="text-white/50 font-mono text-xs tracking-wider">SEMI-ANNUAL EVENT</span>
+          </motion.button>
         </div>
-      </motion.div>
+      </main>
     </div>
   );
 };
 
 // ============== DARK STAR VERIFIED PAGE ==============
-const DarkStarPage = () => {
+const DarkStarVerifiedPage = () => {
   const [photoPreview, setPhotoPreview] = useState(null);
   const [photoData, setPhotoData] = useState(null);
-  const [applicationStatus, setApplicationStatus] = useState(null);
-  const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const fileInputRef = useRef();
-
-  // Demo user - in production this would come from auth
-  const demoUser = { id: "demo-user-1", username: "DemoUser" };
-
-  useEffect(() => {
-    checkStatus();
-  }, []);
-
-  const checkStatus = async () => {
-    try {
-      const res = await axios.get(`${API}/darkstar/status/${demoUser.id}`);
-      setApplicationStatus(res.data);
-    } catch (e) {
-      console.error(e);
-    }
-  };
+  const fileInputRef = React.useRef();
 
   const handleFileChange = (e) => {
     const file = e.target.files[0];
@@ -259,330 +337,80 @@ const DarkStarPage = () => {
     }
   };
 
-  const handleSubmit = async () => {
-    if (!photoData) return;
-    setSubmitting(true);
-    try {
-      await axios.post(`${API}/darkstar/apply`, {
-        user_id: demoUser.id,
-        username: demoUser.username,
-        photo_data: photoData
-      });
-      checkStatus();
-    } catch (e) {
-      alert(e.response?.data?.detail || "Error submitting application");
-    }
-    setSubmitting(false);
-  };
-
   return (
-    <div className="min-h-screen p-8 pb-32">
-      {/* Hero section */}
-      <div 
-        className="relative h-[50vh] rounded-3xl overflow-hidden mb-12"
-        style={{
-          backgroundImage: 'url(https://images.unsplash.com/photo-1673512703111-c38c42a1f1a3?crop=entropy&cs=srgb&fm=jpg&q=85)',
-          backgroundSize: 'cover',
-          backgroundPosition: 'center'
-        }}
-      >
-        <div className="absolute inset-0 bg-gradient-to-t from-[#050505] via-transparent to-transparent" />
-        <div className="absolute bottom-0 left-0 right-0 p-12">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <div className="flex items-center gap-3 mb-4">
-              <Crown className="text-[#D4AF37]" size={40} />
-              <h1 
-                data-testid="darkstar-title"
-                className="text-5xl font-bold"
-                style={{ fontFamily: 'Playfair Display, serif' }}
-              >
-                <span className="text-[#D4AF37]">Dark Star</span>
-                <span className="text-white"> Verified</span>
-              </h1>
-            </div>
-            <p className="text-xl text-[#A1A1AA] max-w-2xl">
-              The most exclusive tier in ASS App Live. Not everyone makes it. 
-              Submit your dark star for review and join the elite.
-            </p>
-          </motion.div>
-        </div>
-      </div>
-
-      <div className="max-w-4xl mx-auto grid md:grid-cols-2 gap-8">
-        {/* Application form */}
-        <motion.div 
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="card-dark card-gold-border"
-        >
-          <h2 className="text-2xl font-bold text-[#D4AF37] mb-6" style={{ fontFamily: 'Playfair Display, serif' }}>
-            Apply Now
-          </h2>
-
-          {applicationStatus?.status === 'pending' ? (
-            <div data-testid="application-pending" className="text-center py-8">
-              <Sparkles className="text-[#D4AF37] mx-auto mb-4" size={48} />
-              <p className="text-xl text-[#D4AF37]">Application Pending</p>
-              <p className="text-[#A1A1AA] mt-2">Our elite council is reviewing your submission</p>
-            </div>
-          ) : applicationStatus?.status === 'approved' ? (
-            <div data-testid="application-approved" className="text-center py-8">
-              <Crown className="text-[#D4AF37] mx-auto mb-4" size={48} />
-              <p className="text-xl text-[#D4AF37]">Welcome to Dark Star Verified</p>
-              <p className="text-[#A1A1AA] mt-2">You have achieved elite status</p>
-            </div>
-          ) : applicationStatus?.status === 'denied' && !applicationStatus?.can_apply ? (
-            <div data-testid="application-denied" className="text-center py-8">
-              <p className="text-xl text-[#FF0055]">Application Denied</p>
-              <p className="text-[#A1A1AA] mt-2">You can reapply after 72 hours</p>
-              <p className="text-sm text-[#52525B] mt-4 font-mono">
-                Reapply available: {new Date(applicationStatus.can_reapply_at).toLocaleString()}
-              </p>
-            </div>
-          ) : (
-            <>
-              <div 
-                data-testid="photo-upload-zone"
-                onClick={() => fileInputRef.current?.click()}
-                className="border-2 border-dashed border-[#D4AF37]/30 rounded-xl p-8 text-center cursor-pointer hover:border-[#D4AF37] transition-colors mb-6"
-              >
-                {photoPreview ? (
-                  <img src={photoPreview} alt="Preview" className="max-h-48 mx-auto rounded-lg" />
-                ) : (
-                  <>
-                    <Upload className="mx-auto text-[#D4AF37]/50 mb-4" size={48} />
-                    <p className="text-[#A1A1AA]">Click to upload your Dark Star photo</p>
-                    <p className="text-sm text-[#52525B] mt-2">Only you and our reviewers will see this</p>
-                  </>
-                )}
-              </div>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleFileChange}
-                className="hidden"
-              />
-
-              <button
-                data-testid="submit-application-btn"
-                onClick={handleSubmit}
-                disabled={!photoData || submitting}
-                className="btn-gold w-full disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {submitting ? 'Submitting...' : 'Submit Application'}
-              </button>
-            </>
-          )}
-        </motion.div>
-
-        {/* Perks & Disclaimer */}
-        <motion.div 
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="space-y-6"
-        >
-          <div className="card-dark">
-            <h3 className="text-xl font-bold text-white mb-4" style={{ fontFamily: 'Playfair Display, serif' }}>
-              Elite Perks
-            </h3>
-            <ul className="space-y-3">
-              {[
-                'EVERYTHING FREE - No restrictions',
-                'All access to every feature',
-                'VIP status at Pool Parties',
-                'Priority in Ass Radar',
-                'Exclusive chat rooms',
-                'Direct messaging with anyone'
-              ].map((perk, i) => (
-                <li key={i} className="flex items-center gap-3 text-[#A1A1AA]">
-                  <Sparkles className="text-[#D4AF37]" size={16} />
-                  {perk}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div data-testid="disclaimer" className="card-dark bg-[#1a0505] border-[#FF0055]/30">
-            <h3 className="text-lg font-bold text-[#FF0055] mb-3">Disclaimer</h3>
-            <p className="text-sm text-[#A1A1AA]">
-              Dark Star Verified is an elite society. <strong className="text-white">Not everyone will make it.</strong> 
-              Our council reviews each application carefully. If denied, you may reapply after 72 hours. 
-              The perks are tremendous for those who qualify.
-            </p>
-          </div>
-        </motion.div>
-      </div>
-    </div>
-  );
-};
-
-// ============== ASS RADAR PAGE ==============
-const AssRadarPage = () => {
-  const [nearbyUsers, setNearbyUsers] = useState([]);
-  const [userTier] = useState('just_the_tip'); // Demo: premium tier
-
-  useEffect(() => {
-    // Demo data - in production this would use geolocation
-    setNearbyUsers([
-      { id: '1', username: 'StarGazer', tier: 'dark_star_verified', profile_pic: null, distance: '0.5 mi' },
-      { id: '2', username: 'NightOwl', tier: 'just_the_tip', profile_pic: null, distance: '1.2 mi' },
-      { id: '3', username: 'MoonChild', tier: 'taint', profile_pic: null, distance: '2.8 mi' },
-      { id: '4', username: 'VelvetRose', tier: 'couples', profile_pic: null, distance: '3.5 mi' },
-      { id: '5', username: 'Mystic', tier: 'pride', profile_pic: null, distance: '4.1 mi' },
-    ]);
-  }, []);
-
-  const isPremium = userTier === 'just_the_tip' || userTier === 'dark_star_verified';
-
-  return (
-    <div className="min-h-screen p-8 pb-32">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="max-w-6xl mx-auto"
-      >
-        <div className="flex items-center gap-4 mb-8">
-          <Radio className="text-[#00F0FF]" size={40} />
+    <div className="min-h-screen bg-[#050505] p-6 pb-32">
+      <div className="max-w-2xl mx-auto">
+        <div className="text-center mb-8">
+          <Crown className="text-[#D4AF37] mx-auto mb-4" size={48} />
           <h1 
-            data-testid="radar-title"
-            className="text-4xl font-bold"
-            style={{ fontFamily: 'Playfair Display, serif' }}
+            data-testid="verified-title"
+            className="text-4xl font-bold text-[#D4AF37] mb-2"
+            style={{ fontFamily: 'serif' }}
           >
-            <span className="text-[#00F0FF]">Ass</span>
-            <span className="text-white"> Radar</span>
+            DARK STAR VERIFIED
           </h1>
+          <p className="text-white/60 tracking-wider">APPLY HERE</p>
         </div>
 
-        {/* Radar visualization */}
-        <div 
-          className="relative h-[500px] rounded-3xl overflow-hidden mb-8"
-          style={{
-            backgroundImage: 'url(https://images.unsplash.com/photo-1566567638858-b35b987e405f?crop=entropy&cs=srgb&fm=jpg&q=85)',
-            backgroundSize: 'cover',
-            backgroundPosition: 'center'
-          }}
-        >
-          <div className="absolute inset-0 bg-[#050505]/80" />
+        {/* Application Form */}
+        <div className="bg-black/40 border border-[#D4AF37]/30 rounded-xl p-6 mb-6">
+          <h3 className="text-xl text-white mb-4 font-bold">Submit Your Application</h3>
           
-          {/* Radar circles */}
-          <div className="absolute inset-0 flex items-center justify-center">
-            {[1, 2, 3, 4].map((ring) => (
-              <div
-                key={ring}
-                className="absolute rounded-full border border-[#00F0FF]/20"
-                style={{
-                  width: `${ring * 25}%`,
-                  height: `${ring * 25}%`,
-                }}
-              />
-            ))}
-            
-            {/* Center point (you) */}
-            <div className="relative z-10">
-              <div className="w-4 h-4 bg-[#D4AF37] rounded-full" />
-              <div className="absolute inset-0 w-4 h-4 bg-[#D4AF37] rounded-full radar-pulse" />
-            </div>
-
-            {/* Blips/Users */}
-            {nearbyUsers.map((user, i) => {
-              const angle = (i / nearbyUsers.length) * Math.PI * 2;
-              const distance = 30 + (i * 15);
-              const x = Math.cos(angle) * distance;
-              const y = Math.sin(angle) * distance;
-              
-              return (
-                <motion.div
-                  key={user.id}
-                  data-testid={`radar-blip-${user.id}`}
-                  initial={{ opacity: 0, scale: 0 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: 0.5 + i * 0.1 }}
-                  className="absolute cursor-pointer group"
-                  style={{ 
-                    left: `calc(50% + ${x}%)`,
-                    top: `calc(50% + ${y}%)`,
-                    transform: 'translate(-50%, -50%)'
-                  }}
-                >
-                  {isPremium ? (
-                    // Show profile for premium users
-                    <div className="relative">
-                      <div className={`w-12 h-12 rounded-full flex items-center justify-center text-white font-bold
-                        ${user.tier === 'dark_star_verified' ? 'bg-[#D4AF37]' : 
-                          user.tier === 'just_the_tip' ? 'bg-[#FF0055]' : 'bg-[#00F0FF]'}`}
-                      >
-                        {user.username[0]}
-                      </div>
-                      <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <div className="glass px-3 py-1 rounded-full whitespace-nowrap text-sm">
-                          {user.username} · {user.distance}
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    // Show blip for basic users
-                    <div className={`w-3 h-3 rounded-full radar-pulse
-                      ${user.tier === 'dark_star_verified' ? 'bg-[#D4AF37]' : 
-                        user.tier === 'just_the_tip' ? 'bg-[#FF0055]' : 'bg-[#00F0FF]'}`}
-                    />
-                  )}
-                </motion.div>
-              );
-            })}
+          <div 
+            data-testid="photo-upload"
+            onClick={() => fileInputRef.current?.click()}
+            className="border-2 border-dashed border-[#D4AF37]/30 rounded-xl p-8 text-center cursor-pointer hover:border-[#D4AF37] transition-colors mb-4"
+          >
+            {photoPreview ? (
+              <img src={photoPreview} alt="Preview" className="max-h-48 mx-auto rounded-lg" />
+            ) : (
+              <>
+                <Upload className="mx-auto text-[#D4AF37]/50 mb-4" size={48} />
+                <p className="text-white/60">Click to upload your Dark Star photo</p>
+                <p className="text-sm text-white/30 mt-2">Only reviewers will see this</p>
+              </>
+            )}
           </div>
-
-          {/* Scanning line */}
-          <motion.div
-            className="absolute top-1/2 left-1/2 w-1/2 h-0.5 bg-gradient-to-r from-[#00F0FF] to-transparent origin-left"
-            animate={{ rotate: 360 }}
-            transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
-            style={{ transformOrigin: '0% 50%' }}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleFileChange}
+            className="hidden"
           />
+
+          <button
+            data-testid="submit-application"
+            disabled={!photoData || submitting}
+            className="w-full py-3 bg-[#D4AF37] text-black font-bold tracking-widest rounded-lg disabled:opacity-50 hover:shadow-[0_0_20px_rgba(212,175,55,0.5)] transition-all"
+          >
+            {submitting ? 'SUBMITTING...' : 'SUBMIT APPLICATION'}
+          </button>
         </div>
 
-        {/* Nearby list */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {nearbyUsers.map((user) => (
-            <motion.div
-              key={user.id}
-              data-testid={`user-card-${user.id}`}
-              whileHover={{ scale: 1.02 }}
-              className={`card-dark flex items-center gap-4 cursor-pointer
-                ${user.tier === 'dark_star_verified' ? 'card-gold-border' : 
-                  user.tier === 'just_the_tip' ? 'card-pink-border' : 'card-blue-border'}`}
-            >
-              <div className={`w-14 h-14 rounded-full flex items-center justify-center text-xl font-bold
-                ${user.tier === 'dark_star_verified' ? 'bg-[#D4AF37] text-black' : 
-                  user.tier === 'just_the_tip' ? 'bg-[#FF0055]' : 'bg-[#00F0FF] text-black'}`}
-              >
-                {user.username[0]}
-              </div>
-              <div className="flex-1">
-                <p className="font-semibold text-white">{user.username}</p>
-                <p className="text-sm text-[#A1A1AA]">{user.distance}</p>
-              </div>
-              {isPremium && (
-                <button className="btn-outline-blue text-sm py-2 px-4">
-                  <MessageCircle size={16} />
-                </button>
-              )}
-            </motion.div>
-          ))}
+        {/* Disclaimer */}
+        <div data-testid="disclaimer" className="bg-[#1a0505] border border-[#FF0055]/30 rounded-xl p-6">
+          <h3 className="text-[#FF0055] font-bold mb-2">DISCLAIMER</h3>
+          <p className="text-white/60 text-sm">
+            Dark Star Verified is an <strong className="text-white">elite society</strong>. 
+            Not everyone will make it. If denied, you may reapply after <strong className="text-white">72 hours</strong>. 
+            The perks are tremendous for those who qualify: <strong className="text-[#D4AF37]">EVERYTHING FREE, all access, no restrictions.</strong>
+          </p>
         </div>
 
-        {!isPremium && (
-          <div data-testid="upgrade-prompt" className="mt-8 text-center">
-            <p className="text-[#A1A1AA] mb-4">
-              Upgrade to <span className="text-[#FF0055]">Just the Tip</span> or <span className="text-[#D4AF37]">Dark Star Verified</span> to see profiles and chat!
-            </p>
-            <button className="btn-gold">Upgrade Now</button>
-          </div>
-        )}
-      </motion.div>
+        {/* Perks */}
+        <div className="mt-6 bg-black/40 border border-white/10 rounded-xl p-6">
+          <h3 className="text-white font-bold mb-4">ELITE PERKS</h3>
+          <ul className="space-y-2 text-white/60 text-sm">
+            {['Everything FREE - No restrictions', 'VIP at Pool Parties', 'Priority in Ass Radar', 'Exclusive chat rooms', 'Direct messaging'].map((perk, i) => (
+              <li key={i} className="flex items-center gap-2">
+                <Sparkles className="text-[#D4AF37]" size={14} />
+                {perk}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
     </div>
   );
 };
@@ -590,100 +418,92 @@ const AssRadarPage = () => {
 // ============== POOL PARTY PAGE ==============
 const PoolPartyPage = () => {
   const [showSplash, setShowSplash] = useState(true);
-  const [attendees, setAttendees] = useState([]);
   const [voteNominee, setVoteNominee] = useState('');
+  const [attendees] = useState([
+    { id: '1', username: 'GoldenStar', tier: 'dark_star', votes: null },
+    { id: '2', username: 'EliteOne', tier: 'dark_star', votes: null },
+    { id: '3', username: 'LuckyWinner', tier: 'voted', votes: 42 },
+    { id: '4', username: 'FanFavorite', tier: 'voted', votes: 38 },
+  ]);
 
   useEffect(() => {
-    // Hide splash after animation
-    const timer = setTimeout(() => setShowSplash(false), 3000);
-    
-    // Fetch attendees
-    fetchAttendees();
-    
+    const timer = setTimeout(() => setShowSplash(false), 2500);
     return () => clearTimeout(timer);
   }, []);
 
-  const fetchAttendees = async () => {
-    try {
-      const party = await axios.get(`${API}/poolparty/current`);
-      const res = await axios.get(`${API}/poolparty/attendees/${party.data.id}`);
-      setAttendees(res.data);
-    } catch (e) {
-      // Demo data
-      setAttendees([
-        { user_id: '1', username: 'GoldenStar', tier: 'dark_star_verified', is_voted_in: false },
-        { user_id: '2', username: 'EliteOne', tier: 'dark_star_verified', is_voted_in: false },
-        { user_id: '3', username: 'LuckyWinner', tier: 'voted', is_voted_in: true, votes: 42 },
-        { user_id: '4', username: 'FanFavorite', tier: 'voted', is_voted_in: true, votes: 38 },
-      ]);
-    }
-  };
-
   return (
     <div className="min-h-screen relative overflow-hidden">
-      {/* Water Splash Overlay */}
+      {/* Water Splash Intro */}
       <AnimatePresence>
         {showSplash && (
           <motion.div
             initial={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 1 }}
-            className="fixed inset-0 z-50 bg-[#050505]"
+            transition={{ duration: 0.8 }}
+            className="fixed inset-0 z-50 bg-[#050505] flex items-center justify-center"
           >
-            <WaterSplashAnimation />
+            {/* Animated water effect */}
+            <div className="relative">
+              {[...Array(4)].map((_, i) => (
+                <motion.div
+                  key={i}
+                  className="absolute rounded-full border-2 border-[#00F0FF]"
+                  style={{ left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }}
+                  initial={{ width: 50, height: 50, opacity: 1 }}
+                  animate={{ width: 300, height: 300, opacity: 0 }}
+                  transition={{ duration: 2, repeat: Infinity, delay: i * 0.4, ease: "easeOut" }}
+                />
+              ))}
+              <Droplets className="text-[#00F0FF] relative z-10" size={64} />
+            </div>
             
             {/* Water drips */}
             <div className="absolute inset-0 pointer-events-none overflow-hidden">
-              {[...Array(20)].map((_, i) => (
+              {[...Array(15)].map((_, i) => (
                 <motion.div
                   key={i}
-                  className="absolute w-2 bg-gradient-to-b from-[#00F0FF] to-transparent rounded-full"
-                  style={{
-                    left: `${Math.random() * 100}%`,
-                    height: `${50 + Math.random() * 100}px`,
-                  }}
+                  className="absolute w-1 bg-gradient-to-b from-[#00F0FF] to-transparent rounded-full"
+                  style={{ left: `${10 + Math.random() * 80}%`, height: `${30 + Math.random() * 60}px` }}
                   initial={{ y: '-100%', opacity: 0 }}
-                  animate={{ y: '200vh', opacity: [0, 1, 1, 0] }}
-                  transition={{
-                    duration: 2 + Math.random(),
-                    delay: Math.random() * 2,
-                    ease: 'easeIn'
-                  }}
+                  animate={{ y: '100vh', opacity: [0, 1, 1, 0] }}
+                  transition={{ duration: 1.5 + Math.random(), delay: Math.random() * 1.5, ease: 'easeIn' }}
                 />
               ))}
             </div>
             
-            <div className="absolute inset-0 flex items-center justify-center">
-              <h1 className="text-6xl font-bold text-[#00F0FF]" style={{ fontFamily: 'Playfair Display, serif' }}>
-                Pool Party
-              </h1>
-            </div>
+            <h1 className="absolute text-5xl font-bold text-[#00F0FF] tracking-widest" style={{ fontFamily: 'serif' }}>
+              POOL PARTY
+            </h1>
           </motion.div>
         )}
       </AnimatePresence>
 
       {/* Ticker */}
-      <div data-testid="attendee-ticker" className="fixed top-0 left-0 right-0 z-40 bg-[#050505]/90 backdrop-blur-sm py-2 border-b border-white/10 overflow-hidden">
-        <div className="ticker-content whitespace-nowrap inline-block">
-          {[...attendees, ...attendees].map((a, i) => (
-            <span key={i} className="mx-8 inline-flex items-center gap-2">
-              {a.tier === 'dark_star_verified' ? (
-                <Crown className="text-[#D4AF37]" size={16} />
+      <div data-testid="ticker" className="fixed top-0 left-0 right-0 z-40 bg-black/90 py-2 border-b border-white/10 overflow-hidden">
+        <motion.div
+          animate={{ x: [0, -1000] }}
+          transition={{ duration: 20, repeat: Infinity, ease: 'linear' }}
+          className="whitespace-nowrap inline-block"
+        >
+          {[...attendees, ...attendees, ...attendees].map((a, i) => (
+            <span key={i} className="mx-6 inline-flex items-center gap-2">
+              {a.tier === 'dark_star' ? (
+                <Crown className="text-[#D4AF37]" size={14} />
               ) : (
-                <Sparkles className="text-[#00F0FF]" size={16} />
+                <Sparkles className="text-[#00F0FF]" size={14} />
               )}
-              <span className={a.tier === 'dark_star_verified' ? 'text-[#D4AF37]' : 'text-[#00F0FF]'}>
+              <span className={a.tier === 'dark_star' ? 'text-[#D4AF37]' : 'text-[#00F0FF]'}>
                 {a.username}
               </span>
-              {a.is_voted_in && <span className="text-[#A1A1AA]">({a.votes} votes)</span>}
+              {a.votes && <span className="text-white/40">({a.votes} votes)</span>}
             </span>
           ))}
-        </div>
+        </motion.div>
       </div>
 
-      {/* Main content */}
+      {/* Main Content */}
       <div 
-        className="min-h-screen pt-16 p-8 pb-32"
+        className="min-h-screen pt-16 p-6 pb-32"
         style={{
           backgroundImage: 'url(https://images.unsplash.com/photo-1533030265665-8a0445a83c61?crop=entropy&cs=srgb&fm=jpg&q=85)',
           backgroundSize: 'cover',
@@ -691,98 +511,78 @@ const PoolPartyPage = () => {
           backgroundAttachment: 'fixed'
         }}
       >
-        <div className="absolute inset-0 bg-gradient-to-b from-[#050505]/90 via-[#050505]/70 to-[#050505]/90" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-black/60 to-black/90" />
         
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: showSplash ? 0 : 1, y: showSplash ? 20 : 0 }}
-          transition={{ delay: 0.5 }}
-          className="relative z-10 max-w-6xl mx-auto"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: showSplash ? 0 : 1 }}
+          className="relative z-10 max-w-4xl mx-auto"
         >
-          <div className="text-center mb-12">
-            <div className="flex items-center justify-center gap-4 mb-4">
-              <Waves className="text-[#00F0FF]" size={48} />
-              <h1 
-                data-testid="poolparty-title"
-                className="text-5xl font-bold"
-                style={{ fontFamily: 'Playfair Display, serif' }}
-              >
-                <span className="text-[#00F0FF]">Summer</span>
-                <span className="text-white"> Splash</span>
-                <span className="text-[#D4AF37]"> 2026</span>
-              </h1>
-            </div>
-            <p className="text-xl text-[#A1A1AA]">
-              Semi-Annual Pool Party • Dark Star Verified + Voted Members Only
-            </p>
+          <div className="text-center mb-8">
+            <Waves className="text-[#00F0FF] mx-auto mb-4" size={48} />
+            <h1 
+              data-testid="poolparty-title"
+              className="text-4xl font-bold mb-2"
+              style={{ fontFamily: 'serif' }}
+            >
+              <span className="text-[#00F0FF]">SUMMER</span>
+              <span className="text-white"> SPLASH</span>
+              <span className="text-[#D4AF37]"> 2026</span>
+            </h1>
+            <p className="text-white/60">Semi-Annual Pool Party • Dark Star Verified + Voted Members</p>
           </div>
 
-          <div className="grid md:grid-cols-2 gap-8">
+          <div className="grid md:grid-cols-2 gap-6">
             {/* Voting Box */}
-            <div data-testid="voting-box" className="card-dark glass">
-              <h2 className="text-2xl font-bold text-[#00F0FF] mb-6" style={{ fontFamily: 'Playfair Display, serif' }}>
-                Vote for Your Tier
-              </h2>
-              <p className="text-[#A1A1AA] mb-6">
-                Vote for someone in your tier to attend the Pool Party with Dark Star Verified members!
+            <div data-testid="voting-box" className="bg-black/60 backdrop-blur-sm border border-white/10 rounded-xl p-6">
+              <h2 className="text-xl text-[#00F0FF] font-bold mb-4">VOTE FOR YOUR TIER</h2>
+              <p className="text-white/60 text-sm mb-4">
+                Vote for someone in your tier to attend with Dark Star Verified members!
               </p>
-              
-              <div className="space-y-4">
-                <input
-                  data-testid="nominee-input"
-                  type="text"
-                  placeholder="Enter nominee's username"
-                  value={voteNominee}
-                  onChange={(e) => setVoteNominee(e.target.value)}
-                  className="w-full"
-                />
-                <button 
-                  data-testid="cast-vote-btn"
-                  className="btn-gold w-full flex items-center justify-center gap-2"
-                >
-                  <Vote size={20} />
-                  Cast Your Vote
-                </button>
-              </div>
-
-              <div className="mt-6 pt-6 border-t border-white/10">
-                <p className="text-sm text-[#52525B]">
-                  Dark Star Verified & Just the Tip members get 2 extra votes!
-                </p>
-              </div>
+              <input
+                data-testid="nominee-input"
+                type="text"
+                placeholder="Enter nominee's username"
+                value={voteNominee}
+                onChange={(e) => setVoteNominee(e.target.value)}
+                className="w-full mb-4 bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white placeholder:text-white/30"
+              />
+              <button 
+                data-testid="cast-vote"
+                className="w-full py-3 bg-[#D4AF37] text-black font-bold tracking-widest rounded-lg hover:shadow-[0_0_20px_rgba(212,175,55,0.5)] transition-all"
+              >
+                CAST YOUR VOTE
+              </button>
+              <p className="text-white/40 text-xs mt-3">
+                Dark Star Verified & Just the Tip get 2 extra votes!
+              </p>
             </div>
 
             {/* Attendees */}
-            <div className="card-dark glass">
-              <h2 className="text-2xl font-bold text-[#D4AF37] mb-6" style={{ fontFamily: 'Playfair Display, serif' }}>
-                Confirmed Attendees
-              </h2>
-              
-              <div className="space-y-3 max-h-[400px] overflow-y-auto">
-                {attendees.map((a, i) => (
-                  <motion.div
-                    key={a.user_id}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: i * 0.1 }}
-                    data-testid={`attendee-${a.user_id}`}
-                    className={`flex items-center gap-4 p-3 rounded-xl ${
-                      a.tier === 'dark_star_verified' ? 'bg-[#D4AF37]/10' : 'bg-[#00F0FF]/10'
+            <div className="bg-black/60 backdrop-blur-sm border border-white/10 rounded-xl p-6">
+              <h2 className="text-xl text-[#D4AF37] font-bold mb-4">CONFIRMED ATTENDEES</h2>
+              <div className="space-y-3 max-h-[300px] overflow-y-auto">
+                {attendees.map((a) => (
+                  <div
+                    key={a.id}
+                    data-testid={`attendee-${a.id}`}
+                    className={`flex items-center gap-3 p-3 rounded-lg ${
+                      a.tier === 'dark_star' ? 'bg-[#D4AF37]/10' : 'bg-[#00F0FF]/10'
                     }`}
                   >
                     <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${
-                      a.tier === 'dark_star_verified' ? 'bg-[#D4AF37] text-black' : 'bg-[#00F0FF] text-black'
+                      a.tier === 'dark_star' ? 'bg-[#D4AF37] text-black' : 'bg-[#00F0FF] text-black'
                     }`}>
                       {a.username[0]}
                     </div>
                     <div className="flex-1">
-                      <p className="font-semibold text-white">{a.username}</p>
-                      <p className="text-sm text-[#A1A1AA]">
-                        {a.tier === 'dark_star_verified' ? 'Dark Star Verified' : `Voted In (${a.votes} votes)`}
+                      <p className="text-white font-semibold">{a.username}</p>
+                      <p className="text-white/50 text-sm">
+                        {a.tier === 'dark_star' ? 'Dark Star Verified' : `Voted (${a.votes})`}
                       </p>
                     </div>
-                    {a.tier === 'dark_star_verified' && <Crown className="text-[#D4AF37]" size={20} />}
-                  </motion.div>
+                    {a.tier === 'dark_star' && <Crown className="text-[#D4AF37]" size={18} />}
+                  </div>
                 ))}
               </div>
             </div>
@@ -793,408 +593,228 @@ const PoolPartyPage = () => {
   );
 };
 
-// ============== THEATER PAGE ==============
-const TheaterPage = () => {
-  const [queue, setQueue] = useState([]);
-  const [currentVideo, setCurrentVideo] = useState(null);
-
-  useEffect(() => {
-    // Demo queue
-    setQueue([
-      { id: '1', username: 'Performer1', status: 'playing' },
-      { id: '2', username: 'Performer2', status: 'queued' },
-      { id: '3', username: 'Performer3', status: 'queued' },
-    ]);
-    setCurrentVideo({ id: '1', username: 'Performer1' });
-  }, []);
+// ============== ASS RADAR PAGE ==============
+const AssRadarPage = () => {
+  const [nearbyUsers] = useState([
+    { id: '1', username: 'StarGazer', tier: 'dark_star', distance: '0.5 mi' },
+    { id: '2', username: 'NightOwl', tier: 'just_the_tip', distance: '1.2 mi' },
+    { id: '3', username: 'MoonChild', tier: 'taint', distance: '2.8 mi' },
+  ]);
 
   return (
-    <div className="min-h-screen p-8 pb-32 bg-[#050505]">
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        className="max-w-6xl mx-auto"
-      >
-        <div className="flex items-center gap-4 mb-8">
-          <Film className="text-[#FF0055]" size={40} />
-          <h1 
-            data-testid="theater-title"
-            className="text-4xl font-bold"
-            style={{ fontFamily: 'Playfair Display, serif' }}
-          >
-            <span className="text-[#FF0055]">Community</span>
-            <span className="text-white"> Theater</span>
+    <div className="min-h-screen bg-[#050505] p-6 pb-32">
+      <div className="max-w-4xl mx-auto">
+        <div className="flex items-center gap-3 mb-8">
+          <Radio className="text-[#00F0FF]" size={36} />
+          <h1 data-testid="radar-title" className="text-3xl font-bold text-white" style={{ fontFamily: 'serif' }}>
+            <span className="text-[#00F0FF]">ASS</span> RADAR
           </h1>
         </div>
 
-        <div className="grid lg:grid-cols-3 gap-8">
-          {/* Main stage */}
-          <div className="lg:col-span-2">
-            <div 
-              data-testid="theater-stage"
-              className="aspect-video bg-[#121212] rounded-2xl overflow-hidden relative"
-            >
-              {currentVideo ? (
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="text-center">
-                    <Play className="text-[#FF0055] mx-auto mb-4" size={64} />
-                    <p className="text-xl text-white">Now Playing: {currentVideo.username}</p>
-                  </div>
-                </div>
-              ) : (
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <p className="text-[#A1A1AA]">No video playing</p>
-                </div>
-              )}
-              
-              {/* Spotlight effect */}
-              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-1/2 h-full bg-gradient-to-b from-[#FF0055]/20 to-transparent pointer-events-none" />
-            </div>
+        {/* Radar visualization */}
+        <div className="relative h-[400px] bg-black/40 rounded-2xl overflow-hidden mb-6 border border-[#00F0FF]/20">
+          <div className="absolute inset-0 flex items-center justify-center">
+            {[1, 2, 3, 4].map((ring) => (
+              <div
+                key={ring}
+                className="absolute rounded-full border border-[#00F0FF]/20"
+                style={{ width: `${ring * 22}%`, height: `${ring * 22}%` }}
+              />
+            ))}
+            <div className="w-4 h-4 bg-[#D4AF37] rounded-full z-10" />
+            
+            {/* Scanning line */}
+            <motion.div
+              className="absolute w-1/2 h-0.5 bg-gradient-to-r from-[#00F0FF] to-transparent origin-left"
+              animate={{ rotate: 360 }}
+              transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
+              style={{ transformOrigin: '0% 50%' }}
+            />
 
-            <div className="mt-6">
-              <button 
-                data-testid="submit-video-btn"
-                className="btn-gold flex items-center gap-2"
-              >
-                <Upload size={20} />
-                Submit Your Video (Queue)
-              </button>
-              <p className="text-sm text-[#52525B] mt-2">
-                Taint & Couples tiers: One video at a time. Wait your turn in the queue.
-              </p>
-            </div>
-          </div>
-
-          {/* Queue */}
-          <div data-testid="video-queue" className="card-dark">
-            <h2 className="text-xl font-bold text-white mb-4" style={{ fontFamily: 'Playfair Display, serif' }}>
-              Queue
-            </h2>
-            <div className="space-y-3">
-              {queue.map((item, i) => (
-                <div
-                  key={item.id}
-                  className={`flex items-center gap-3 p-3 rounded-xl ${
-                    item.status === 'playing' ? 'bg-[#FF0055]/20 border border-[#FF0055]' : 'bg-white/5'
-                  }`}
-                >
-                  <span className="text-[#A1A1AA] font-mono w-6">{i + 1}</span>
-                  <div className="flex-1">
-                    <p className="text-white">{item.username}</p>
-                    <p className="text-sm text-[#A1A1AA]">
-                      {item.status === 'playing' ? 'Now Playing' : 'In Queue'}
-                    </p>
-                  </div>
-                  {item.status === 'playing' && (
-                    <div className="w-3 h-3 bg-[#FF0055] rounded-full animate-pulse" />
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </motion.div>
-    </div>
-  );
-};
-
-// ============== CHAT PAGE ==============
-const ChatPage = () => {
-  const [activeRoom, setActiveRoom] = useState('threesomes');
-  const [messages, setMessages] = useState([]);
-  const [newMessage, setNewMessage] = useState('');
-  const [userTier] = useState('just_the_tip'); // Demo
-
-  const rooms = [
-    { id: 'threesomes', name: 'Threesomes, Foursomes & Moresomes', icon: Users },
-    { id: 'couples_chat', name: 'Couples Chat', icon: Users },
-    { id: 'single_ready', name: 'Single Ready to Mingle', icon: Users },
-  ];
-
-  const canAccessPrivateChat = userTier === 'just_the_tip' || userTier === 'dark_star_verified';
-
-  useEffect(() => {
-    // Demo messages
-    setMessages([
-      { id: '1', username: 'User1', message: 'Hey everyone!', created_at: new Date() },
-      { id: '2', username: 'User2', message: 'Welcome to the chat!', created_at: new Date() },
-    ]);
-  }, [activeRoom]);
-
-  if (!canAccessPrivateChat) {
-    return (
-      <div className="min-h-screen flex items-center justify-center p-8">
-        <div data-testid="chat-locked" className="text-center">
-          <MessageCircle className="text-[#FF0055] mx-auto mb-4" size={64} />
-          <h2 className="text-2xl font-bold text-white mb-4">Private Video Chat</h2>
-          <p className="text-[#A1A1AA] mb-6">
-            Upgrade to <span className="text-[#FF0055]">Just the Tip</span> to access private video chat rooms
-          </p>
-          <button className="btn-gold">Upgrade Now</button>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-screen p-8 pb-32">
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        className="max-w-6xl mx-auto"
-      >
-        <div className="flex items-center gap-4 mb-8">
-          <MessageCircle className="text-[#BD00FF]" size={40} />
-          <h1 
-            data-testid="chat-title"
-            className="text-4xl font-bold"
-            style={{ fontFamily: 'Playfair Display, serif' }}
-          >
-            <span className="text-[#BD00FF]">Private</span>
-            <span className="text-white"> Video Chat</span>
-          </h1>
-        </div>
-
-        <div className="grid lg:grid-cols-4 gap-6">
-          {/* Room selector */}
-          <div className="space-y-2">
-            {rooms.map((room) => {
-              const Icon = room.icon;
+            {/* Blips */}
+            {nearbyUsers.map((user, i) => {
+              const angle = (i / nearbyUsers.length) * Math.PI * 2;
+              const dist = 20 + (i * 12);
               return (
-                <button
-                  key={room.id}
-                  data-testid={`room-${room.id}`}
-                  onClick={() => setActiveRoom(room.id)}
-                  className={`w-full text-left p-4 rounded-xl transition-all ${
-                    activeRoom === room.id 
-                      ? 'bg-[#BD00FF]/20 border border-[#BD00FF]' 
-                      : 'bg-white/5 hover:bg-white/10'
+                <motion.div
+                  key={user.id}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className={`absolute w-10 h-10 rounded-full flex items-center justify-center text-black font-bold text-sm ${
+                    user.tier === 'dark_star' ? 'bg-[#D4AF37]' : 
+                    user.tier === 'just_the_tip' ? 'bg-[#FF0055]' : 'bg-[#00F0FF]'
                   }`}
+                  style={{
+                    left: `calc(50% + ${Math.cos(angle) * dist}%)`,
+                    top: `calc(50% + ${Math.sin(angle) * dist}%)`,
+                    transform: 'translate(-50%, -50%)'
+                  }}
                 >
-                  <Icon className={activeRoom === room.id ? 'text-[#BD00FF]' : 'text-[#A1A1AA]'} size={20} />
-                  <p className={`mt-2 text-sm ${activeRoom === room.id ? 'text-white' : 'text-[#A1A1AA]'}`}>
-                    {room.name}
-                  </p>
-                </button>
+                  {user.username[0]}
+                </motion.div>
               );
             })}
           </div>
+        </div>
 
-          {/* Chat area */}
-          <div className="lg:col-span-3 card-dark flex flex-col h-[600px]">
-            <div className="flex-1 overflow-y-auto space-y-4 mb-4">
-              {messages.map((msg) => (
-                <div key={msg.id} className="flex gap-3">
-                  <div className="w-10 h-10 rounded-full bg-[#BD00FF] flex items-center justify-center font-bold text-white">
-                    {msg.username[0]}
-                  </div>
-                  <div>
-                    <p className="text-sm text-[#A1A1AA]">{msg.username}</p>
-                    <p className="text-white">{msg.message}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex gap-3">
-              <input
-                data-testid="chat-input"
-                type="text"
-                placeholder="Type a message or drop a video..."
-                value={newMessage}
-                onChange={(e) => setNewMessage(e.target.value)}
-                className="flex-1"
-              />
-              <button className="btn-gold px-6">
-                <Send size={20} />
+        {/* User list */}
+        <div className="space-y-3">
+          {nearbyUsers.map((user) => (
+            <div
+              key={user.id}
+              data-testid={`user-${user.id}`}
+              className="flex items-center gap-4 p-4 bg-black/40 rounded-xl border border-white/10"
+            >
+              <div className={`w-12 h-12 rounded-full flex items-center justify-center font-bold ${
+                user.tier === 'dark_star' ? 'bg-[#D4AF37] text-black' : 
+                user.tier === 'just_the_tip' ? 'bg-[#FF0055]' : 'bg-[#00F0FF] text-black'
+              }`}>
+                {user.username[0]}
+              </div>
+              <div className="flex-1">
+                <p className="text-white font-semibold">{user.username}</p>
+                <p className="text-white/50 text-sm">{user.distance}</p>
+              </div>
+              <button className="px-4 py-2 border border-[#00F0FF] text-[#00F0FF] rounded-lg text-sm hover:bg-[#00F0FF]/10 transition-colors">
+                MESSAGE
               </button>
             </div>
-
-            <p className="text-xs text-[#52525B] mt-2">
-              Submit videos privately - no regulation in this zone
-            </p>
-          </div>
+          ))}
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 };
 
 // ============== BOOTY VOTE PAGE ==============
 const BootyVotePage = () => {
-  const [leaderboard, setLeaderboard] = useState([]);
-
-  useEffect(() => {
-    // Demo leaderboard
-    setLeaderboard([
-      { user_id: '1', username: 'BootyQueen', score: 156, up_votes: 180, down_votes: 24 },
-      { user_id: '2', username: 'PeachPerfect', score: 142, up_votes: 160, down_votes: 18 },
-      { user_id: '3', username: 'CurveMaster', score: 128, up_votes: 145, down_votes: 17 },
-      { user_id: '4', username: 'BunBun', score: 115, up_votes: 130, down_votes: 15 },
-      { user_id: '5', username: 'CheekyOne', score: 98, up_votes: 120, down_votes: 22 },
-    ]);
-  }, []);
+  const [leaderboard] = useState([
+    { id: '1', username: 'BootyQueen', score: 156 },
+    { id: '2', username: 'PeachPerfect', score: 142 },
+    { id: '3', username: 'CurveMaster', score: 128 },
+  ]);
 
   return (
-    <div className="min-h-screen p-8 pb-32">
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        className="max-w-4xl mx-auto"
-      >
-        <div className="flex items-center gap-4 mb-8">
-          <Vote className="text-[#FF0055]" size={40} />
-          <h1 
-            data-testid="bootyvote-title"
-            className="text-4xl font-bold"
-            style={{ fontFamily: 'Playfair Display, serif' }}
-          >
-            <span className="text-[#FF0055]">Booty</span>
-            <span className="text-white"> Vote</span>
+    <div className="min-h-screen bg-[#050505] p-6 pb-32">
+      <div className="max-w-2xl mx-auto">
+        <div className="flex items-center gap-3 mb-8">
+          <Vote className="text-[#FF0055]" size={36} />
+          <h1 data-testid="vote-title" className="text-3xl font-bold text-white" style={{ fontFamily: 'serif' }}>
+            <span className="text-[#FF0055]">BOOTY</span> VOTE
           </h1>
         </div>
 
-        {/* Leaderboard */}
-        <div data-testid="leaderboard" className="card-dark">
-          <h2 className="text-2xl font-bold text-[#D4AF37] mb-6" style={{ fontFamily: 'Playfair Display, serif' }}>
-            Top Booties
-          </h2>
-
+        <div className="bg-black/40 border border-white/10 rounded-xl p-6">
+          <h2 className="text-xl text-[#D4AF37] font-bold mb-6">TOP BOOTIES</h2>
           <div className="space-y-4">
             {leaderboard.map((user, i) => (
-              <motion.div
-                key={user.user_id}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.1 }}
-                data-testid={`leaderboard-${user.user_id}`}
+              <div
+                key={user.id}
+                data-testid={`rank-${user.id}`}
                 className={`flex items-center gap-4 p-4 rounded-xl ${
-                  i === 0 ? 'bg-[#D4AF37]/20 border border-[#D4AF37]' :
-                  i === 1 ? 'bg-[#C0C0C0]/10 border border-[#C0C0C0]/30' :
-                  i === 2 ? 'bg-[#CD7F32]/10 border border-[#CD7F32]/30' :
-                  'bg-white/5'
+                  i === 0 ? 'bg-[#D4AF37]/20 border border-[#D4AF37]' : 'bg-white/5'
                 }`}
               >
-                <span className={`text-3xl font-bold font-mono w-12 ${
-                  i === 0 ? 'text-[#D4AF37]' :
-                  i === 1 ? 'text-[#C0C0C0]' :
-                  i === 2 ? 'text-[#CD7F32]' :
-                  'text-[#52525B]'
+                <span className={`text-3xl font-bold font-mono ${
+                  i === 0 ? 'text-[#D4AF37]' : 'text-white/30'
                 }`}>
                   #{i + 1}
                 </span>
-                
-                <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[#FF0055] to-[#BD00FF] flex items-center justify-center text-xl font-bold text-white">
+                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#FF0055] to-[#BD00FF] flex items-center justify-center font-bold text-white">
                   {user.username[0]}
                 </div>
-                
                 <div className="flex-1">
-                  <p className="font-semibold text-white text-lg">{user.username}</p>
-                  <p className="text-sm text-[#A1A1AA]">
-                    <span className="text-green-500">+{user.up_votes}</span> / 
-                    <span className="text-red-500"> -{user.down_votes}</span>
-                  </p>
+                  <p className="text-white font-semibold">{user.username}</p>
                 </div>
-                
-                <div className="text-right">
-                  <p className="text-2xl font-bold text-[#D4AF37]">{user.score}</p>
-                  <p className="text-xs text-[#52525B]">points</p>
-                </div>
-              </motion.div>
+                <span className="text-2xl font-bold text-[#D4AF37]">{user.score}</span>
+              </div>
             ))}
           </div>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 };
 
-// ============== PROFILE PAGE ==============
-const ProfilePage = () => {
-  const [userTier] = useState('just_the_tip');
-
-  const tiers = [
-    { id: 'pride', name: 'Pride', price: 'Free', color: '#52525B' },
-    { id: 'taint', name: 'Taint', price: '$9.99/mo', color: '#00F0FF' },
-    { id: 'couples', name: 'Couples', price: '$14.99/mo', color: '#BD00FF' },
-    { id: 'just_the_tip', name: 'Just the Tip', price: '$29.99/mo', color: '#FF0055' },
-    { id: 'dark_star_verified', name: 'Dark Star Verified', price: 'Invite Only', color: '#D4AF37' },
-  ];
-
-  return (
-    <div className="min-h-screen p-8 pb-32">
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        className="max-w-4xl mx-auto"
-      >
-        <div className="flex items-center gap-4 mb-8">
-          <User className="text-[#D4AF37]" size={40} />
-          <h1 
-            data-testid="profile-title"
-            className="text-4xl font-bold"
-            style={{ fontFamily: 'Playfair Display, serif' }}
-          >
-            <span className="text-white">Your</span>
-            <span className="text-[#D4AF37]"> Profile</span>
-          </h1>
-        </div>
-
-        <div className="grid md:grid-cols-2 gap-8">
-          {/* Profile card */}
-          <div className="card-dark card-gold-border">
-            <div className="flex items-center gap-4 mb-6">
-              <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[#D4AF37] to-[#FF0055] flex items-center justify-center text-3xl font-bold text-white">
-                D
-              </div>
-              <div>
-                <h2 className="text-2xl font-bold text-white">DemoUser</h2>
-                <p className="text-[#A1A1AA]">demo@assapplive.com</p>
-              </div>
-            </div>
-
-            <div className="p-4 rounded-xl bg-[#FF0055]/10 border border-[#FF0055]">
-              <p className="text-sm text-[#A1A1AA]">Current Tier</p>
-              <p className="text-xl font-bold text-[#FF0055]">Just the Tip</p>
-            </div>
-          </div>
-
-          {/* Tier upgrades */}
-          <div className="card-dark">
-            <h3 className="text-xl font-bold text-white mb-4" style={{ fontFamily: 'Playfair Display, serif' }}>
-              Membership Tiers
-            </h3>
-            
-            <div className="space-y-3">
-              {tiers.map((tier) => (
-                <div
-                  key={tier.id}
-                  data-testid={`tier-${tier.id}`}
-                  className={`p-4 rounded-xl flex items-center justify-between ${
-                    tier.id === userTier ? 'bg-white/10 border' : 'bg-white/5'
-                  }`}
-                  style={{ borderColor: tier.id === userTier ? tier.color : 'transparent' }}
-                >
-                  <div>
-                    <p className="font-semibold" style={{ color: tier.color }}>{tier.name}</p>
-                    <p className="text-sm text-[#A1A1AA]">{tier.price}</p>
-                  </div>
-                  {tier.id === userTier ? (
-                    <span className="text-sm text-[#A1A1AA]">Current</span>
-                  ) : tier.id === 'dark_star_verified' ? (
-                    <button className="btn-gold text-sm py-2 px-4">Apply</button>
-                  ) : (
-                    <button className="btn-outline-blue text-sm py-2 px-4">Upgrade</button>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </motion.div>
+// ============== PLACEHOLDER PAGES ==============
+const DarkStarDriftPage = () => (
+  <div className="min-h-screen bg-[#050505] p-6 pb-32 flex items-center justify-center">
+    <div className="text-center">
+      <Compass className="text-[#D4AF37] mx-auto mb-4" size={64} />
+      <h1 className="text-4xl font-bold text-[#D4AF37] mb-2">DARK STAR DRIFT</h1>
+      <p className="text-white/60">Coming Soon</p>
     </div>
-  );
-};
+  </div>
+);
+
+const PridePortalPage = () => (
+  <div className="min-h-screen bg-[#050505] p-6 pb-32 flex items-center justify-center">
+    <div className="text-center">
+      <Users className="text-[#BD00FF] mx-auto mb-4" size={64} />
+      <h1 className="text-4xl font-bold text-[#BD00FF] mb-2">PRIDE PORTAL</h1>
+      <p className="text-white/60">Community Hub</p>
+    </div>
+  </div>
+);
+
+const TheaterPage = () => (
+  <div className="min-h-screen bg-[#050505] p-6 pb-32">
+    <div className="max-w-4xl mx-auto">
+      <div className="flex items-center gap-3 mb-8">
+        <Film className="text-[#FF0055]" size={36} />
+        <h1 className="text-3xl font-bold text-white">
+          <span className="text-[#FF0055]">COMMUNITY</span> THEATER
+        </h1>
+      </div>
+      <div className="aspect-video bg-black/40 rounded-2xl flex items-center justify-center border border-white/10">
+        <Play className="text-[#FF0055]" size={64} />
+      </div>
+    </div>
+  </div>
+);
+
+const ChatPage = () => (
+  <div className="min-h-screen bg-[#050505] p-6 pb-32">
+    <div className="max-w-4xl mx-auto">
+      <div className="flex items-center gap-3 mb-8">
+        <MessageCircle className="text-[#BD00FF]" size={36} />
+        <h1 className="text-3xl font-bold text-white">
+          <span className="text-[#BD00FF]">PRIVATE</span> VIDEO CHAT
+        </h1>
+      </div>
+      <div className="grid grid-cols-3 gap-4">
+        {['Threesomes & More', 'Couples Chat', 'Singles Ready'].map((room, i) => (
+          <button key={i} className="p-6 bg-black/40 border border-white/10 rounded-xl hover:border-[#BD00FF] transition-colors">
+            <Users className="text-[#BD00FF] mx-auto mb-2" size={24} />
+            <p className="text-white/80 text-sm">{room}</p>
+          </button>
+        ))}
+      </div>
+    </div>
+  </div>
+);
+
+const ProfilePage = () => (
+  <div className="min-h-screen bg-[#050505] p-6 pb-32">
+    <div className="max-w-2xl mx-auto">
+      <div className="flex items-center gap-3 mb-8">
+        <User className="text-[#D4AF37]" size={36} />
+        <h1 className="text-3xl font-bold text-white">PROFILE</h1>
+      </div>
+      <div className="bg-black/40 border border-white/10 rounded-xl p-6">
+        <div className="flex items-center gap-4 mb-6">
+          <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[#D4AF37] to-[#FF0055] flex items-center justify-center text-3xl font-bold text-white">
+            U
+          </div>
+          <div>
+            <h2 className="text-2xl font-bold text-white">User</h2>
+            <p className="text-white/60">user@assapplive.com</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+);
 
 // ============== MAIN APP ==============
 function App() {
@@ -1204,15 +824,17 @@ function App() {
     <div className="App">
       <Routes>
         <Route path="/" element={<HomePage />} />
-        <Route path="/darkstar" element={<DarkStarPage />} />
-        <Route path="/radar" element={<AssRadarPage />} />
+        <Route path="/verified" element={<DarkStarVerifiedPage />} />
         <Route path="/poolparty" element={<PoolPartyPage />} />
+        <Route path="/radar" element={<AssRadarPage />} />
+        <Route path="/vote" element={<BootyVotePage />} />
+        <Route path="/drift" element={<DarkStarDriftPage />} />
+        <Route path="/portal" element={<PridePortalPage />} />
         <Route path="/theater" element={<TheaterPage />} />
         <Route path="/chat" element={<ChatPage />} />
-        <Route path="/vote" element={<BootyVotePage />} />
         <Route path="/profile" element={<ProfilePage />} />
       </Routes>
-      <FloatingDock currentPage={location.pathname} />
+      <BottomDock currentPage={location.pathname} />
     </div>
   );
 }
