@@ -810,7 +810,7 @@ function App() {
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/profile" element={<ProfilePage />} />
       </Routes>
-      <BottomDock currentPage={location.pathname} />
+      <BottomToolbar currentPage={location.pathname} />
     </div>
   );
 }
