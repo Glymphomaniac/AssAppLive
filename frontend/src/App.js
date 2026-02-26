@@ -32,11 +32,11 @@ const BottomToolbar = ({ currentPage }) => {
   const [isVisible, setIsVisible] = useState(false);
 
   const navItems = [
-    { icon: Radio, label: "ASS RADAR", path: "/radar" },
-    { icon: Vote, label: "BOOTY VOTE", path: "/vote" },
-    { icon: Compass, label: "DARK STAR DRIFT", path: "/drift" },
-    { icon: Crown, label: "DARK STAR VERIFIED", path: "/verified" },
-    { icon: Waves, label: "POOL PARTY", path: "/poolparty" },
+    { icon: Radio, label: "RADAR", path: "/radar" },
+    { icon: Vote, label: "VOTE", path: "/vote" },
+    { icon: Compass, label: "DRIFT", path: "/drift" },
+    { icon: Crown, label: "VERIFIED", path: "/verified" },
+    { icon: Waves, label: "POOL", path: "/poolparty" },
   ];
 
   return (
@@ -45,14 +45,16 @@ const BottomToolbar = ({ currentPage }) => {
       className="fixed bottom-0 left-0 right-0 z-50"
       onMouseEnter={() => setIsVisible(true)}
       onMouseLeave={() => setIsVisible(false)}
-      style={{ height: '40px' }}
+      onTouchStart={() => setIsVisible(true)}
     >
+      {/* Trigger zone */}
+      <div className="h-4" />
       <div 
-        className={`absolute bottom-0 left-0 right-0 bg-black/90 border-t border-white/20 transition-transform duration-300 ${
+        className={`bg-black/95 border-t border-white/20 transition-transform duration-200 ${
           isVisible ? 'translate-y-0' : 'translate-y-full'
         }`}
       >
-        <div className="flex items-center justify-center gap-6 py-2">
+        <div className="flex items-center justify-around py-2 px-2 max-w-lg mx-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = currentPage === item.path;
@@ -60,19 +62,17 @@ const BottomToolbar = ({ currentPage }) => {
               <button
                 key={item.path}
                 onClick={() => navigate(item.path)}
-                className={`flex items-center gap-1.5 px-2 py-1 text-xs tracking-wider transition-colors ${
-                  isActive ? 'text-[#00F0FF]' : 'text-white/70 hover:text-white'
+                className={`flex flex-col items-center gap-0.5 px-2 py-1 transition-colors ${
+                  isActive ? 'text-[#00F0FF]' : 'text-white/60 hover:text-white'
                 }`}
               >
-                <Icon size={14} />
-                <span>{item.label}</span>
+                <Icon size={16} />
+                <span className="text-[10px] tracking-wide">{item.label}</span>
               </button>
             );
           })}
         </div>
       </div>
-      {/* Hover trigger zone at bottom */}
-      <div className="absolute bottom-0 left-0 right-0 h-2 bg-transparent" />
     </div>
   );
 };
