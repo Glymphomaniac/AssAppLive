@@ -165,7 +165,7 @@ const HomePage = () => {
     <div 
       className="min-h-screen relative"
       style={{
-        backgroundImage: 'url(https://images.unsplash.com/photo-1514565131-fce0801e5785?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920)',
+        backgroundImage: 'url(https://images.pexels.com/photos/36011555/pexels-photo-36011555.jpeg?auto=compress&cs=tinysrgb&dpr=2&w=1920)',
         backgroundSize: 'cover',
         backgroundPosition: 'center',
       }}
