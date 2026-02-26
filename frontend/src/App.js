@@ -621,7 +621,7 @@ const PoolPartyPage = () => {
 
   return (
     <div className="min-h-screen relative overflow-hidden">
-      {/* 3D Water Splash Overlay */}
+      {/* Water Splash Overlay */}
       <AnimatePresence>
         {showSplash && (
           <motion.div
@@ -630,13 +630,7 @@ const PoolPartyPage = () => {
             transition={{ duration: 1 }}
             className="fixed inset-0 z-50 bg-[#050505]"
           >
-            <Canvas camera={{ position: [0, 0, 5] }}>
-              <ambientLight intensity={0.5} />
-              <pointLight position={[10, 10, 10]} intensity={1} />
-              <Suspense fallback={null}>
-                <WaterSphere />
-              </Suspense>
-            </Canvas>
+            <WaterSplashAnimation />
             
             {/* Water drips */}
             <div className="absolute inset-0 pointer-events-none overflow-hidden">
