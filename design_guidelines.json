@@ -1,0 +1,176 @@
+{
+  "identity": {
+    "persona": "E1",
+    "mission": "Create a 'Midnight Luxury' experience. Reject generic SaaS aesthetics. Embrace darkness, mystery, and high-end tactility.",
+    "principles": [
+      "Fusion over Imitation: Mix 'Nightclub VIP' with 'High-Tech Spy Tool'.",
+      "Emotion First: Every screen must feel like a secret invitation.",
+      "Content is King: The 'Ass' is the hero, but treat it with artistic reverence (silhouettes, lighting), not vulgarity.",
+      "Zoom In: Use bold close-ups of textures (water, skin, fabric).",
+      "Negative Space: Value the void. Deep black space creates luxury."
+    ]
+  },
+  "theme": {
+    "mode": "dark",
+    "strategy": "The 'Vampire' Protocol. 100% Dark Mode. No light mode toggle. The app lives in the night."
+  },
+  "colors": {
+    "palette_name": "Midnight Gold & Neon",
+    "base": {
+      "background": "#050505",
+      "surface": "#121212",
+      "surface_highlight": "#1E1E1E",
+      "border": "rgba(255, 255, 255, 0.08)"
+    },
+    "primary": {
+      "gold": "#D4AF37",
+      "gold_dim": "#AA8C2C",
+      "gold_glow": "rgba(212, 175, 55, 0.4)"
+    },
+    "secondary": {
+      "neon_blue": "#00F0FF",
+      "neon_pink": "#FF0055",
+      "neon_purple": "#BD00FF"
+    },
+    "text": {
+      "primary": "#EDEDED",
+      "secondary": "#A1A1AA",
+      "muted": "#52525B"
+    },
+    "functional": {
+      "success": "#10B981",
+      "error": "#FF3B30",
+      "warning": "#F59E0B"
+    }
+  },
+  "typography": {
+    "headings": {
+      "family": "Playfair Display, serif",
+      "weights": ["400", "700", "900"],
+      "usage": "Use for all major section headers, tier names, and dramatic statements.",
+      "tracking": "tracking-tight"
+    },
+    "body": {
+      "family": "Manrope, sans-serif",
+      "weights": ["300", "400", "600"],
+      "usage": "Use for UI elements, chat, descriptions, and functional text.",
+      "tracking": "tracking-normal"
+    },
+    "mono": {
+      "family": "JetBrains Mono, monospace",
+      "usage": "Use for 'Radar' coordinates, 'Pool Party' ticker, and 'Verified' codes."
+    }
+  },
+  "spacing_layout": {
+    "scale": "Generous. Use p-6, p-8, p-12 for containers.",
+    "grid_strategy": "The 'Bento' Grid for dashboard/profile views. Asymmetric 'Tetris' grid for the Landing page.",
+    "container_padding": "Always add p-6 or p-8 to bordered containers.",
+    "mobile_first": "Stack everything on mobile. Max width images 80vh."
+  },
+  "visual_enhancers": {
+    "glassmorphism": {
+      "style": "Crystal Glass",
+      "classes": "bg-black/60 backdrop-blur-xl border border-white/10 shadow-2xl"
+    },
+    "tracing_beam": {
+      "description": "Moving gradient border for 'Dark Star' cards.",
+      "implementation": "Use a mask-image with a rotating gradient or Framer Motion SVG path tracing."
+    },
+    "noise_texture": {
+      "description": "Subtle grain overlay on the background to kill digital flatness.",
+      "css": "background-image: url('data:image/svg+xml,...'); opacity: 0.03;"
+    },
+    "neon_glow": {
+      "description": "Drop shadows that act as light sources.",
+      "classes": "drop-shadow-[0_0_10px_rgba(0,240,255,0.5)]"
+    }
+  },
+  "components": {
+    "navigation": {
+      "type": "Floating Dock",
+      "behavior": "Auto-hide on scroll down, reveal on scroll up.",
+      "style": "Glassmorphism capsule, centered bottom, icon-only with tooltips.",
+      "library": "Framer Motion"
+    },
+    "buttons": {
+      "primary": "Solid Gold (#D4AF37) text-black font-bold uppercase tracking-widest rounded-full hover:shadow-[0_0_20px_rgba(212,175,55,0.6)] transition-all",
+      "secondary": "Border-only (Neon Blue) text-neon-blue rounded-full hover:bg-cyan-500/10",
+      "ghost": "Text-zinc-400 hover:text-white hover:bg-white/5"
+    },
+    "cards": {
+      "tier_card": "Matte Black surface, 1px border (color based on tier), heavy padding.",
+      "profile_card": "Image-heavy, gradient overlay at bottom for text, no visible border."
+    },
+    "inputs": {
+      "style": "Underline only or minimal matte box. No default browser styles.",
+      "classes": "bg-white/5 border-white/10 focus:border-gold focus:ring-0 text-white placeholder:text-white/20"
+    }
+  },
+  "features_implementation": {
+    "pool_party": {
+      "visuals": "3D Water Splash Animation.",
+      "library": "@react-three/fiber, @react-three/drei (MeshDistortMaterial)",
+      "interaction": "Clicking 'Splash' triggers a wave effect.",
+      "assets": "Use 'luxury night pool party' images for background context."
+    },
+    "ass_radar": {
+      "visuals": "Neon grid map, pulsing blips.",
+      "library": "Mapbox GL JS (Dark Theme) or Custom Canvas/SVG implementation if simplified.",
+      "style": "High-tech spy aesthetics. Cyan and Pink blips."
+    },
+    "dark_star_verified": {
+      "visuals": "Exclusive 'Velvet Rope' feel. Gold and Black.",
+      "interaction": "72hr countdown timer (Flip Clock style).",
+      "upload": "Custom file upload zone with 'Scanning' animation."
+    },
+    "community_theater": {
+      "visuals": "Cinema layout. Dark room, spotlight on content.",
+      "queue": "Visual queue list on side (desktop) or bottom sheet (mobile)."
+    }
+  },
+  "image_urls": {
+    "hero_backgrounds": [
+      {
+        "url": "https://images.unsplash.com/photo-1533030265665-8a0445a83c61?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "category": "pool_party",
+        "description": "Blue pool night with ripples."
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1566567638858-b35b987e405f?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "category": "radar_bg",
+        "description": "Blue lighted circle abstract."
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1673512703111-c38c42a1f1a3?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "category": "vip_lounge",
+        "description": "Dimly lit gold room."
+      }
+    ],
+    "placeholders": [
+      {
+        "url": "https://images.pexels.com/photos/33026407/pexels-photo-33026407.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "category": "user_avatar",
+        "description": "Dramatic silhouette woman."
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1707589338014-cb60c7e74471?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "category": "event_banner",
+        "description": "Swimming pool with bar."
+      }
+    ]
+  },
+  "universal_guidelines": {
+    "animation": "Use Framer Motion for all UI transitions. No 'transition: all'.",
+    "accessibility": "Ensure text contrast is > 4.5:1. Use ARIA labels for icon-only buttons.",
+    "interaction": "Hover states must be obvious (color change + scale or glow).",
+    "testing": "All interactive elements must have 'data-testid' attributes."
+  },
+  "instructions_to_main_agent": [
+    "1. Install dependencies: `yarn add framer-motion @react-three/fiber @react-three/drei lucide-react clsx tailwind-merge`.",
+    "2. Configure Tailwind with the 'Midnight Gold' palette.",
+    "3. Set up the 'Floating Dock' navigation immediately as it persists across pages.",
+    "4. Build the 'Pool Party' 3D splash component early to verify WebGL setup.",
+    "5. Use the provided image URLs for backgrounds; do not leave gray boxes.",
+    "6. Prioritize the 'Dark Star' application flow logic (72hr cooldown UI)."
+  ]
+}
