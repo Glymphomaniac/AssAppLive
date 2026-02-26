@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException, UploadFile, File
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,10 +6,10 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from typing import List, Optional
 import uuid
-from datetime import datetime, timezone
-
+from datetime import datetime, timezone, timedelta
+import base64
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -19,54 +19,460 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Create the main app without a prefix
-app = FastAPI()
-
-# Create a router with the /api prefix
+app = FastAPI(title="ASS App Live API")
 api_router = APIRouter(prefix="/api")
 
+# ============== MODELS ==============
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
+class User(BaseModel):
+    model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    username: str
+    email: str
+    tier: str = "pride"  # pride, taint, couples, just_the_tip, dark_star_verified
+    profile_pic: Optional[str] = None
+    location: Optional[dict] = None  # {lat, lng}
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class UserCreate(BaseModel):
+    username: str
+    email: str
+    tier: str = "pride"
 
-# Add your routes to the router instead of directly to app
+class DarkStarApplication(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    username: str
+    photo_data: str  # base64 encoded
+    status: str = "pending"  # pending, approved, denied
+    submitted_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    reviewed_at: Optional[datetime] = None
+    can_reapply_at: Optional[datetime] = None
+
+class DarkStarApplicationCreate(BaseModel):
+    user_id: str
+    username: str
+    photo_data: str
+
+class PoolPartyVote(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    voter_id: str
+    voter_tier: str
+    nominee_id: str
+    nominee_username: str
+    party_id: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class PoolPartyVoteCreate(BaseModel):
+    voter_id: str
+    voter_tier: str
+    nominee_id: str
+    nominee_username: str
+    party_id: str
+
+class PoolParty(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str
+    date: datetime
+    attendees: List[dict] = []  # [{user_id, username, tier, is_voted_in}]
+    status: str = "upcoming"  # upcoming, active, completed
+
+class VideoQueueItem(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    username: str
+    video_url: str
+    status: str = "queued"  # queued, playing, completed
+    submitted_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class VideoQueueCreate(BaseModel):
+    user_id: str
+    username: str
+    video_url: str
+
+class ChatMessage(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    room: str  # threesomes, couples_chat, single_ready_to_mingle
+    user_id: str
+    username: str
+    message: Optional[str] = None
+    video_url: Optional[str] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class ChatMessageCreate(BaseModel):
+    room: str
+    user_id: str
+    username: str
+    message: Optional[str] = None
+    video_url: Optional[str] = None
+
+class BootyVote(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    voter_id: str
+    target_id: str
+    vote_type: str  # up, down
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class BootyVoteCreate(BaseModel):
+    voter_id: str
+    target_id: str
+    vote_type: str
+
+# ============== ROUTES ==============
+
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "Welcome to ASS App Live API", "version": "1.0.0"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
+# --- Users ---
+@api_router.post("/users", response_model=User)
+async def create_user(input: UserCreate):
+    user = User(**input.model_dump())
+    doc = user.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.users.insert_one(doc)
+    return user
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
+@api_router.get("/users/{user_id}", response_model=User)
+async def get_user(user_id: str):
+    user = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    if isinstance(user.get('created_at'), str):
+        user['created_at'] = datetime.fromisoformat(user['created_at'])
+    return user
 
-# Include the router in the main app
+@api_router.get("/users", response_model=List[User])
+async def get_users(tier: Optional[str] = None):
+    query = {"tier": tier} if tier else {}
+    users = await db.users.find(query, {"_id": 0}).to_list(1000)
+    for u in users:
+        if isinstance(u.get('created_at'), str):
+            u['created_at'] = datetime.fromisoformat(u['created_at'])
+    return users
+
+@api_router.patch("/users/{user_id}/tier")
+async def update_user_tier(user_id: str, tier: str):
+    result = await db.users.update_one({"id": user_id}, {"$set": {"tier": tier}})
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="User not found")
+    return {"message": "Tier updated", "tier": tier}
+
+@api_router.patch("/users/{user_id}/location")
+async def update_user_location(user_id: str, lat: float, lng: float):
+    result = await db.users.update_one({"id": user_id}, {"$set": {"location": {"lat": lat, "lng": lng}}})
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="User not found")
+    return {"message": "Location updated"}
+
+# --- Ass Radar ---
+@api_router.get("/radar/nearby")
+async def get_nearby_users(lat: float, lng: float, radius_km: float = 50):
+    # For demo, return users with location data
+    users = await db.users.find({"location": {"$ne": None}}, {"_id": 0}).to_list(100)
+    nearby = []
+    for u in users:
+        if u.get('location'):
+            # Simple distance check (in production use geospatial queries)
+            nearby.append({
+                "id": u['id'],
+                "username": u['username'],
+                "tier": u['tier'],
+                "profile_pic": u.get('profile_pic'),
+                "location": u['location']
+            })
+    return nearby
+
+# --- Dark Star Verified Applications ---
+@api_router.post("/darkstar/apply", response_model=DarkStarApplication)
+async def apply_darkstar(input: DarkStarApplicationCreate):
+    # Check for existing pending/recent denied application
+    existing = await db.darkstar_applications.find_one({
+        "user_id": input.user_id,
+        "$or": [
+            {"status": "pending"},
+            {"status": "denied", "can_reapply_at": {"$gt": datetime.now(timezone.utc).isoformat()}}
+        ]
+    }, {"_id": 0})
+    
+    if existing:
+        if existing['status'] == 'pending':
+            raise HTTPException(status_code=400, detail="You already have a pending application")
+        else:
+            raise HTTPException(status_code=400, detail="You must wait 72 hours before reapplying")
+    
+    application = DarkStarApplication(**input.model_dump())
+    doc = application.model_dump()
+    doc['submitted_at'] = doc['submitted_at'].isoformat()
+    await db.darkstar_applications.insert_one(doc)
+    return application
+
+@api_router.get("/darkstar/applications", response_model=List[DarkStarApplication])
+async def get_darkstar_applications(status: Optional[str] = None):
+    query = {"status": status} if status else {}
+    apps = await db.darkstar_applications.find(query, {"_id": 0}).to_list(100)
+    for app in apps:
+        if isinstance(app.get('submitted_at'), str):
+            app['submitted_at'] = datetime.fromisoformat(app['submitted_at'])
+        if isinstance(app.get('reviewed_at'), str):
+            app['reviewed_at'] = datetime.fromisoformat(app['reviewed_at'])
+        if isinstance(app.get('can_reapply_at'), str):
+            app['can_reapply_at'] = datetime.fromisoformat(app['can_reapply_at'])
+    return apps
+
+@api_router.post("/darkstar/review/{application_id}")
+async def review_darkstar_application(application_id: str, approved: bool):
+    now = datetime.now(timezone.utc)
+    update_data = {
+        "status": "approved" if approved else "denied",
+        "reviewed_at": now.isoformat()
+    }
+    
+    if not approved:
+        update_data["can_reapply_at"] = (now + timedelta(hours=72)).isoformat()
+    
+    result = await db.darkstar_applications.update_one(
+        {"id": application_id},
+        {"$set": update_data}
+    )
+    
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Application not found")
+    
+    # If approved, upgrade user tier
+    if approved:
+        app = await db.darkstar_applications.find_one({"id": application_id}, {"_id": 0})
+        if app:
+            await db.users.update_one({"id": app['user_id']}, {"$set": {"tier": "dark_star_verified"}})
+    
+    return {"message": "Application reviewed", "status": update_data['status']}
+
+@api_router.get("/darkstar/status/{user_id}")
+async def get_user_darkstar_status(user_id: str):
+    app = await db.darkstar_applications.find_one(
+        {"user_id": user_id},
+        {"_id": 0},
+        sort=[("submitted_at", -1)]
+    )
+    if not app:
+        return {"status": "none", "can_apply": True}
+    
+    if app['status'] == 'pending':
+        return {"status": "pending", "can_apply": False}
+    elif app['status'] == 'approved':
+        return {"status": "approved", "can_apply": False}
+    else:  # denied
+        can_reapply_at = app.get('can_reapply_at')
+        if can_reapply_at:
+            if isinstance(can_reapply_at, str):
+                can_reapply_at = datetime.fromisoformat(can_reapply_at)
+            can_apply = datetime.now(timezone.utc) > can_reapply_at
+            return {
+                "status": "denied",
+                "can_apply": can_apply,
+                "can_reapply_at": can_reapply_at.isoformat() if not can_apply else None
+            }
+        return {"status": "denied", "can_apply": True}
+
+# --- Pool Party ---
+@api_router.get("/poolparty/current")
+async def get_current_pool_party():
+    party = await db.pool_parties.find_one({"status": "upcoming"}, {"_id": 0})
+    if not party:
+        # Create a demo party
+        party = PoolParty(
+            name="Summer Splash 2026",
+            date=datetime.now(timezone.utc) + timedelta(days=60)
+        ).model_dump()
+        party['date'] = party['date'].isoformat()
+        await db.pool_parties.insert_one(party)
+    return party
+
+@api_router.post("/poolparty/vote", response_model=PoolPartyVote)
+async def vote_for_pool_party(input: PoolPartyVoteCreate):
+    # Check if already voted
+    existing = await db.pool_party_votes.find_one({
+        "voter_id": input.voter_id,
+        "party_id": input.party_id
+    }, {"_id": 0})
+    
+    if existing:
+        raise HTTPException(status_code=400, detail="You have already voted for this party")
+    
+    vote = PoolPartyVote(**input.model_dump())
+    doc = vote.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.pool_party_votes.insert_one(doc)
+    return vote
+
+@api_router.get("/poolparty/votes/{party_id}")
+async def get_pool_party_votes(party_id: str):
+    votes = await db.pool_party_votes.find({"party_id": party_id}, {"_id": 0}).to_list(1000)
+    # Aggregate votes by nominee
+    vote_counts = {}
+    for v in votes:
+        nominee_id = v['nominee_id']
+        if nominee_id not in vote_counts:
+            vote_counts[nominee_id] = {
+                "nominee_id": nominee_id,
+                "nominee_username": v['nominee_username'],
+                "votes": 0
+            }
+        vote_counts[nominee_id]['votes'] += 1
+    
+    return sorted(vote_counts.values(), key=lambda x: x['votes'], reverse=True)
+
+@api_router.get("/poolparty/attendees/{party_id}")
+async def get_pool_party_attendees(party_id: str):
+    # Get Dark Star Verified members (automatic attendees)
+    dark_stars = await db.users.find({"tier": "dark_star_verified"}, {"_id": 0}).to_list(100)
+    
+    # Get top voted members from other tiers
+    votes = await get_pool_party_votes(party_id)
+    top_voted = votes[:10] if len(votes) > 10 else votes
+    
+    attendees = []
+    for ds in dark_stars:
+        attendees.append({
+            "user_id": ds['id'],
+            "username": ds['username'],
+            "tier": "dark_star_verified",
+            "is_voted_in": False
+        })
+    
+    for v in top_voted:
+        attendees.append({
+            "user_id": v['nominee_id'],
+            "username": v['nominee_username'],
+            "tier": "voted",
+            "is_voted_in": True,
+            "votes": v['votes']
+        })
+    
+    return attendees
+
+# --- Video Theater ---
+@api_router.post("/theater/queue", response_model=VideoQueueItem)
+async def add_to_video_queue(input: VideoQueueCreate):
+    item = VideoQueueItem(**input.model_dump())
+    doc = item.model_dump()
+    doc['submitted_at'] = doc['submitted_at'].isoformat()
+    await db.video_queue.insert_one(doc)
+    return item
+
+@api_router.get("/theater/queue")
+async def get_video_queue():
+    items = await db.video_queue.find({"status": {"$in": ["queued", "playing"]}}, {"_id": 0}).to_list(50)
+    for item in items:
+        if isinstance(item.get('submitted_at'), str):
+            item['submitted_at'] = datetime.fromisoformat(item['submitted_at'])
+    return items
+
+@api_router.patch("/theater/queue/{item_id}/status")
+async def update_queue_status(item_id: str, status: str):
+    result = await db.video_queue.update_one({"id": item_id}, {"$set": {"status": status}})
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Queue item not found")
+    return {"message": "Status updated", "status": status}
+
+# --- Private Chat ---
+@api_router.post("/chat/message", response_model=ChatMessage)
+async def send_chat_message(input: ChatMessageCreate):
+    msg = ChatMessage(**input.model_dump())
+    doc = msg.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.chat_messages.insert_one(doc)
+    return msg
+
+@api_router.get("/chat/messages/{room}")
+async def get_chat_messages(room: str, limit: int = 50):
+    messages = await db.chat_messages.find({"room": room}, {"_id": 0}).sort("created_at", -1).to_list(limit)
+    for msg in messages:
+        if isinstance(msg.get('created_at'), str):
+            msg['created_at'] = datetime.fromisoformat(msg['created_at'])
+    return list(reversed(messages))
+
+# --- Booty Vote ---
+@api_router.post("/booty/vote", response_model=BootyVote)
+async def cast_booty_vote(input: BootyVoteCreate):
+    vote = BootyVote(**input.model_dump())
+    doc = vote.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.booty_votes.insert_one(doc)
+    return vote
+
+@api_router.get("/booty/leaderboard")
+async def get_booty_leaderboard():
+    pipeline = [
+        {"$group": {
+            "_id": "$target_id",
+            "up_votes": {"$sum": {"$cond": [{"$eq": ["$vote_type", "up"]}, 1, 0]}},
+            "down_votes": {"$sum": {"$cond": [{"$eq": ["$vote_type", "down"]}, 1, 0]}}
+        }},
+        {"$project": {
+            "user_id": "$_id",
+            "_id": 0,
+            "up_votes": 1,
+            "down_votes": 1,
+            "score": {"$subtract": ["$up_votes", "$down_votes"]}
+        }},
+        {"$sort": {"score": -1}},
+        {"$limit": 20}
+    ]
+    results = await db.booty_votes.aggregate(pipeline).to_list(20)
+    
+    # Enrich with user data
+    for r in results:
+        user = await db.users.find_one({"id": r['user_id']}, {"_id": 0})
+        if user:
+            r['username'] = user.get('username', 'Unknown')
+            r['profile_pic'] = user.get('profile_pic')
+    
+    return results
+
+# --- Tiers Info ---
+@api_router.get("/tiers")
+async def get_tiers():
+    return [
+        {
+            "id": "pride",
+            "name": "Pride",
+            "price": 0,
+            "features": ["Basic profile", "View community theater (queue)"]
+        },
+        {
+            "id": "taint",
+            "name": "Taint",
+            "price": 9.99,
+            "features": ["Pride features", "Community theater access", "Submit videos (queue)"]
+        },
+        {
+            "id": "couples",
+            "name": "Couples",
+            "price": 14.99,
+            "features": ["Taint features", "Couples-only events", "Joint profile"]
+        },
+        {
+            "id": "just_the_tip",
+            "name": "Just the Tip",
+            "price": 29.99,
+            "features": ["All features", "Ass Radar with pics + SMS", "Private video chat", "2 extra pool party votes"]
+        },
+        {
+            "id": "dark_star_verified",
+            "name": "Dark Star Verified",
+            "price": "Invite Only",
+            "features": ["EVERYTHING FREE", "All access", "No restrictions", "VIP at pool parties", "Elite status"]
+        }
+    ]
+
+# Include router
 app.include_router(api_router)
 
 app.add_middleware(
@@ -77,7 +483,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
