@@ -196,17 +196,17 @@ const HomePage = () => {
         </motion.div>
 
         {/* Tagline */}
-        <p className="text-white/70 text-lg mb-16 tracking-wide italic">
+        <p className="text-white/70 text-lg mb-32 tracking-wide italic">
           All-inclusive. Everyone welcome.
         </p>
 
-        {/* CTA Buttons - transparent with rounded corners */}
-        <div className="flex flex-col sm:flex-row gap-4 mt-8">
+        {/* CTA Buttons - transparent, lower, rounded */}
+        <div className="flex flex-col sm:flex-row gap-4">
           <motion.button
             data-testid="signup-btn"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            className="px-8 py-3 bg-white/10 backdrop-blur-sm border border-[#FF0055] text-[#FF0055] font-bold tracking-widest rounded-2xl hover:bg-[#FF0055]/20 transition-all"
+            className="px-8 py-3 bg-transparent backdrop-blur-sm border border-[#FF0055]/60 text-[#FF0055] font-bold tracking-widest rounded-full hover:bg-[#FF0055]/10 transition-all"
           >
             SIGN UP FREE
           </motion.button>
@@ -216,7 +216,7 @@ const HomePage = () => {
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             onClick={() => navigate('/portal')}
-            className="px-8 py-3 bg-white/10 backdrop-blur-sm border border-[#BD00FF] text-[#BD00FF] font-bold tracking-widest rounded-2xl hover:bg-[#BD00FF]/20 transition-all"
+            className="px-8 py-3 bg-transparent backdrop-blur-sm border border-[#BD00FF]/60 text-[#BD00FF] font-bold tracking-widest rounded-full hover:bg-[#BD00FF]/10 transition-all"
           >
             ENTER PORTAL
           </motion.button>
