@@ -233,7 +233,7 @@ const HomePage = () => {
             onClick={() => navigate('/portal')}
             className="px-8 py-3 bg-transparent backdrop-blur-sm border border-[#BD00FF]/60 text-[#BD00FF] font-bold tracking-widest rounded-full hover:bg-[#BD00FF]/10 transition-all"
           >
-            ENTER PORTAL
+            PRIDE PORTAL
           </motion.button>
         </div>
 
