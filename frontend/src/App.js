@@ -50,7 +50,7 @@ const BottomToolbar = ({ currentPage }) => {
   return (
     <div
       data-testid="bottom-toolbar"
-      className="fixed bottom-8 left-0 right-0 z-50"
+      className="fixed bottom-16 left-0 right-0 z-50"
       onMouseEnter={() => setIsVisible(true)}
       onMouseLeave={() => setIsVisible(false)}
       onTouchStart={() => setIsVisible(true)}
@@ -58,7 +58,7 @@ const BottomToolbar = ({ currentPage }) => {
       <div className="h-3" />
       <div 
         className={`bg-black/95 border border-white/20 rounded-full mx-auto max-w-2xl transition-transform duration-200 ${
-          isVisible ? 'translate-y-0' : 'translate-y-[100px]'
+          isVisible ? 'translate-y-0' : 'translate-y-[150px]'
         }`}
       >
         <div className="flex items-center justify-center gap-1 py-2 px-4">
