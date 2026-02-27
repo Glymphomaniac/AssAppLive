@@ -995,6 +995,166 @@ const ProfilePage = () => (
   </div>
 );
 
+// ============== SIGN UP PAGE ==============
+const SignUpPage = () => {
+  const navigate = useNavigate();
+  const [formData, setFormData] = useState({
+    username: '',
+    email: '',
+    password: '',
+    tier: 'pride'
+  });
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      await axios.post(`${API}/users`, {
+        username: formData.username,
+        email: formData.email,
+        tier: formData.tier
+      });
+      alert('Account created! Welcome to ASS App Live!');
+      navigate('/portal');
+    } catch (err) {
+      alert('Error creating account');
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#050505] p-6 pb-32 flex items-center justify-center">
+      <div className="w-full max-w-md">
+        <div className="text-center mb-8">
+          <h1 className="text-4xl font-bold text-[#FF0055] mb-2">SIGN UP</h1>
+          <p className="text-white/60">Join ASS App Live - All Tiers Free for 2 Months!</p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="bg-white/5 border border-white/10 rounded-2xl p-6 space-y-4">
+          <div>
+            <label className="text-white/60 text-sm">Username</label>
+            <input
+              type="text"
+              required
+              value={formData.username}
+              onChange={(e) => setFormData({...formData, username: e.target.value})}
+              className="w-full mt-1 bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder:text-white/40"
+              placeholder="Choose a username"
+            />
+          </div>
+
+          <div>
+            <label className="text-white/60 text-sm">Email</label>
+            <input
+              type="email"
+              required
+              value={formData.email}
+              onChange={(e) => setFormData({...formData, email: e.target.value})}
+              className="w-full mt-1 bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder:text-white/40"
+              placeholder="your@email.com"
+            />
+          </div>
+
+          <div>
+            <label className="text-white/60 text-sm">Password</label>
+            <input
+              type="password"
+              required
+              value={formData.password}
+              onChange={(e) => setFormData({...formData, password: e.target.value})}
+              className="w-full mt-1 bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder:text-white/40"
+              placeholder="••••••••"
+            />
+          </div>
+
+          <div>
+            <label className="text-white/60 text-sm">Select Tier</label>
+            <select
+              value={formData.tier}
+              onChange={(e) => setFormData({...formData, tier: e.target.value})}
+              className="w-full mt-1 bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white"
+            >
+              <option value="pride">Pride (FREE)</option>
+              <option value="taint">Taint ($9.99/mo)</option>
+              <option value="couples">Couples ($14.99/mo)</option>
+              <option value="just_the_tip">Just the Tip ($29.99/mo)</option>
+            </select>
+          </div>
+
+          <button
+            type="submit"
+            className="w-full py-3 bg-[#FF0055] text-white font-bold tracking-widest rounded-2xl hover:shadow-[0_0_20px_rgba(255,0,85,0.5)] transition-all"
+          >
+            CREATE ACCOUNT
+          </button>
+
+          <p className="text-center text-white/40 text-sm">
+            Already have an account? <button type="button" onClick={() => navigate('/login')} className="text-[#00F0FF]">Login</button>
+          </p>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+// ============== LOGIN PAGE ==============
+const LoginPage = () => {
+  const navigate = useNavigate();
+  const [formData, setFormData] = useState({ email: '', password: '' });
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    alert('Login successful! (Demo mode)');
+    navigate('/');
+  };
+
+  return (
+    <div className="min-h-screen bg-[#050505] p-6 pb-32 flex items-center justify-center">
+      <div className="w-full max-w-md">
+        <div className="text-center mb-8">
+          <h1 className="text-4xl font-bold text-[#00F0FF] mb-2">LOGIN</h1>
+          <p className="text-white/60">Welcome back!</p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="bg-white/5 border border-white/10 rounded-2xl p-6 space-y-4">
+          <div>
+            <label className="text-white/60 text-sm">Email</label>
+            <input
+              type="email"
+              required
+              value={formData.email}
+              onChange={(e) => setFormData({...formData, email: e.target.value})}
+              className="w-full mt-1 bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder:text-white/40"
+              placeholder="your@email.com"
+            />
+          </div>
+
+          <div>
+            <label className="text-white/60 text-sm">Password</label>
+            <input
+              type="password"
+              required
+              value={formData.password}
+              onChange={(e) => setFormData({...formData, password: e.target.value})}
+              className="w-full mt-1 bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder:text-white/40"
+              placeholder="••••••••"
+            />
+          </div>
+
+          <button
+            type="submit"
+            className="w-full py-3 bg-[#00F0FF] text-black font-bold tracking-widest rounded-2xl hover:shadow-[0_0_20px_rgba(0,240,255,0.5)] transition-all"
+          >
+            LOGIN
+          </button>
+
+          <p className="text-center text-white/40 text-sm">
+            Don't have an account? <button type="button" onClick={() => navigate('/signup')} className="text-[#FF0055]">Sign Up</button>
+          </p>
+        </form>
+      </div>
+    </div>
+  );
+};
+
 // ============== MAIN APP ==============
 function App() {
   const location = useLocation();
