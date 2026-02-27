@@ -194,17 +194,17 @@ const HomePage = () => {
         </motion.div>
 
         {/* Tagline */}
-        <p className="text-white/70 text-lg mb-8 tracking-wide">
+        <p className="text-white/70 text-lg mb-16 tracking-wide italic">
           All-inclusive. Everyone welcome.
         </p>
 
-        {/* CTA Buttons */}
-        <div className="flex flex-col sm:flex-row gap-4 mb-12">
+        {/* CTA Buttons - lower and transparent */}
+        <div className="flex flex-col sm:flex-row gap-4 mt-8">
           <motion.button
             data-testid="signup-btn"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            className="px-8 py-3 bg-[#FF0055] text-white font-bold tracking-widest rounded-lg hover:shadow-[0_0_30px_rgba(255,0,85,0.5)] transition-all"
+            className="px-8 py-3 bg-[#FF0055]/80 backdrop-blur-sm text-white font-bold tracking-widest rounded-lg hover:bg-[#FF0055] transition-all"
           >
             SIGN UP FREE
           </motion.button>
@@ -214,7 +214,7 @@ const HomePage = () => {
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             onClick={() => navigate('/portal')}
-            className="px-8 py-3 bg-[#BD00FF] text-white font-bold tracking-widest rounded-lg hover:shadow-[0_0_30px_rgba(189,0,255,0.5)] transition-all"
+            className="px-8 py-3 bg-[#BD00FF]/60 backdrop-blur-sm border border-[#BD00FF]/50 text-white font-bold tracking-widest rounded-lg hover:bg-[#BD00FF]/80 transition-all"
           >
             ENTER PORTAL
           </motion.button>
