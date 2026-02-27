@@ -768,21 +768,89 @@ const PridePortalPage = () => (
   </div>
 );
 
-const TheaterPage = () => (
-  <div className="min-h-screen bg-[#050505] p-6 pb-32">
-    <div className="max-w-4xl mx-auto">
-      <div className="flex items-center gap-3 mb-8">
-        <Film className="text-[#FF0055]" size={36} />
-        <h1 className="text-3xl font-bold text-white">
-          <span className="text-[#FF0055]">COMMUNITY</span> THEATER
-        </h1>
-      </div>
-      <div className="aspect-video bg-black/40 rounded-2xl flex items-center justify-center border border-white/10">
-        <Play className="text-[#FF0055]" size={64} />
+const TheaterPage = () => {
+  const [queue] = useState([
+    { id: '1', username: 'User1', status: 'playing' },
+    { id: '2', username: 'User2', status: 'queued' },
+    { id: '3', username: 'User3', status: 'queued' },
+  ]);
+  const [chatMessages, setChatMessages] = useState([
+    { id: '1', user: 'Admin', msg: 'Welcome to Community Theater!' },
+    { id: '2', user: 'User1', msg: 'Hey everyone!' },
+  ]);
+  const [newMsg, setNewMsg] = useState('');
+
+  return (
+    <div className="min-h-screen bg-[#050505] p-6 pb-32">
+      <div className="max-w-6xl mx-auto">
+        <div className="flex items-center gap-3 mb-6">
+          <Film className="text-[#FF0055]" size={36} />
+          <h1 className="text-3xl font-bold text-white">
+            <span className="text-[#FF0055]">COMMUNITY</span> THEATER
+          </h1>
+        </div>
+
+        <div className="grid lg:grid-cols-3 gap-6">
+          {/* Main Stage */}
+          <div className="lg:col-span-2">
+            <div className="aspect-video bg-black rounded-2xl flex items-center justify-center border border-[#FF0055]/30 mb-4 relative overflow-hidden">
+              <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
+              <Play className="text-[#FF0055]" size={64} />
+              <div className="absolute bottom-4 left-4 text-white/80 text-sm">
+                Now Playing: <span className="text-[#FF0055]">{queue[0]?.username}</span>
+              </div>
+            </div>
+            
+            {/* Queue */}
+            <div className="bg-white/5 rounded-xl p-4 mb-4">
+              <h3 className="text-white/80 text-sm mb-3">VIDEO QUEUE (One at a time - Taint & Couples)</h3>
+              <div className="flex gap-2 overflow-x-auto">
+                {queue.map((item, i) => (
+                  <div key={item.id} className={`px-4 py-2 rounded-full text-sm ${
+                    item.status === 'playing' ? 'bg-[#FF0055] text-white' : 'bg-white/10 text-white/60'
+                  }`}>
+                    {i + 1}. {item.username}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <button className="w-full py-3 bg-transparent border border-[#FF0055] text-[#FF0055] rounded-2xl hover:bg-[#FF0055]/10 transition-all">
+              JOIN QUEUE - SUBMIT VIDEO
+            </button>
+          </div>
+
+          {/* Chat Room */}
+          <div className="bg-white/5 rounded-2xl p-4 flex flex-col h-[500px]">
+            <h3 className="text-white font-bold mb-4">LIVE CHAT</h3>
+            
+            <div className="flex-1 overflow-y-auto space-y-3 mb-4">
+              {chatMessages.map((msg) => (
+                <div key={msg.id} className="text-sm">
+                  <span className="text-[#00F0FF]">{msg.user}:</span>
+                  <span className="text-white/80 ml-2">{msg.msg}</span>
+                </div>
+              ))}
+            </div>
+            
+            <div className="flex gap-2">
+              <input
+                type="text"
+                placeholder="Type a message..."
+                value={newMsg}
+                onChange={(e) => setNewMsg(e.target.value)}
+                className="flex-1 bg-white/10 border border-white/20 rounded-full px-4 py-2 text-white text-sm placeholder:text-white/40"
+              />
+              <button className="px-4 py-2 bg-[#FF0055] rounded-full">
+                <Send size={16} />
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 const ChatPage = () => (
   <div className="min-h-screen bg-[#050505] p-6 pb-32">
