@@ -741,15 +741,66 @@ const DarkStarDriftPage = () => (
   </div>
 );
 
-const PridePortalPage = () => (
-  <div className="min-h-screen bg-[#050505] p-6 pb-32 flex items-center justify-center">
-    <div className="text-center">
-      <Users className="text-[#BD00FF] mx-auto mb-4" size={64} />
-      <h1 className="text-4xl font-bold text-[#BD00FF] mb-2">PRIDE PORTAL</h1>
-      <p className="text-white/60">Community Hub</p>
+const PridePortalPage = () => {
+  const navigate = useNavigate();
+  
+  return (
+    <div className="min-h-screen bg-[#050505] p-6 pb-32">
+      <div className="max-w-4xl mx-auto">
+        <div className="text-center mb-8">
+          <Users className="text-[#BD00FF] mx-auto mb-4" size={64} />
+          <h1 className="text-4xl font-bold text-[#BD00FF] mb-2">PRIDE PORTAL</h1>
+          <p className="text-white/60">Your Community Hub</p>
+        </div>
+
+        <div className="grid md:grid-cols-2 gap-6">
+          {/* Sign Up Card */}
+          <div className="bg-white/5 border border-[#BD00FF]/30 rounded-2xl p-6">
+            <h2 className="text-xl text-[#BD00FF] font-bold mb-4">JOIN THE COMMUNITY</h2>
+            <p className="text-white/60 text-sm mb-6">Create your account and start connecting</p>
+            <button 
+              onClick={() => navigate('/signup')}
+              className="w-full py-3 bg-[#BD00FF] text-white font-bold tracking-widest rounded-2xl hover:shadow-[0_0_20px_rgba(189,0,255,0.5)] transition-all"
+            >
+              SIGN UP FREE
+            </button>
+          </div>
+
+          {/* Login Card */}
+          <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
+            <h2 className="text-xl text-white font-bold mb-4">ALREADY A MEMBER?</h2>
+            <p className="text-white/60 text-sm mb-6">Welcome back! Sign in to continue</p>
+            <button 
+              onClick={() => navigate('/login')}
+              className="w-full py-3 bg-transparent border border-white/30 text-white font-bold tracking-widest rounded-2xl hover:bg-white/5 transition-all"
+            >
+              LOGIN
+            </button>
+          </div>
+        </div>
+
+        {/* Tier Info */}
+        <div className="mt-8 bg-white/5 rounded-2xl p-6">
+          <h2 className="text-xl text-[#D4AF37] font-bold mb-4">MEMBERSHIP TIERS</h2>
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+            {[
+              { name: 'Pride', price: 'FREE', color: '#52525B' },
+              { name: 'Taint', price: '$9.99', color: '#00F0FF' },
+              { name: 'Couples', price: '$14.99', color: '#BD00FF' },
+              { name: 'Just the Tip', price: '$29.99', color: '#FF0055' },
+              { name: 'Dark Star', price: 'INVITE', color: '#D4AF37' },
+            ].map((tier) => (
+              <div key={tier.name} className="text-center p-3 rounded-xl bg-white/5">
+                <p className="font-bold" style={{ color: tier.color }}>{tier.name}</p>
+                <p className="text-white/40 text-xs">{tier.price}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 const TheaterPage = () => {
   const [queue] = useState([
