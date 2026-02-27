@@ -350,10 +350,10 @@ const PoolPartyPage = () => {
   const [showSplash, setShowSplash] = useState(true);
   const [voteNominee, setVoteNominee] = useState('');
   const [attendees] = useState([
-    { id: '1', username: 'GoldenStar', tier: 'dark_star', votes: null },
-    { id: '2', username: 'EliteOne', tier: 'dark_star', votes: null },
-    { id: '3', username: 'LuckyWinner', tier: 'voted', votes: 42 },
-    { id: '4', username: 'FanFavorite', tier: 'voted', votes: 38 },
+    { id: '1', username: 'DarkStar1', tier: 'dark_star', votes: null },
+    { id: '2', username: 'DarkStar2', tier: 'dark_star', votes: null },
+    { id: '3', username: 'VotedMember1', tier: 'voted', votes: 42 },
+    { id: '4', username: 'VotedMember2', tier: 'voted', votes: 38 },
   ]);
 
   useEffect(() => {
@@ -363,37 +363,34 @@ const PoolPartyPage = () => {
 
   return (
     <div className="min-h-screen relative overflow-hidden">
-      {/* Water Splash Intro */}
+      {/* Water Splash Intro - drips down then reveals content */}
       <AnimatePresence>
         {showSplash && (
           <motion.div
             initial={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.8 }}
-            className="fixed inset-0 z-50 bg-[#050505] flex items-center justify-center"
+            className="fixed inset-0 z-50 bg-[#001520] flex items-center justify-center"
           >
-            {/* Animated water effect */}
-            <div className="relative">
-              {[...Array(4)].map((_, i) => (
-                <motion.div
-                  key={i}
-                  className="absolute rounded-full border-2 border-[#00F0FF]"
-                  style={{ left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }}
-                  initial={{ width: 50, height: 50, opacity: 1 }}
-                  animate={{ width: 300, height: 300, opacity: 0 }}
-                  transition={{ duration: 2, repeat: Infinity, delay: i * 0.4, ease: "easeOut" }}
-                />
-              ))}
-              <Droplets className="text-[#00F0FF] relative z-10" size={64} />
-            </div>
+            {/* Water ripples */}
+            {[...Array(4)].map((_, i) => (
+              <motion.div
+                key={i}
+                className="absolute rounded-full border-2 border-[#00F0FF]"
+                style={{ left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }}
+                initial={{ width: 50, height: 50, opacity: 1 }}
+                animate={{ width: 400, height: 400, opacity: 0 }}
+                transition={{ duration: 2, repeat: Infinity, delay: i * 0.4, ease: "easeOut" }}
+              />
+            ))}
             
-            {/* Water drips */}
+            {/* Water drips falling down */}
             <div className="absolute inset-0 pointer-events-none overflow-hidden">
-              {[...Array(15)].map((_, i) => (
+              {[...Array(25)].map((_, i) => (
                 <motion.div
                   key={i}
                   className="absolute w-1 bg-gradient-to-b from-[#00F0FF] to-transparent rounded-full"
-                  style={{ left: `${10 + Math.random() * 80}%`, height: `${30 + Math.random() * 60}px` }}
+                  style={{ left: `${5 + Math.random() * 90}%`, height: `${40 + Math.random() * 80}px` }}
                   initial={{ y: '-100%', opacity: 0 }}
                   animate={{ y: '100vh', opacity: [0, 1, 1, 0] }}
                   transition={{ duration: 1.5 + Math.random(), delay: Math.random() * 1.5, ease: 'easeIn' }}
@@ -401,15 +398,34 @@ const PoolPartyPage = () => {
               ))}
             </div>
             
-            <h1 className="absolute text-5xl font-bold text-[#00F0FF] tracking-widest" style={{ fontFamily: 'serif' }}>
+            <Droplets className="text-[#00F0FF] relative z-10" size={64} />
+            <h1 className="absolute text-5xl font-bold text-[#00F0FF] tracking-widest mt-24" style={{ fontFamily: 'serif' }}>
               POOL PARTY
             </h1>
           </motion.div>
         )}
       </AnimatePresence>
 
+      {/* Water droplets on screen effect - persistent */}
+      <div className="fixed inset-0 pointer-events-none z-30">
+        {[...Array(15)].map((_, i) => (
+          <div
+            key={i}
+            className="absolute rounded-full bg-white/5 backdrop-blur-[1px]"
+            style={{
+              width: `${10 + Math.random() * 30}px`,
+              height: `${15 + Math.random() * 40}px`,
+              left: `${Math.random() * 100}%`,
+              top: `${Math.random() * 100}%`,
+              borderRadius: '50% 50% 50% 50% / 60% 60% 40% 40%',
+              boxShadow: 'inset 0 -2px 4px rgba(255,255,255,0.1), inset 0 2px 4px rgba(0,240,255,0.1)'
+            }}
+          />
+        ))}
+      </div>
+
       {/* Ticker */}
-      <div data-testid="ticker" className="fixed top-0 left-0 right-0 z-40 bg-black/90 py-2 border-b border-white/10 overflow-hidden">
+      <div data-testid="ticker" className="fixed top-0 left-0 right-0 z-40 bg-black/80 backdrop-blur py-2 border-b border-[#00F0FF]/20 overflow-hidden">
         <motion.div
           animate={{ x: [0, -1000] }}
           transition={{ duration: 20, repeat: Infinity, ease: 'linear' }}
@@ -417,11 +433,7 @@ const PoolPartyPage = () => {
         >
           {[...attendees, ...attendees, ...attendees].map((a, i) => (
             <span key={i} className="mx-6 inline-flex items-center gap-2">
-              {a.tier === 'dark_star' ? (
-                <Crown className="text-[#D4AF37]" size={14} />
-              ) : (
-                <Sparkles className="text-[#00F0FF]" size={14} />
-              )}
+              <Crown className="text-[#D4AF37]" size={14} />
               <span className={a.tier === 'dark_star' ? 'text-[#D4AF37]' : 'text-[#00F0FF]'}>
                 {a.username}
               </span>
@@ -431,17 +443,18 @@ const PoolPartyPage = () => {
         </motion.div>
       </div>
 
-      {/* Main Content */}
+      {/* Main Content - luxurious pool background */}
       <div 
         className="min-h-screen pt-16 p-6 pb-32"
         style={{
-          backgroundImage: 'url(https://images.unsplash.com/photo-1533030265665-8a0445a83c61?crop=entropy&cs=srgb&fm=jpg&q=85)',
+          backgroundImage: 'url(https://images.unsplash.com/photo-1575429198097-0414ec08e8cd?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920)',
           backgroundSize: 'cover',
           backgroundPosition: 'center',
           backgroundAttachment: 'fixed'
         }}
       >
-        <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-black/60 to-black/90" />
+        {/* Transparent overlay so pool is visible */}
+        <div className="absolute inset-0 bg-black/40" />
         
         <motion.div
           initial={{ opacity: 0 }}
@@ -459,14 +472,14 @@ const PoolPartyPage = () => {
               <span className="text-white"> SPLASH</span>
               <span className="text-[#D4AF37]"> 2026</span>
             </h1>
-            <p className="text-white/60">Semi-Annual Pool Party • Dark Star Verified + Voted Members</p>
+            <p className="text-white/80">Semi-Annual Pool Party • Dark Star Verified + Voted Members</p>
           </div>
 
           <div className="grid md:grid-cols-2 gap-6">
-            {/* Voting Box */}
-            <div data-testid="voting-box" className="bg-black/60 backdrop-blur-sm border border-white/10 rounded-xl p-6">
+            {/* Voting Box - transparent */}
+            <div data-testid="voting-box" className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-6">
               <h2 className="text-xl text-[#00F0FF] font-bold mb-4">VOTE FOR YOUR TIER</h2>
-              <p className="text-white/60 text-sm mb-4">
+              <p className="text-white/80 text-sm mb-4">
                 Vote for someone in your tier to attend with Dark Star Verified members!
               </p>
               <input
@@ -475,43 +488,39 @@ const PoolPartyPage = () => {
                 placeholder="Enter nominee's username"
                 value={voteNominee}
                 onChange={(e) => setVoteNominee(e.target.value)}
-                className="w-full mb-4 bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl px-4 py-3 text-white placeholder:text-white/40"
+                className="w-full mb-4 bg-white/10 backdrop-blur-sm border border-white/30 rounded-2xl px-4 py-3 text-white placeholder:text-white/50"
               />
               <button 
                 data-testid="cast-vote"
-                className="w-full py-3 bg-[#D4AF37] text-black font-bold tracking-widest rounded-lg hover:shadow-[0_0_20px_rgba(212,175,55,0.5)] transition-all"
+                className="w-full py-3 bg-[#D4AF37] text-black font-bold tracking-widest rounded-2xl hover:shadow-[0_0_20px_rgba(212,175,55,0.5)] transition-all"
               >
                 CAST YOUR VOTE
               </button>
-              <p className="text-white/40 text-xs mt-3">
+              <p className="text-white/60 text-xs mt-3">
                 Dark Star Verified & Just the Tip get 2 extra votes!
               </p>
             </div>
 
-            {/* Attendees */}
-            <div className="bg-black/60 backdrop-blur-sm border border-white/10 rounded-xl p-6">
-              <h2 className="text-xl text-[#D4AF37] font-bold mb-4">CONFIRMED ATTENDEES</h2>
+            {/* Attendees - transparent */}
+            <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-6">
+              <h2 className="text-xl text-[#D4AF37] font-bold mb-4">DARK STAR VERIFIED ATTENDEES</h2>
               <div className="space-y-3 max-h-[300px] overflow-y-auto">
                 {attendees.map((a) => (
                   <div
                     key={a.id}
                     data-testid={`attendee-${a.id}`}
-                    className={`flex items-center gap-3 p-3 rounded-lg ${
-                      a.tier === 'dark_star' ? 'bg-[#D4AF37]/10' : 'bg-[#00F0FF]/10'
-                    }`}
+                    className="flex items-center gap-3 p-3 rounded-xl bg-white/10"
                   >
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${
-                      a.tier === 'dark_star' ? 'bg-[#D4AF37] text-black' : 'bg-[#00F0FF] text-black'
-                    }`}>
+                    <div className="w-10 h-10 rounded-full flex items-center justify-center font-bold bg-[#D4AF37] text-black">
                       {a.username[0]}
                     </div>
                     <div className="flex-1">
                       <p className="text-white font-semibold">{a.username}</p>
-                      <p className="text-white/50 text-sm">
-                        {a.tier === 'dark_star' ? 'Dark Star Verified' : `Voted (${a.votes})`}
+                      <p className="text-white/60 text-sm">
+                        {a.tier === 'dark_star' ? 'Dark Star Verified' : `Voted In (${a.votes} votes)`}
                       </p>
                     </div>
-                    {a.tier === 'dark_star' && <Crown className="text-[#D4AF37]" size={18} />}
+                    <Crown className="text-[#D4AF37]" size={18} />
                   </div>
                 ))}
               </div>
