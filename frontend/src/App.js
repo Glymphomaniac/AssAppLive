@@ -226,6 +226,7 @@ const HomePage = () => {
             data-testid="signup-btn"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
+            onClick={() => navigate('/signup')}
             className="px-8 py-3 bg-transparent backdrop-blur-sm border border-[#FF0055]/60 text-[#FF0055] font-bold tracking-widest rounded-full hover:bg-[#FF0055]/10 transition-all"
           >
             SIGN UP FREE
