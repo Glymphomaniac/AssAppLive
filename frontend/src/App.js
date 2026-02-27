@@ -142,7 +142,7 @@ const HomePage = () => {
     <div 
       className="min-h-screen relative"
       style={{
-        backgroundImage: 'url(https://images.unsplash.com/photo-1764534161906-f08540a2d333?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920)',
+        backgroundImage: 'url(https://customer-assets.emergentagent.com/job_app-restoration-10/artifacts/kpmu48pl_1d37d3902de122a058599bf926dc1f4732e22be2a7b245cc75e3a51958c5fea3.jpeg)',
         backgroundSize: 'cover',
         backgroundPosition: 'center',
       }}
