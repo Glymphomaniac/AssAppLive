@@ -1072,10 +1072,9 @@ const SignUpPage = () => {
               onChange={(e) => setFormData({...formData, tier: e.target.value})}
               className="w-full mt-1 bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white"
             >
-              <option value="pride">Pride (FREE)</option>
-              <option value="taint">Taint ($9.99/mo)</option>
-              <option value="couples">Couples ($14.99/mo)</option>
-              <option value="just_the_tip">Just the Tip ($29.99/mo)</option>
+              <option value="taint">The Taint (FREE)</option>
+              <option value="taint_a_couple">Taint a Couple (FREE)</option>
+              <option value="just_the_tip">Just the Tip (FREE)</option>
             </select>
           </div>
 
