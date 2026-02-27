@@ -139,12 +139,27 @@ const HamburgerMenu = () => {
 // ============== HOME PAGE - MATCHING YOUR ORIGINAL DESIGN ==============
 const HomePage = () => {
   const navigate = useNavigate();
+  const [bgIndex, setBgIndex] = useState(0);
+  
+  const backgrounds = [
+    'https://images.unsplash.com/photo-1571855159518-a7274e9d2127?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    'https://images.unsplash.com/photo-1764534161906-f08540a2d333?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    'https://images.pexels.com/photos/36011555/pexels-photo-36011555.jpeg?auto=compress&cs=tinysrgb&w=1920',
+    'https://images.unsplash.com/photo-1741742266218-4b3a46e4f3a0?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+  ];
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setBgIndex((prev) => (prev + 1) % backgrounds.length);
+    }, 8000);
+    return () => clearInterval(interval);
+  }, []);
 
   return (
     <div 
-      className="min-h-screen relative"
+      className="min-h-screen relative transition-all duration-1000"
       style={{
-        backgroundImage: 'url(https://images.unsplash.com/photo-1571855159518-a7274e9d2127?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920)',
+        backgroundImage: `url(${backgrounds[bgIndex]})`,
         backgroundSize: 'cover',
         backgroundPosition: 'center',
       }}
