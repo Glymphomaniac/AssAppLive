@@ -526,78 +526,150 @@ const PoolPartyPage = () => {
 // ============== ASS RADAR PAGE ==============
 const AssRadarPage = () => {
   const [nearbyUsers] = useState([
-    { id: '1', username: 'StarGazer', tier: 'dark_star', distance: '0.5 mi' },
-    { id: '2', username: 'NightOwl', tier: 'just_the_tip', distance: '1.2 mi' },
-    { id: '3', username: 'MoonChild', tier: 'taint', distance: '2.8 mi' },
+    { id: '1', username: 'StarGazer', tier: 'dark_star', distance: '0.5 mi', lat: 34.05, lng: -118.25 },
+    { id: '2', username: 'NightOwl', tier: 'just_the_tip', distance: '1.2 mi', lat: 34.06, lng: -118.24 },
+    { id: '3', username: 'MoonChild', tier: 'taint', distance: '2.8 mi', lat: 34.04, lng: -118.27 },
+    { id: '4', username: 'VelvetRose', tier: 'couples', distance: '3.1 mi', lat: 34.07, lng: -118.22 },
+    { id: '5', username: 'Midnight', tier: 'pride', distance: '4.5 mi', lat: 34.03, lng: -118.29 },
   ]);
 
   return (
-    <div className="min-h-screen bg-[#050505] p-6 pb-32">
-      <div className="max-w-4xl mx-auto">
-        <div className="flex items-center gap-3 mb-8">
+    <div className="min-h-screen bg-[#020208] p-6 pb-32">
+      <div className="max-w-5xl mx-auto">
+        <div className="flex items-center gap-3 mb-6">
           <Radio className="text-[#00F0FF]" size={36} />
           <h1 data-testid="radar-title" className="text-3xl font-bold text-white" style={{ fontFamily: 'serif' }}>
             <span className="text-[#00F0FF]">ASS</span> RADAR
           </h1>
         </div>
 
-        {/* Radar visualization */}
-        <div className="relative h-[400px] bg-black/40 rounded-2xl overflow-hidden mb-6 border border-[#00F0FF]/20">
+        {/* Real Radar Screen */}
+        <div className="relative h-[500px] rounded-2xl overflow-hidden mb-6 border-2 border-[#00F0FF]/30"
+          style={{
+            background: 'radial-gradient(circle at center, #001a1a 0%, #000d0d 50%, #000505 100%)'
+          }}
+        >
+          {/* Grid lines */}
+          <div className="absolute inset-0" style={{
+            backgroundImage: `
+              linear-gradient(to right, rgba(0,240,255,0.05) 1px, transparent 1px),
+              linear-gradient(to bottom, rgba(0,240,255,0.05) 1px, transparent 1px)
+            `,
+            backgroundSize: '40px 40px'
+          }} />
+
+          {/* Radar circles */}
           <div className="absolute inset-0 flex items-center justify-center">
-            {[1, 2, 3, 4].map((ring) => (
+            {[1, 2, 3, 4, 5].map((ring) => (
               <div
                 key={ring}
-                className="absolute rounded-full border border-[#00F0FF]/20"
-                style={{ width: `${ring * 22}%`, height: `${ring * 22}%` }}
+                className="absolute rounded-full border border-[#00F0FF]/30"
+                style={{ width: `${ring * 18}%`, height: `${ring * 18}%` }}
               />
             ))}
-            <div className="w-4 h-4 bg-[#D4AF37] rounded-full z-10" />
             
-            {/* Scanning line */}
+            {/* Cross lines */}
+            <div className="absolute w-full h-[1px] bg-[#00F0FF]/20" />
+            <div className="absolute w-[1px] h-full bg-[#00F0FF]/20" />
+            
+            {/* Center point - YOU */}
+            <div className="relative z-20">
+              <div className="w-4 h-4 bg-[#00F0FF] rounded-full shadow-[0_0_20px_#00F0FF]" />
+              <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 text-[10px] text-[#00F0FF] font-mono">YOU</div>
+            </div>
+            
+            {/* Scanning sweep */}
             <motion.div
-              className="absolute w-1/2 h-0.5 bg-gradient-to-r from-[#00F0FF] to-transparent origin-left"
+              className="absolute w-1/2 h-1/2 origin-bottom-left"
               animate={{ rotate: 360 }}
-              transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
-              style={{ transformOrigin: '0% 50%' }}
+              transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
+              style={{ 
+                background: 'conic-gradient(from 0deg, transparent 0deg, rgba(0,240,255,0.3) 30deg, transparent 60deg)',
+                transformOrigin: '0% 100%',
+                left: '50%',
+                bottom: '50%'
+              }}
             />
 
             {/* Blips */}
             {nearbyUsers.map((user, i) => {
-              const angle = (i / nearbyUsers.length) * Math.PI * 2;
-              const dist = 20 + (i * 12);
+              const angle = (i / nearbyUsers.length) * Math.PI * 2 - Math.PI/2;
+              const dist = 15 + (i * 8);
               return (
                 <motion.div
                   key={user.id}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  className={`absolute w-10 h-10 rounded-full flex items-center justify-center text-black font-bold text-sm ${
-                    user.tier === 'dark_star' ? 'bg-[#D4AF37]' : 
-                    user.tier === 'just_the_tip' ? 'bg-[#FF0055]' : 'bg-[#00F0FF]'
-                  }`}
+                  initial={{ opacity: 0, scale: 0 }}
+                  animate={{ opacity: [0.5, 1, 0.5], scale: 1 }}
+                  transition={{ duration: 2, repeat: Infinity, delay: i * 0.3 }}
+                  className="absolute z-10 cursor-pointer group"
                   style={{
                     left: `calc(50% + ${Math.cos(angle) * dist}%)`,
                     top: `calc(50% + ${Math.sin(angle) * dist}%)`,
                     transform: 'translate(-50%, -50%)'
                   }}
                 >
-                  {user.username[0]}
+                  <div className={`w-3 h-3 rounded-full shadow-[0_0_10px_currentColor] ${
+                    user.tier === 'dark_star' ? 'bg-[#D4AF37] text-[#D4AF37]' : 
+                    user.tier === 'just_the_tip' ? 'bg-[#FF0055] text-[#FF0055]' : 
+                    user.tier === 'couples' ? 'bg-[#BD00FF] text-[#BD00FF]' :
+                    'bg-[#00F0FF] text-[#00F0FF]'
+                  }`} />
+                  {/* Tooltip */}
+                  <div className="absolute -top-8 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-black/90 px-2 py-1 rounded text-[10px] text-white whitespace-nowrap font-mono">
+                    {user.username} • {user.distance}
+                  </div>
                 </motion.div>
               );
             })}
           </div>
+
+          {/* Radar info overlay */}
+          <div className="absolute top-4 left-4 font-mono text-[10px] text-[#00F0FF]/70">
+            <div>LAT: 34.0522° N</div>
+            <div>LNG: 118.2437° W</div>
+            <div>RANGE: 5 MI</div>
+          </div>
+          <div className="absolute top-4 right-4 font-mono text-[10px] text-[#00F0FF]/70 text-right">
+            <div>USERS: {nearbyUsers.length}</div>
+            <div>STATUS: ACTIVE</div>
+          </div>
         </div>
 
         {/* User list */}
-        <div className="space-y-3">
+        <div className="grid md:grid-cols-2 gap-3">
           {nearbyUsers.map((user) => (
-            <div
+            <motion.div
               key={user.id}
+              whileHover={{ scale: 1.02 }}
               data-testid={`user-${user.id}`}
-              className="flex items-center gap-4 p-4 bg-black/40 rounded-xl border border-white/10"
+              className={`flex items-center gap-4 p-4 bg-black/60 backdrop-blur rounded-xl border cursor-pointer transition-all ${
+                user.tier === 'dark_star' ? 'border-[#D4AF37]/50 hover:border-[#D4AF37]' : 
+                user.tier === 'just_the_tip' ? 'border-[#FF0055]/50 hover:border-[#FF0055]' : 
+                'border-white/10 hover:border-[#00F0FF]'
+              }`}
             >
-              <div className={`w-12 h-12 rounded-full flex items-center justify-center font-bold ${
+              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm ${
                 user.tier === 'dark_star' ? 'bg-[#D4AF37] text-black' : 
-                user.tier === 'just_the_tip' ? 'bg-[#FF0055]' : 'bg-[#00F0FF] text-black'
+                user.tier === 'just_the_tip' ? 'bg-[#FF0055] text-white' : 
+                user.tier === 'couples' ? 'bg-[#BD00FF] text-white' :
+                'bg-[#00F0FF] text-black'
+              }`}>
+                {user.username[0]}
+              </div>
+              <div className="flex-1">
+                <p className="text-white font-semibold text-sm">{user.username}</p>
+                <p className="text-white/50 text-xs">{user.distance}</p>
+              </div>
+              <button className="px-3 py-1.5 border border-[#00F0FF]/50 text-[#00F0FF] rounded-full text-xs hover:bg-[#00F0FF]/10 transition-colors">
+                PING
+              </button>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
               }`}>
                 {user.username[0]}
               </div>
