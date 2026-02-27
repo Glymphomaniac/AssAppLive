@@ -1163,6 +1163,8 @@ function App() {
     <div className="App">
       <Routes>
         <Route path="/" element={<HomePage />} />
+        <Route path="/signup" element={<SignUpPage />} />
+        <Route path="/login" element={<LoginPage />} />
         <Route path="/verified" element={<DarkStarVerifiedPage />} />
         <Route path="/poolparty" element={<PoolPartyPage />} />
         <Route path="/radar" element={<AssRadarPage />} />
