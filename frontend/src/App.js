@@ -37,6 +37,9 @@ const BottomToolbar = ({ currentPage }) => {
     { icon: Compass, label: "DRIFT", path: "/drift" },
     { icon: Crown, label: "VERIFIED", path: "/verified" },
     { icon: Waves, label: "POOL", path: "/poolparty" },
+    { icon: Film, label: "THEATRE", path: "/theater" },
+    { icon: Users, label: "PORTAL", path: "/portal" },
+    { icon: MessageCircle, label: "CHAT", path: "/chat" },
   ];
 
   return (
@@ -47,14 +50,13 @@ const BottomToolbar = ({ currentPage }) => {
       onMouseLeave={() => setIsVisible(false)}
       onTouchStart={() => setIsVisible(true)}
     >
-      {/* Trigger zone */}
-      <div className="h-4" />
+      <div className="h-3" />
       <div 
-        className={`bg-black/95 border-t border-white/20 transition-transform duration-200 ${
+        className={`bg-black/90 border-t border-white/20 transition-transform duration-200 ${
           isVisible ? 'translate-y-0' : 'translate-y-full'
         }`}
       >
-        <div className="flex items-center justify-around py-2 px-2 max-w-lg mx-auto">
+        <div className="flex items-center justify-center gap-2 py-2 px-2 overflow-x-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = currentPage === item.path;
@@ -62,12 +64,12 @@ const BottomToolbar = ({ currentPage }) => {
               <button
                 key={item.path}
                 onClick={() => navigate(item.path)}
-                className={`flex flex-col items-center gap-0.5 px-2 py-1 transition-colors ${
+                className={`flex flex-col items-center gap-0.5 px-2 py-1 min-w-[50px] transition-colors ${
                   isActive ? 'text-[#00F0FF]' : 'text-white/60 hover:text-white'
                 }`}
               >
-                <Icon size={16} />
-                <span className="text-[10px] tracking-wide">{item.label}</span>
+                <Icon size={14} />
+                <span className="text-[9px] tracking-wide">{item.label}</span>
               </button>
             );
           })}
