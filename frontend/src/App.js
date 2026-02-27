@@ -679,23 +679,6 @@ const AssRadarPage = () => {
     </div>
   );
 };
-              }`}>
-                {user.username[0]}
-              </div>
-              <div className="flex-1">
-                <p className="text-white font-semibold">{user.username}</p>
-                <p className="text-white/50 text-sm">{user.distance}</p>
-              </div>
-              <button className="px-4 py-2 border border-[#00F0FF] text-[#00F0FF] rounded-lg text-sm hover:bg-[#00F0FF]/10 transition-colors">
-                MESSAGE
-              </button>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-};
 
 // ============== BOOTY VOTE PAGE ==============
 const BootyVotePage = () => {
