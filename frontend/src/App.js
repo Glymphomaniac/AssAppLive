@@ -38,31 +38,30 @@ const BottomToolbar = ({ currentPage }) => {
   }, []);
 
   const navItems = [
+    { icon: HomeIcon, label: "HOME", path: "/" },
     { icon: Radio, label: "RADAR", path: "/radar" },
     { icon: Vote, label: "VOTE", path: "/vote" },
-    { icon: Compass, label: "DRIFT", path: "/drift" },
-    { icon: Crown, label: "VERIFIED", path: "/verified" },
+    { icon: Crown, label: "DARK STAR", path: "/verified" },
     { icon: Waves, label: "POOL", path: "/poolparty" },
     { icon: Film, label: "THEATRE", path: "/theater" },
     { icon: Users, label: "PORTAL", path: "/portal" },
-    { icon: MessageCircle, label: "CHAT", path: "/chat" },
   ];
 
   return (
     <div
       data-testid="bottom-toolbar"
-      className="fixed bottom-0 left-0 right-0 z-50"
+      className="fixed bottom-8 left-0 right-0 z-50"
       onMouseEnter={() => setIsVisible(true)}
       onMouseLeave={() => setIsVisible(false)}
       onTouchStart={() => setIsVisible(true)}
     >
       <div className="h-3" />
       <div 
-        className={`bg-black/90 border-t border-white/20 transition-transform duration-200 ${
-          isVisible ? 'translate-y-0' : 'translate-y-full'
+        className={`bg-black/95 border border-white/20 rounded-full mx-auto max-w-2xl transition-transform duration-200 ${
+          isVisible ? 'translate-y-0' : 'translate-y-[100px]'
         }`}
       >
-        <div className="flex items-center justify-center gap-2 py-2 px-2 overflow-x-auto">
+        <div className="flex items-center justify-center gap-1 py-2 px-4">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = currentPage === item.path;
@@ -70,12 +69,12 @@ const BottomToolbar = ({ currentPage }) => {
               <button
                 key={item.path}
                 onClick={() => navigate(item.path)}
-                className={`flex flex-col items-center gap-0.5 px-2 py-1 min-w-[50px] transition-colors ${
-                  isActive ? 'text-[#00F0FF]' : 'text-white/60 hover:text-white'
+                className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg transition-colors ${
+                  isActive ? 'text-[#00F0FF] bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5'
                 }`}
               >
-                <Icon size={14} />
-                <span className="text-[9px] tracking-wide">{item.label}</span>
+                <Icon size={16} />
+                <span className="text-[8px] tracking-wide">{item.label}</span>
               </button>
             );
           })}
