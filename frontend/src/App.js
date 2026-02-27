@@ -852,26 +852,92 @@ const TheaterPage = () => {
   );
 };
 
-const ChatPage = () => (
-  <div className="min-h-screen bg-[#050505] p-6 pb-32">
-    <div className="max-w-4xl mx-auto">
-      <div className="flex items-center gap-3 mb-8">
-        <MessageCircle className="text-[#BD00FF]" size={36} />
-        <h1 className="text-3xl font-bold text-white">
-          <span className="text-[#BD00FF]">PRIVATE</span> VIDEO CHAT
-        </h1>
-      </div>
-      <div className="grid grid-cols-3 gap-4">
-        {['Threesomes & More', 'Couples Chat', 'Singles Ready'].map((room, i) => (
-          <button key={i} className="p-6 bg-black/40 border border-white/10 rounded-xl hover:border-[#BD00FF] transition-colors">
-            <Users className="text-[#BD00FF] mx-auto mb-2" size={24} />
-            <p className="text-white/80 text-sm">{room}</p>
-          </button>
-        ))}
+const ChatPage = () => {
+  const [activeRoom, setActiveRoom] = useState('threesomes');
+  const [messages, setMessages] = useState([
+    { id: '1', user: 'User1', msg: 'Welcome to the room!', video: null },
+    { id: '2', user: 'User2', msg: null, video: 'video_thumbnail.jpg' },
+  ]);
+  const [newMsg, setNewMsg] = useState('');
+
+  const rooms = [
+    { id: 'threesomes', name: 'Threesomes, Foursomes & Moresomes' },
+    { id: 'couples', name: 'Couples Chat' },
+    { id: 'singles', name: 'Single Ready to Mingle' },
+  ];
+
+  return (
+    <div className="min-h-screen bg-[#050505] p-6 pb-32">
+      <div className="max-w-5xl mx-auto">
+        <div className="flex items-center gap-3 mb-6">
+          <MessageCircle className="text-[#BD00FF]" size={36} />
+          <h1 className="text-3xl font-bold text-white">
+            <span className="text-[#BD00FF]">PRIVATE</span> VIDEO CHAT
+          </h1>
+          <span className="ml-auto text-xs text-[#D4AF37] border border-[#D4AF37] px-2 py-1 rounded-full">JUST THE TIP ONLY</span>
+        </div>
+
+        <div className="grid lg:grid-cols-4 gap-6">
+          {/* Room Selector */}
+          <div className="space-y-2">
+            {rooms.map((room) => (
+              <button
+                key={room.id}
+                onClick={() => setActiveRoom(room.id)}
+                className={`w-full text-left p-4 rounded-xl transition-all text-sm ${
+                  activeRoom === room.id 
+                    ? 'bg-[#BD00FF]/20 border border-[#BD00FF] text-[#BD00FF]' 
+                    : 'bg-white/5 text-white/60 hover:bg-white/10'
+                }`}
+              >
+                {room.name}
+              </button>
+            ))}
+          </div>
+
+          {/* Chat Area */}
+          <div className="lg:col-span-3 bg-white/5 rounded-2xl p-4 flex flex-col h-[500px]">
+            <div className="flex-1 overflow-y-auto space-y-4 mb-4">
+              {messages.map((msg) => (
+                <div key={msg.id} className="flex gap-3">
+                  <div className="w-8 h-8 rounded-full bg-[#BD00FF] flex items-center justify-center text-white text-sm font-bold">
+                    {msg.user[0]}
+                  </div>
+                  <div>
+                    <p className="text-[#BD00FF] text-sm">{msg.user}</p>
+                    {msg.msg && <p className="text-white/80">{msg.msg}</p>}
+                    {msg.video && (
+                      <div className="mt-2 w-48 h-32 bg-black/50 rounded-lg flex items-center justify-center border border-white/10">
+                        <Play className="text-white/50" size={24} />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+            
+            <div className="flex gap-2">
+              <input
+                type="text"
+                placeholder="Type a message or drop a video..."
+                value={newMsg}
+                onChange={(e) => setNewMsg(e.target.value)}
+                className="flex-1 bg-white/10 border border-white/20 rounded-full px-4 py-2 text-white placeholder:text-white/40"
+              />
+              <button className="px-3 py-2 bg-white/10 rounded-full hover:bg-white/20 transition-colors">
+                <Upload size={18} className="text-white/60" />
+              </button>
+              <button className="px-4 py-2 bg-[#BD00FF] rounded-full">
+                <Send size={16} />
+              </button>
+            </div>
+            <p className="text-white/40 text-xs mt-2">Submit videos privately - no regulation</p>
+          </div>
+        </div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 const ProfilePage = () => (
   <div className="min-h-screen bg-[#050505] p-6 pb-32">
