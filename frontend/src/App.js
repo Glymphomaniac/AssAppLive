@@ -29,7 +29,13 @@ const API = `${BACKEND_URL}/api`;
 // ============== AUTO-HIDING BOTTOM TOOLBAR ==============
 const BottomToolbar = ({ currentPage }) => {
   const navigate = useNavigate();
-  const [isVisible, setIsVisible] = useState(false);
+  const [isVisible, setIsVisible] = useState(true);
+
+  useEffect(() => {
+    // Hide after 4 seconds
+    const timer = setTimeout(() => setIsVisible(false), 4000);
+    return () => clearTimeout(timer);
+  }, []);
 
   const navItems = [
     { icon: Radio, label: "RADAR", path: "/radar" },
