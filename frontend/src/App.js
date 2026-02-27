@@ -782,17 +782,17 @@ const PridePortalPage = () => {
         {/* Tier Info */}
         <div className="mt-8 bg-white/5 rounded-2xl p-6">
           <h2 className="text-xl text-[#D4AF37] font-bold mb-4">MEMBERSHIP TIERS</h2>
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+          <p className="text-[#00F0FF] text-sm mb-4">ALL TIERS FREE FOR 2 MONTHS!</p>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {[
-              { name: 'Pride', price: 'FREE', color: '#52525B' },
-              { name: 'Taint', price: '$9.99', color: '#00F0FF' },
-              { name: 'Couples', price: '$14.99', color: '#BD00FF' },
-              { name: 'Just the Tip', price: '$29.99', color: '#FF0055' },
-              { name: 'Dark Star', price: 'INVITE', color: '#D4AF37' },
+              { name: 'The Taint', color: '#00F0FF' },
+              { name: 'Taint a Couple', color: '#BD00FF' },
+              { name: 'Just the Tip', color: '#FF0055' },
+              { name: 'Dark Star Verified', color: '#D4AF37', sub: 'INVITE ONLY' },
             ].map((tier) => (
               <div key={tier.name} className="text-center p-3 rounded-xl bg-white/5">
-                <p className="font-bold" style={{ color: tier.color }}>{tier.name}</p>
-                <p className="text-white/40 text-xs">{tier.price}</p>
+                <p className="font-bold text-sm" style={{ color: tier.color }}>{tier.name}</p>
+                <p className="text-[#00F0FF] text-xs mt-1">{tier.sub || 'FREE'}</p>
               </div>
             ))}
           </div>
