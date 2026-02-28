@@ -101,7 +101,7 @@
 - Pride Portal with correct tiers and "ALL FREE FOR 2 MONTHS"
 - Ass Radar with blips, scanning animation, and premium profile pics + chat modal
 - Pool Party with water splash intro, ticker, voting box
-- **Theater page** - Community Theater with queue system and live chat (VERIFIED WORKING)
+- **Theater page** - Community Theater with queue system and **PERSISTENT LIVE CHAT** (stored in MongoDB, auto-refreshes every 5s)
 - Private Video Chat with 3 rooms
 - Dark Star Verified application page with darkstarverified@assapp.world email
 - Booty Vote leaderboard with Top 3, carousel, and submit button
