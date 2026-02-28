@@ -1,6 +1,6 @@
 # ASS APP LIVE - Requirements Document
 
-## Last Updated: January 2026
+## Last Updated: December 2025
 
 ---
 
@@ -93,18 +93,18 @@
 
 ## WHAT'S BEEN IMPLEMENTED
 
-### Working:
+### Working (as of Dec 2025):
 - Landing page with rotating backgrounds
-- Bottom toolbar (positioned above Emergent badge)
-- Sign Up page with form
+- Bottom toolbar (repositioned to `bottom-10` to clear Emergent badge)
+- Sign Up page with form - redirects to home after signup
 - Login page
 - Pride Portal with correct tiers and "ALL FREE FOR 2 MONTHS"
-- Ass Radar with blips and scanning animation
+- Ass Radar with blips, scanning animation, and premium profile pics + chat modal
 - Pool Party with water splash intro, ticker, voting box
-- Theater with queue system and chat
+- **Theater page** - Community Theater with queue system and live chat (VERIFIED WORKING)
 - Private Video Chat with 3 rooms
-- Dark Star Verified application page
-- Booty Vote leaderboard
+- Dark Star Verified application page with darkstarverified@assapp.world email
+- Booty Vote leaderboard with Top 3, carousel, and submit button
 
 ### Still Needs Work:
 - Ass Radar: Profile pics for premium tiers (currently all blips)
