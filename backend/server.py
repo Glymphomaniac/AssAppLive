@@ -386,6 +386,33 @@ async def update_queue_status(item_id: str, status: str):
         raise HTTPException(status_code=404, detail="Queue item not found")
     return {"message": "Status updated", "status": status}
 
+# --- Theater Live Chat (persistent) ---
+class TheaterChatMessage(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    username: str
+    message: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class TheaterChatCreate(BaseModel):
+    username: str
+    message: str
+
+@api_router.get("/theater/chat")
+async def get_theater_chat(limit: int = 100):
+    messages = await db.theater_chat.find({}, {"_id": 0}).sort("created_at", -1).to_list(limit)
+    for msg in messages:
+        if isinstance(msg.get('created_at'), str):
+            msg['created_at'] = datetime.fromisoformat(msg['created_at'])
+    return list(reversed(messages))
+
+@api_router.post("/theater/chat")
+async def send_theater_chat(input: TheaterChatCreate):
+    msg = TheaterChatMessage(username=input.username, message=input.message)
+    doc = msg.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.theater_chat.insert_one(doc)
+    return {"id": msg.id, "username": msg.username, "message": msg.message, "created_at": msg.created_at.isoformat()}
+
 # --- Private Chat ---
 @api_router.post("/chat/message", response_model=ChatMessage)
 async def send_chat_message(input: ChatMessageCreate):
