@@ -210,7 +210,12 @@ async def apply_darkstar(input: DarkStarApplicationCreate):
     application = DarkStarApplication(**input.model_dump())
     doc = application.model_dump()
     doc['submitted_at'] = doc['submitted_at'].isoformat()
+    doc['notify_email'] = 'darkstarverified@assapp.world'  # All submissions sent here
     await db.darkstar_applications.insert_one(doc)
+    
+    # Log for email notification (in production, integrate email service)
+    logger.info(f"Dark Star Application submitted by {input.username} - Notify: darkstarverified@assapp.world")
+    
     return application
 
 @api_router.get("/darkstar/applications", response_model=List[DarkStarApplication])
