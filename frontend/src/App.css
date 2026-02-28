@@ -4,6 +4,19 @@
   background-color: #050505;
 }
 
+/* Hide Made with Emergent badge */
+[data-testid="emergent-badge"],
+.emergent-badge,
+a[href*="emergent"],
+div[class*="emergent"],
+[class*="made-with"],
+iframe[src*="emergent"] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 /* Custom animations */
 @keyframes float {
   0%, 100% { transform: translateY(0); }
