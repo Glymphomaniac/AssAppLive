@@ -1310,7 +1310,7 @@ const SignUpPage = () => {
         tier: formData.tier
       });
       alert('Account created! Welcome to ASS App Live!');
-      navigate('/portal');
+      navigate('/');
     } catch (err) {
       alert('Error creating account');
     }
