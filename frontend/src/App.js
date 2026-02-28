@@ -618,7 +618,7 @@ const AssRadarPage = () => {
               }}
             />
 
-            {/* Blips */}
+            {/* Blips - Profile pics for premium, dots for basic */}
             {nearbyUsers.map((user, i) => {
               const angle = (i / nearbyUsers.length) * Math.PI * 2 - Math.PI/2;
               const dist = 15 + (i * 8);
@@ -626,24 +626,43 @@ const AssRadarPage = () => {
                 <motion.div
                   key={user.id}
                   initial={{ opacity: 0, scale: 0 }}
-                  animate={{ opacity: [0.5, 1, 0.5], scale: 1 }}
-                  transition={{ duration: 2, repeat: Infinity, delay: i * 0.3 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.5, delay: i * 0.1 }}
                   className="absolute z-10 cursor-pointer group"
                   style={{
                     left: `calc(50% + ${Math.cos(angle) * dist}%)`,
                     top: `calc(50% + ${Math.sin(angle) * dist}%)`,
                     transform: 'translate(-50%, -50%)'
                   }}
+                  onClick={() => isPremium && setSelectedUser(user)}
                 >
-                  <div className={`w-3 h-3 rounded-full shadow-[0_0_10px_currentColor] ${
-                    user.tier === 'dark_star' ? 'bg-[#D4AF37] text-[#D4AF37]' : 
-                    user.tier === 'just_the_tip' ? 'bg-[#FF0055] text-[#FF0055]' : 
-                    user.tier === 'couples' ? 'bg-[#BD00FF] text-[#BD00FF]' :
-                    'bg-[#00F0FF] text-[#00F0FF]'
-                  }`} />
+                  {isPremium ? (
+                    // Premium users see profile pictures
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shadow-[0_0_15px_currentColor] border-2 ${
+                      user.tier === 'dark_star' ? 'bg-[#D4AF37] text-black border-[#D4AF37]' : 
+                      user.tier === 'just_the_tip' ? 'bg-[#FF0055] text-white border-[#FF0055]' : 
+                      user.tier === 'couples' ? 'bg-[#BD00FF] text-white border-[#BD00FF]' :
+                      'bg-[#00F0FF] text-black border-[#00F0FF]'
+                    }`}>
+                      {user.profilePic}
+                    </div>
+                  ) : (
+                    // Basic users see blips
+                    <motion.div 
+                      animate={{ opacity: [0.5, 1, 0.5] }}
+                      transition={{ duration: 2, repeat: Infinity }}
+                      className={`w-3 h-3 rounded-full shadow-[0_0_10px_currentColor] ${
+                        user.tier === 'dark_star' ? 'bg-[#D4AF37]' : 
+                        user.tier === 'just_the_tip' ? 'bg-[#FF0055]' : 
+                        user.tier === 'couples' ? 'bg-[#BD00FF]' :
+                        'bg-[#00F0FF]'
+                      }`} 
+                    />
+                  )}
                   {/* Tooltip */}
-                  <div className="absolute -top-8 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-black/90 px-2 py-1 rounded text-[10px] text-white whitespace-nowrap font-mono">
+                  <div className="absolute -top-10 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-black/90 px-2 py-1 rounded text-[10px] text-white whitespace-nowrap font-mono">
                     {user.username} • {user.distance}
+                    {isPremium && <span className="text-[#00F0FF]"> • Click to chat</span>}
                   </div>
                 </motion.div>
               );
