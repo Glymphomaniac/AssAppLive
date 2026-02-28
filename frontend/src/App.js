@@ -42,9 +42,8 @@ const BottomToolbar = ({ currentPage }) => {
     { icon: Radio, label: "RADAR", path: "/radar" },
     { icon: Vote, label: "VOTE", path: "/vote" },
     { icon: Crown, label: "DARK STAR", path: "/verified" },
-    { icon: Waves, label: "POOL", path: "/poolparty" },
     { icon: Film, label: "THEATRE", path: "/theater" },
-    { icon: Users, label: "PORTAL", path: "/portal" },
+    { icon: MessageCircle, label: "CHAT", path: "/chat" },
   ];
 
   return (
