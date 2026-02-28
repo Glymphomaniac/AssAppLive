@@ -688,30 +688,136 @@ const AssRadarPage = () => {
               key={user.id}
               whileHover={{ scale: 1.02 }}
               data-testid={`user-${user.id}`}
+              onClick={() => isPremium && setSelectedUser(user)}
               className={`flex items-center gap-4 p-4 bg-black/60 backdrop-blur rounded-xl border cursor-pointer transition-all ${
                 user.tier === 'dark_star' ? 'border-[#D4AF37]/50 hover:border-[#D4AF37]' : 
                 user.tier === 'just_the_tip' ? 'border-[#FF0055]/50 hover:border-[#FF0055]' : 
                 'border-white/10 hover:border-[#00F0FF]'
               }`}
             >
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm ${
-                user.tier === 'dark_star' ? 'bg-[#D4AF37] text-black' : 
-                user.tier === 'just_the_tip' ? 'bg-[#FF0055] text-white' : 
-                user.tier === 'couples' ? 'bg-[#BD00FF] text-white' :
-                'bg-[#00F0FF] text-black'
-              }`}>
-                {user.username[0]}
-              </div>
+              {isPremium ? (
+                <div className={`w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg ${
+                  user.tier === 'dark_star' ? 'bg-[#D4AF37] text-black' : 
+                  user.tier === 'just_the_tip' ? 'bg-[#FF0055] text-white' : 
+                  user.tier === 'couples' ? 'bg-[#BD00FF] text-white' :
+                  'bg-[#00F0FF] text-black'
+                }`}>
+                  {user.profilePic}
+                </div>
+              ) : (
+                <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
+                  user.tier === 'dark_star' ? 'bg-[#D4AF37]/20' : 
+                  user.tier === 'just_the_tip' ? 'bg-[#FF0055]/20' : 
+                  'bg-[#00F0FF]/20'
+                }`}>
+                  <div className={`w-4 h-4 rounded-full ${
+                    user.tier === 'dark_star' ? 'bg-[#D4AF37]' : 
+                    user.tier === 'just_the_tip' ? 'bg-[#FF0055]' : 
+                    'bg-[#00F0FF]'
+                  }`} />
+                </div>
+              )}
               <div className="flex-1">
-                <p className="text-white font-semibold text-sm">{user.username}</p>
+                <p className="text-white font-semibold text-sm">{isPremium ? user.username : '???'}</p>
                 <p className="text-white/50 text-xs">{user.distance}</p>
               </div>
-              <button className="px-3 py-1.5 border border-[#00F0FF]/50 text-[#00F0FF] rounded-full text-xs hover:bg-[#00F0FF]/10 transition-colors">
-                PING
-              </button>
+              {isPremium ? (
+                <button className="px-3 py-1.5 border border-[#00F0FF]/50 text-[#00F0FF] rounded-full text-xs hover:bg-[#00F0FF]/10 transition-colors">
+                  CHAT
+                </button>
+              ) : (
+                <span className="text-white/30 text-xs">UPGRADE TO SEE</span>
+              )}
             </motion.div>
           ))}
         </div>
+
+        {!isPremium && (
+          <div className="mt-6 text-center p-4 bg-white/5 rounded-xl">
+            <p className="text-white/60 text-sm mb-3">Upgrade to <span className="text-[#FF0055]">Just the Tip</span> or <span className="text-[#D4AF37]">Dark Star Verified</span> to see profiles and chat!</p>
+            <button className="px-6 py-2 bg-[#FF0055] text-white rounded-full text-sm">UPGRADE NOW</button>
+          </div>
+        )}
+
+        {/* Chat/SMS Modal for Premium Users */}
+        <AnimatePresence>
+          {selectedUser && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4"
+              onClick={() => setSelectedUser(null)}
+            >
+              <motion.div
+                initial={{ scale: 0.9, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.9, opacity: 0 }}
+                className="bg-[#0a0a0a] border border-white/20 rounded-2xl p-6 w-full max-w-md"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {/* User Header */}
+                <div className="flex items-center gap-4 mb-6">
+                  <div className={`w-16 h-16 rounded-full flex items-center justify-center font-bold text-2xl ${
+                    selectedUser.tier === 'dark_star' ? 'bg-[#D4AF37] text-black' : 
+                    selectedUser.tier === 'just_the_tip' ? 'bg-[#FF0055] text-white' : 
+                    'bg-[#00F0FF] text-black'
+                  }`}>
+                    {selectedUser.profilePic}
+                  </div>
+                  <div>
+                    <h3 className="text-xl text-white font-bold">{selectedUser.username}</h3>
+                    <p className="text-white/50">{selectedUser.distance} away</p>
+                  </div>
+                  <button 
+                    onClick={() => setSelectedUser(null)}
+                    className="ml-auto text-white/50 hover:text-white"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                {/* Chat Box - Available to Just the Tip & Dark Star */}
+                <div className="mb-4">
+                  <label className="text-[#00F0FF] text-sm mb-2 block">CHAT MESSAGE</label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      placeholder="Type a message..."
+                      value={chatMessage}
+                      onChange={(e) => setChatMessage(e.target.value)}
+                      className="flex-1 bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder:text-white/40"
+                    />
+                    <button className="px-4 py-3 bg-[#00F0FF] text-black rounded-xl font-bold">
+                      SEND
+                    </button>
+                  </div>
+                </div>
+
+                {/* SMS Box - Dark Star Verified ONLY */}
+                {isDarkStar && (
+                  <div className="pt-4 border-t border-white/10">
+                    <label className="text-[#D4AF37] text-sm mb-2 block flex items-center gap-2">
+                      <Crown size={14} /> SMS MESSAGE (DARK STAR EXCLUSIVE)
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        placeholder="Send an SMS..."
+                        value={smsMessage}
+                        onChange={(e) => setSmsMessage(e.target.value)}
+                        className="flex-1 bg-[#D4AF37]/10 border border-[#D4AF37]/30 rounded-xl px-4 py-3 text-white placeholder:text-white/40"
+                      />
+                      <button className="px-4 py-3 bg-[#D4AF37] text-black rounded-xl font-bold">
+                        SMS
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );
