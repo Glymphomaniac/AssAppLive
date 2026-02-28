@@ -826,48 +826,202 @@ const AssRadarPage = () => {
 // ============== BOOTY VOTE PAGE ==============
 const BootyVotePage = () => {
   const [leaderboard] = useState([
-    { id: '1', username: 'BootyQueen', score: 156 },
-    { id: '2', username: 'PeachPerfect', score: 142 },
-    { id: '3', username: 'CurveMaster', score: 128 },
+    { id: '1', username: 'BootyQueen', score: 156, img: '🍑' },
+    { id: '2', username: 'PeachPerfect', score: 142, img: '🍑' },
+    { id: '3', username: 'CurveMaster', score: 128, img: '🍑' },
   ]);
+
+  const [allBooties] = useState([
+    { id: '1', username: 'BootyQueen', votes: 156 },
+    { id: '2', username: 'PeachPerfect', votes: 142 },
+    { id: '3', username: 'CurveMaster', votes: 128 },
+    { id: '4', username: 'ThickNJuicy', votes: 98 },
+    { id: '5', username: 'BunBun', votes: 87 },
+    { id: '6', username: 'CheekyOne', votes: 76 },
+    { id: '7', username: 'BootyLicious', votes: 65 },
+    { id: '8', username: 'PeachyKeen', votes: 54 },
+    { id: '9', username: 'CakeMaster', votes: 43 },
+    { id: '10', username: 'BottomLine', votes: 32 },
+  ]);
+
+  const [showUpload, setShowUpload] = useState(false);
+  const [uploadPreview, setUploadPreview] = useState(null);
+  const fileInputRef = React.useRef();
+
+  const handleFileChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => setUploadPreview(reader.result);
+      reader.readAsDataURL(file);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#050505] p-6 pb-32">
-      <div className="max-w-2xl mx-auto">
-        <div className="flex items-center gap-3 mb-8">
-          <Vote className="text-[#FF0055]" size={36} />
-          <h1 data-testid="vote-title" className="text-3xl font-bold text-white" style={{ fontFamily: 'serif' }}>
-            <span className="text-[#FF0055]">BOOTY</span> VOTE
-          </h1>
+      <div className="max-w-4xl mx-auto">
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3">
+            <Vote className="text-[#FF0055]" size={36} />
+            <h1 data-testid="vote-title" className="text-3xl font-bold text-white" style={{ fontFamily: 'serif' }}>
+              <span className="text-[#FF0055]">BOOTY</span> VOTE
+            </h1>
+          </div>
+          <button 
+            onClick={() => setShowUpload(true)}
+            className="px-4 py-2 bg-[#FF0055] text-white rounded-full text-sm font-bold hover:shadow-[0_0_20px_rgba(255,0,85,0.5)] transition-all"
+          >
+            SUBMIT YOUR BOOTY
+          </button>
         </div>
 
-        <div className="bg-black/40 border border-white/10 rounded-xl p-6">
-          <h2 className="text-xl text-[#D4AF37] font-bold mb-6">TOP BOOTIES</h2>
-          <div className="space-y-4">
+        {/* Top 3 Booties with Snapshots */}
+        <div className="mb-8">
+          <h2 className="text-xl text-[#D4AF37] font-bold mb-4">TOP 3 BOOTIES</h2>
+          <div className="grid grid-cols-3 gap-4">
             {leaderboard.map((user, i) => (
-              <div
+              <motion.div
                 key={user.id}
-                data-testid={`rank-${user.id}`}
-                className={`flex items-center gap-4 p-4 rounded-xl ${
-                  i === 0 ? 'bg-[#D4AF37]/20 border border-[#D4AF37]' : 'bg-white/5'
+                whileHover={{ scale: 1.05 }}
+                className={`relative rounded-2xl overflow-hidden cursor-pointer ${
+                  i === 0 ? 'ring-2 ring-[#D4AF37]' : ''
                 }`}
               >
-                <span className={`text-3xl font-bold font-mono ${
-                  i === 0 ? 'text-[#D4AF37]' : 'text-white/30'
+                {/* Booty Image Placeholder */}
+                <div className={`aspect-square flex items-center justify-center text-6xl ${
+                  i === 0 ? 'bg-gradient-to-br from-[#D4AF37]/30 to-[#FF0055]/30' :
+                  i === 1 ? 'bg-gradient-to-br from-[#C0C0C0]/20 to-[#FF0055]/20' :
+                  'bg-gradient-to-br from-[#CD7F32]/20 to-[#FF0055]/20'
                 }`}>
-                  #{i + 1}
-                </span>
-                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#FF0055] to-[#BD00FF] flex items-center justify-center font-bold text-white">
-                  {user.username[0]}
+                  <span className="opacity-50">🍑</span>
+                </div>
+                {/* Overlay */}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex flex-col justify-end p-3">
+                  <div className="flex items-center gap-2">
+                    <span className={`text-2xl font-bold ${
+                      i === 0 ? 'text-[#D4AF37]' : i === 1 ? 'text-[#C0C0C0]' : 'text-[#CD7F32]'
+                    }`}>#{i + 1}</span>
+                    <span className="text-white font-semibold text-sm">{user.username}</span>
+                  </div>
+                  <span className="text-[#FF0055] font-bold">{user.score} votes</span>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+
+        {/* Rolling Carousel of All Booties */}
+        <div className="mb-8">
+          <h2 className="text-white font-bold mb-4">ALL BOOTIES - VOTE NOW</h2>
+          <div className="relative overflow-hidden">
+            <motion.div
+              className="flex gap-4"
+              animate={{ x: [0, -1500] }}
+              transition={{ duration: 30, repeat: Infinity, ease: 'linear' }}
+            >
+              {[...allBooties, ...allBooties].map((booty, i) => (
+                <motion.div
+                  key={`${booty.id}-${i}`}
+                  whileHover={{ scale: 1.1 }}
+                  className="flex-shrink-0 w-32 cursor-pointer"
+                >
+                  <div className="aspect-square bg-gradient-to-br from-[#FF0055]/20 to-[#BD00FF]/20 rounded-xl flex items-center justify-center text-4xl mb-2">
+                    🍑
+                  </div>
+                  <p className="text-white/80 text-xs text-center truncate">{booty.username}</p>
+                  <p className="text-[#FF0055] text-xs text-center">{booty.votes} votes</p>
+                </motion.div>
+              ))}
+            </motion.div>
+          </div>
+        </div>
+
+        {/* Full Leaderboard */}
+        <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
+          <h2 className="text-white font-bold mb-4">FULL LEADERBOARD</h2>
+          <div className="grid grid-cols-2 gap-3 max-h-[300px] overflow-y-auto">
+            {allBooties.map((booty, i) => (
+              <div
+                key={booty.id}
+                className="flex items-center gap-3 p-3 bg-white/5 rounded-xl hover:bg-white/10 cursor-pointer transition-colors"
+              >
+                <span className="text-white/30 font-mono text-sm w-6">#{i + 1}</span>
+                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#FF0055]/30 to-[#BD00FF]/30 flex items-center justify-center">
+                  🍑
                 </div>
                 <div className="flex-1">
-                  <p className="text-white font-semibold">{user.username}</p>
+                  <p className="text-white text-sm">{booty.username}</p>
                 </div>
-                <span className="text-2xl font-bold text-[#D4AF37]">{user.score}</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[#FF0055] font-bold">{booty.votes}</span>
+                  <button className="px-2 py-1 bg-[#FF0055]/20 text-[#FF0055] rounded text-xs hover:bg-[#FF0055]/40 transition-colors">
+                    VOTE
+                  </button>
+                </div>
               </div>
             ))}
           </div>
         </div>
+
+        {/* Upload Modal */}
+        <AnimatePresence>
+          {showUpload && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4"
+              onClick={() => setShowUpload(false)}
+            >
+              <motion.div
+                initial={{ scale: 0.9, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.9, opacity: 0 }}
+                className="bg-[#0a0a0a] border border-[#FF0055]/30 rounded-2xl p-6 w-full max-w-md"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <h3 className="text-xl text-[#FF0055] font-bold mb-4">SUBMIT YOUR BOOTY</h3>
+                
+                <div 
+                  onClick={() => fileInputRef.current?.click()}
+                  className="border-2 border-dashed border-[#FF0055]/30 rounded-xl p-8 text-center cursor-pointer hover:border-[#FF0055] transition-colors mb-4"
+                >
+                  {uploadPreview ? (
+                    <img src={uploadPreview} alt="Preview" className="max-h-48 mx-auto rounded-lg" />
+                  ) : (
+                    <>
+                      <Upload className="mx-auto text-[#FF0055]/50 mb-4" size={48} />
+                      <p className="text-white/60">Click to upload your booty pic</p>
+                      <p className="text-sm text-white/30 mt-2">Show what you got!</p>
+                    </>
+                  )}
+                </div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
+
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => setShowUpload(false)}
+                    className="flex-1 py-3 border border-white/20 text-white rounded-xl hover:bg-white/5 transition-all"
+                  >
+                    CANCEL
+                  </button>
+                  <button
+                    disabled={!uploadPreview}
+                    className="flex-1 py-3 bg-[#FF0055] text-white font-bold rounded-xl disabled:opacity-50 hover:shadow-[0_0_20px_rgba(255,0,85,0.5)] transition-all"
+                  >
+                    SUBMIT
+                  </button>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );
