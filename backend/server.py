@@ -459,9 +459,17 @@ async def get_booty_leaderboard():
     ]
     results = await db.booty_votes.aggregate(pipeline).to_list(20)
     
-    # Enrich with user data
+    # Bulk fetch all users in one query (fixes N+1 problem)
+    user_ids = [r['user_id'] for r in results]
+    users_dict = {}
+    if user_ids:
+        users = await db.users.find({"id": {"$in": user_ids}}, {"_id": 0, "id": 1, "username": 1, "profile_pic": 1}).to_list(100)
+        for user in users:
+            users_dict[user['id']] = user
+    
+    # Enrich results with user data
     for r in results:
-        user = await db.users.find_one({"id": r['user_id']}, {"_id": 0})
+        user = users_dict.get(r['user_id'])
         if user:
             r['username'] = user.get('username', 'Unknown')
             r['profile_pic'] = user.get('profile_pic')
