@@ -535,21 +535,39 @@ const PoolPartyPage = () => {
 // ============== ASS RADAR PAGE ==============
 const AssRadarPage = () => {
   const [nearbyUsers] = useState([
-    { id: '1', username: 'StarGazer', tier: 'dark_star', distance: '0.5 mi', lat: 34.05, lng: -118.25 },
-    { id: '2', username: 'NightOwl', tier: 'just_the_tip', distance: '1.2 mi', lat: 34.06, lng: -118.24 },
-    { id: '3', username: 'MoonChild', tier: 'taint', distance: '2.8 mi', lat: 34.04, lng: -118.27 },
-    { id: '4', username: 'VelvetRose', tier: 'couples', distance: '3.1 mi', lat: 34.07, lng: -118.22 },
-    { id: '5', username: 'Midnight', tier: 'pride', distance: '4.5 mi', lat: 34.03, lng: -118.29 },
+    { id: '1', username: 'StarGazer', tier: 'dark_star', distance: '0.5 mi', lat: 34.05, lng: -118.25, profilePic: 'S' },
+    { id: '2', username: 'NightOwl', tier: 'just_the_tip', distance: '1.2 mi', lat: 34.06, lng: -118.24, profilePic: 'N' },
+    { id: '3', username: 'MoonChild', tier: 'taint', distance: '2.8 mi', lat: 34.04, lng: -118.27, profilePic: 'M' },
+    { id: '4', username: 'VelvetRose', tier: 'couples', distance: '3.1 mi', lat: 34.07, lng: -118.22, profilePic: 'V' },
+    { id: '5', username: 'Midnight', tier: 'pride', distance: '4.5 mi', lat: 34.03, lng: -118.29, profilePic: 'M' },
   ]);
+
+  // Current user's tier - in production this comes from auth
+  const [currentUserTier] = useState('dark_star'); // Change to test: 'dark_star', 'just_the_tip', 'taint'
+  const [selectedUser, setSelectedUser] = useState(null);
+  const [chatMessage, setChatMessage] = useState('');
+  const [smsMessage, setSmsMessage] = useState('');
+
+  const isPremium = currentUserTier === 'just_the_tip' || currentUserTier === 'dark_star';
+  const isDarkStar = currentUserTier === 'dark_star';
 
   return (
     <div className="min-h-screen bg-[#020208] p-6 pb-32">
       <div className="max-w-5xl mx-auto">
-        <div className="flex items-center gap-3 mb-6">
-          <Radio className="text-[#00F0FF]" size={36} />
-          <h1 data-testid="radar-title" className="text-3xl font-bold text-white" style={{ fontFamily: 'serif' }}>
-            <span className="text-[#00F0FF]">ASS</span> RADAR
-          </h1>
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3">
+            <Radio className="text-[#00F0FF]" size={36} />
+            <h1 data-testid="radar-title" className="text-3xl font-bold text-white" style={{ fontFamily: 'serif' }}>
+              <span className="text-[#00F0FF]">ASS</span> RADAR
+            </h1>
+          </div>
+          <div className={`px-3 py-1 rounded-full text-xs ${
+            isDarkStar ? 'bg-[#D4AF37]/20 text-[#D4AF37] border border-[#D4AF37]' :
+            isPremium ? 'bg-[#FF0055]/20 text-[#FF0055] border border-[#FF0055]' :
+            'bg-white/10 text-white/60'
+          }`}>
+            {isDarkStar ? 'DARK STAR VERIFIED' : isPremium ? 'JUST THE TIP' : 'BASIC'}
+          </div>
         </div>
 
         {/* Real Radar Screen */}
