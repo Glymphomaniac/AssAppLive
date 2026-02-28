@@ -1104,11 +1104,69 @@ const TheaterPage = () => {
     { id: '2', username: 'User2', status: 'queued' },
     { id: '3', username: 'User3', status: 'queued' },
   ]);
-  const [chatMessages, setChatMessages] = useState([
-    { id: '1', user: 'Admin', msg: 'Welcome to Community Theater!' },
-    { id: '2', user: 'User1', msg: 'Hey everyone!' },
-  ]);
+  const [chatMessages, setChatMessages] = useState([]);
   const [newMsg, setNewMsg] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+  const [currentUser] = useState('Guest' + Math.floor(Math.random() * 1000));
+
+  // Fetch chat messages on mount
+  useEffect(() => {
+    const fetchMessages = async () => {
+      try {
+        const response = await axios.get(`${API}/theater/chat`);
+        setChatMessages(response.data.map(msg => ({
+          id: msg.id,
+          user: msg.username,
+          msg: msg.message
+        })));
+      } catch (err) {
+        console.error('Failed to fetch chat messages:', err);
+        // Fallback to default messages if API fails
+        setChatMessages([
+          { id: '1', user: 'Admin', msg: 'Welcome to Community Theater!' },
+        ]);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchMessages();
+
+    // Poll for new messages every 5 seconds
+    const interval = setInterval(fetchMessages, 5000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const sendMessage = async () => {
+    if (!newMsg.trim()) return;
+    
+    try {
+      const response = await axios.post(`${API}/theater/chat`, {
+        username: currentUser,
+        message: newMsg.trim()
+      });
+      setChatMessages(prev => [...prev, {
+        id: response.data.id,
+        user: response.data.username,
+        msg: response.data.message
+      }]);
+      setNewMsg('');
+    } catch (err) {
+      console.error('Failed to send message:', err);
+      // Optimistic update even if API fails
+      setChatMessages(prev => [...prev, {
+        id: Date.now().toString(),
+        user: currentUser,
+        msg: newMsg.trim()
+      }]);
+      setNewMsg('');
+    }
+  };
+
+  const handleKeyPress = (e) => {
+    if (e.key === 'Enter') {
+      sendMessage();
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#050505] p-6 pb-32">
@@ -1152,15 +1210,24 @@ const TheaterPage = () => {
 
           {/* Chat Room */}
           <div className="bg-white/5 rounded-2xl p-4 flex flex-col h-[500px]">
-            <h3 className="text-white font-bold mb-4">LIVE CHAT</h3>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-white font-bold">LIVE CHAT</h3>
+              <span className="text-xs text-[#00F0FF]">as {currentUser}</span>
+            </div>
             
             <div className="flex-1 overflow-y-auto space-y-3 mb-4">
-              {chatMessages.map((msg) => (
-                <div key={msg.id} className="text-sm">
-                  <span className="text-[#00F0FF]">{msg.user}:</span>
-                  <span className="text-white/80 ml-2">{msg.msg}</span>
-                </div>
-              ))}
+              {isLoading ? (
+                <div className="text-white/40 text-center py-4">Loading messages...</div>
+              ) : chatMessages.length === 0 ? (
+                <div className="text-white/40 text-center py-4">No messages yet. Be the first!</div>
+              ) : (
+                chatMessages.map((msg) => (
+                  <div key={msg.id} className="text-sm">
+                    <span className="text-[#00F0FF]">{msg.user}:</span>
+                    <span className="text-white/80 ml-2">{msg.msg}</span>
+                  </div>
+                ))
+              )}
             </div>
             
             <div className="flex gap-2">
@@ -1169,9 +1236,13 @@ const TheaterPage = () => {
                 placeholder="Type a message..."
                 value={newMsg}
                 onChange={(e) => setNewMsg(e.target.value)}
+                onKeyPress={handleKeyPress}
                 className="flex-1 bg-white/10 border border-white/20 rounded-full px-4 py-2 text-white text-sm placeholder:text-white/40"
               />
-              <button className="px-4 py-2 bg-[#FF0055] rounded-full">
+              <button 
+                onClick={sendMessage}
+                className="px-4 py-2 bg-[#FF0055] rounded-full hover:bg-[#FF0055]/80 transition-colors"
+              >
                 <Send size={16} />
               </button>
             </div>
