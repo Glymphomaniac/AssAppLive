@@ -204,14 +204,12 @@ const HomePage = () => {
         >
           <h1 
             data-testid="app-title"
-            className="text-7xl md:text-8xl font-bold tracking-wider mb-2"
+            className="text-6xl md:text-7xl font-light tracking-[0.2em] mb-2"
             style={{ fontFamily: 'serif' }}
           >
-            <span className="text-white">ASS APP</span>
+            <span className="text-white">ASS APP </span>
+            <span className="text-[#00F0FF]">LIVE</span>
           </h1>
-          <h2 className="text-4xl md:text-5xl font-bold tracking-[0.3em] text-[#00F0FF]">
-            LIVE
-          </h2>
         </motion.div>
 
         {/* Tagline */}
