@@ -149,9 +149,9 @@ async def get_user(user_id: str):
     return user
 
 @api_router.get("/users", response_model=List[User])
-async def get_users(tier: Optional[str] = None):
+async def get_users(tier: Optional[str] = None, limit: int = 50, skip: int = 0):
     query = {"tier": tier} if tier else {}
-    users = await db.users.find(query, {"_id": 0}).to_list(1000)
+    users = await db.users.find(query, {"_id": 0}).skip(skip).to_list(limit)
     for u in users:
         if isinstance(u.get('created_at'), str):
             u['created_at'] = datetime.fromisoformat(u['created_at'])
@@ -175,7 +175,10 @@ async def update_user_location(user_id: str, lat: float, lng: float):
 @api_router.get("/radar/nearby")
 async def get_nearby_users(lat: float, lng: float, radius_km: float = 50):
     # For demo, return users with location data
-    users = await db.users.find({"location": {"$ne": None}}, {"_id": 0}).to_list(100)
+    users = await db.users.find(
+        {"location": {"$ne": None}}, 
+        {"_id": 0, "id": 1, "username": 1, "tier": 1, "profile_pic": 1, "location": 1}
+    ).to_list(100)
     nearby = []
     for u in users:
         if u.get('location'):
@@ -318,20 +321,24 @@ async def vote_for_pool_party(input: PoolPartyVoteCreate):
 
 @api_router.get("/poolparty/votes/{party_id}")
 async def get_pool_party_votes(party_id: str):
-    votes = await db.pool_party_votes.find({"party_id": party_id}, {"_id": 0}).to_list(1000)
-    # Aggregate votes by nominee
-    vote_counts = {}
-    for v in votes:
-        nominee_id = v['nominee_id']
-        if nominee_id not in vote_counts:
-            vote_counts[nominee_id] = {
-                "nominee_id": nominee_id,
-                "nominee_username": v['nominee_username'],
-                "votes": 0
-            }
-        vote_counts[nominee_id]['votes'] += 1
-    
-    return sorted(vote_counts.values(), key=lambda x: x['votes'], reverse=True)
+    # Use aggregation to count votes efficiently
+    pipeline = [
+        {"$match": {"party_id": party_id}},
+        {"$group": {
+            "_id": {"nominee_id": "$nominee_id", "nominee_username": "$nominee_username"},
+            "votes": {"$sum": 1}
+        }},
+        {"$project": {
+            "_id": 0,
+            "nominee_id": "$_id.nominee_id",
+            "nominee_username": "$_id.nominee_username",
+            "votes": 1
+        }},
+        {"$sort": {"votes": -1}},
+        {"$limit": 100}
+    ]
+    results = await db.pool_party_votes.aggregate(pipeline).to_list(100)
+    return results
 
 @api_router.get("/poolparty/attendees/{party_id}")
 async def get_pool_party_attendees(party_id: str):
