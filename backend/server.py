@@ -126,6 +126,11 @@ class BootyVoteCreate(BaseModel):
 
 # ============== ROUTES ==============
 
+# Health check endpoint for Kubernetes
+@app.get("/health")
+async def health_check():
+    return {"status": "healthy"}
+
 @api_router.get("/")
 async def root():
     return {"message": "Welcome to ASS App Live API", "version": "1.0.0"}
