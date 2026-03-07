@@ -29,15 +29,31 @@ class User(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     username: str
     email: str
-    tier: str = "pride"  # pride, taint, couples, just_the_tip, dark_star_verified
+    tier: str = "taint"  # taint, couples, just_the_tip, dark_star_verified
+    bio: Optional[str] = None
     profile_pic: Optional[str] = None
+    gallery: List[str] = []  # Array of image URLs/base64
+    videos: List[str] = []  # Array of video URLs
+    reputation_score: float = 50.0  # Starting score out of 100
+    total_ratings: int = 0
     location: Optional[dict] = None  # {lat, lng}
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class UserCreate(BaseModel):
     username: str
     email: str
-    tier: str = "pride"
+    password: str
+    tier: str = "taint"
+
+class UserProfileUpdate(BaseModel):
+    bio: Optional[str] = None
+    profile_pic: Optional[str] = None
+
+class UserRating(BaseModel):
+    rater_id: str
+    target_id: str
+    score: int  # 1-5 stars
+    comment: Optional[str] = None
 
 class DarkStarApplication(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -138,11 +154,37 @@ async def root():
 # --- Users ---
 @api_router.post("/users", response_model=User)
 async def create_user(input: UserCreate):
-    user = User(**input.model_dump())
+    # Check if email already exists
+    existing = await db.users.find_one({"email": input.email})
+    if existing:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    
+    user = User(
+        username=input.username,
+        email=input.email,
+        tier=input.tier,
+        bio="",
+        gallery=[],
+        videos=[],
+        reputation_score=50.0,
+        total_ratings=0
+    )
     doc = user.model_dump()
+    doc['password'] = input.password  # In production, hash this!
     doc['created_at'] = doc['created_at'].isoformat()
     await db.users.insert_one(doc)
     return user
+
+@api_router.post("/auth/login")
+async def login(email: str, password: str):
+    user = await db.users.find_one({"email": email}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    if user.get('password') != password:  # In production, use proper hash comparison
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    # Remove password from response
+    user.pop('password', None)
+    return {"user": user, "message": "Login successful"}
 
 @api_router.get("/users/{user_id}", response_model=User)
 async def get_user(user_id: str):
@@ -152,6 +194,96 @@ async def get_user(user_id: str):
     if isinstance(user.get('created_at'), str):
         user['created_at'] = datetime.fromisoformat(user['created_at'])
     return user
+
+@api_router.get("/users/by-email/{email}")
+async def get_user_by_email(email: str):
+    user = await db.users.find_one({"email": email}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    if isinstance(user.get('created_at'), str):
+        user['created_at'] = datetime.fromisoformat(user['created_at'])
+    return user
+
+@api_router.patch("/users/{user_id}/profile")
+async def update_user_profile(user_id: str, update: UserProfileUpdate):
+    update_data = {k: v for k, v in update.model_dump().items() if v is not None}
+    if update_data:
+        result = await db.users.update_one({"id": user_id}, {"$set": update_data})
+        if result.modified_count == 0:
+            raise HTTPException(status_code=404, detail="User not found")
+    return {"message": "Profile updated"}
+
+@api_router.post("/users/{user_id}/gallery")
+async def add_to_gallery(user_id: str, image_data: str):
+    result = await db.users.update_one(
+        {"id": user_id}, 
+        {"$push": {"gallery": image_data}}
+    )
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="User not found")
+    return {"message": "Image added to gallery"}
+
+@api_router.delete("/users/{user_id}/gallery/{index}")
+async def remove_from_gallery(user_id: str, index: int):
+    user = await db.users.find_one({"id": user_id}, {"_id": 0, "gallery": 1})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    gallery = user.get('gallery', [])
+    if 0 <= index < len(gallery):
+        gallery.pop(index)
+        await db.users.update_one({"id": user_id}, {"$set": {"gallery": gallery}})
+    return {"message": "Image removed"}
+
+@api_router.post("/users/{user_id}/videos")
+async def add_video(user_id: str, video_url: str):
+    result = await db.users.update_one(
+        {"id": user_id}, 
+        {"$push": {"videos": video_url}}
+    )
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="User not found")
+    return {"message": "Video added"}
+
+@api_router.post("/users/{user_id}/rate")
+async def rate_user(user_id: str, rating: UserRating):
+    # Check if already rated
+    existing = await db.user_ratings.find_one({
+        "rater_id": rating.rater_id,
+        "target_id": rating.target_id
+    })
+    if existing:
+        raise HTTPException(status_code=400, detail="You already rated this user")
+    
+    # Save rating
+    rating_doc = {
+        "id": str(uuid.uuid4()),
+        "rater_id": rating.rater_id,
+        "target_id": rating.target_id,
+        "score": min(5, max(1, rating.score)),  # Clamp 1-5
+        "comment": rating.comment,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.user_ratings.insert_one(rating_doc)
+    
+    # Update user's reputation score
+    user = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if user:
+        current_score = user.get('reputation_score', 50.0)
+        total_ratings = user.get('total_ratings', 0)
+        # Calculate new average (score is 1-5, convert to 0-100 scale)
+        new_rating_normalized = (rating.score - 1) * 25  # 1=0, 5=100
+        new_score = ((current_score * total_ratings) + new_rating_normalized) / (total_ratings + 1)
+        await db.users.update_one(
+            {"id": user_id}, 
+            {"$set": {"reputation_score": new_score, "total_ratings": total_ratings + 1}}
+        )
+    
+    return {"message": "Rating submitted"}
+
+@api_router.get("/users/{user_id}/ratings")
+async def get_user_ratings(user_id: str):
+    ratings = await db.user_ratings.find({"target_id": user_id}, {"_id": 0}).to_list(50)
+    return ratings
 
 @api_router.get("/users", response_model=List[User])
 async def get_users(tier: Optional[str] = None, limit: int = 50, skip: int = 0):

@@ -44,6 +44,7 @@ const BottomToolbar = ({ currentPage }) => {
     { icon: Crown, label: "DARK STAR", path: "/verified" },
     { icon: Film, label: "THEATRE", path: "/theater" },
     { icon: MessageCircle, label: "CHAT", path: "/chat" },
+    { icon: User, label: "PROFILE", path: "/profile" },
   ];
 
   return (
@@ -1338,27 +1339,303 @@ const ChatPage = () => {
   );
 };
 
-const ProfilePage = () => (
-  <div className="min-h-screen bg-[#050505] p-6 pb-32">
-    <div className="max-w-2xl mx-auto">
-      <div className="flex items-center gap-3 mb-8">
-        <User className="text-[#D4AF37]" size={36} />
-        <h1 className="text-3xl font-bold text-white">PROFILE</h1>
+const ProfilePage = () => {
+  const navigate = useNavigate();
+  const [user, setUser] = useState(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [bio, setBio] = useState('');
+  const [loading, setLoading] = useState(true);
+  const profilePicRef = React.useRef();
+  const galleryRef = React.useRef();
+  const videoRef = React.useRef();
+
+  // Get user from localStorage (in production, use proper auth)
+  useEffect(() => {
+    const storedUser = localStorage.getItem('assapp_user');
+    if (storedUser) {
+      const userData = JSON.parse(storedUser);
+      setUser(userData);
+      setBio(userData.bio || '');
+      // Fetch latest user data
+      fetchUserData(userData.id);
+    } else {
+      navigate('/login');
+    }
+    setLoading(false);
+  }, [navigate]);
+
+  const fetchUserData = async (userId) => {
+    try {
+      const response = await axios.get(`${API}/users/${userId}`);
+      setUser(response.data);
+      setBio(response.data.bio || '');
+      localStorage.setItem('assapp_user', JSON.stringify(response.data));
+    } catch (err) {
+      console.error('Failed to fetch user:', err);
+    }
+  };
+
+  const handleProfilePicUpload = async (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = async () => {
+        try {
+          await axios.patch(`${API}/users/${user.id}/profile`, {
+            profile_pic: reader.result
+          });
+          setUser({ ...user, profile_pic: reader.result });
+          localStorage.setItem('assapp_user', JSON.stringify({ ...user, profile_pic: reader.result }));
+        } catch (err) {
+          console.error('Failed to upload:', err);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleGalleryUpload = async (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = async () => {
+        try {
+          await axios.post(`${API}/users/${user.id}/gallery?image_data=${encodeURIComponent(reader.result)}`);
+          const newGallery = [...(user.gallery || []), reader.result];
+          setUser({ ...user, gallery: newGallery });
+          localStorage.setItem('assapp_user', JSON.stringify({ ...user, gallery: newGallery }));
+        } catch (err) {
+          console.error('Failed to upload:', err);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleVideoUpload = async (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = async () => {
+        try {
+          await axios.post(`${API}/users/${user.id}/videos?video_url=${encodeURIComponent(reader.result)}`);
+          const newVideos = [...(user.videos || []), reader.result];
+          setUser({ ...user, videos: newVideos });
+          localStorage.setItem('assapp_user', JSON.stringify({ ...user, videos: newVideos }));
+        } catch (err) {
+          console.error('Failed to upload:', err);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleSaveBio = async () => {
+    try {
+      await axios.patch(`${API}/users/${user.id}/profile`, { bio });
+      setUser({ ...user, bio });
+      localStorage.setItem('assapp_user', JSON.stringify({ ...user, bio }));
+      setIsEditing(false);
+    } catch (err) {
+      console.error('Failed to save bio:', err);
+    }
+  };
+
+  const getReputationColor = (score) => {
+    if (score >= 80) return '#D4AF37'; // Gold
+    if (score >= 60) return '#00F0FF'; // Cyan
+    if (score >= 40) return '#BD00FF'; // Purple
+    return '#FF0055'; // Pink
+  };
+
+  if (loading || !user) {
+    return (
+      <div className="min-h-screen bg-[#050505] flex items-center justify-center">
+        <div className="text-white">Loading...</div>
       </div>
-      <div className="bg-black/40 border border-white/10 rounded-xl p-6">
-        <div className="flex items-center gap-4 mb-6">
-          <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[#D4AF37] to-[#FF0055] flex items-center justify-center text-3xl font-bold text-white">
-            U
-          </div>
-          <div>
-            <h2 className="text-2xl font-bold text-white">User</h2>
-            <p className="text-white/60">user@assapplive.com</p>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#050505] p-6 pb-32">
+      <div className="max-w-4xl mx-auto">
+        {/* Header */}
+        <div className="flex items-center gap-3 mb-8">
+          <User className="text-[#D4AF37]" size={36} />
+          <h1 className="text-3xl font-bold text-white">MY PROFILE</h1>
+        </div>
+
+        {/* Profile Card */}
+        <div className="bg-black/40 border border-white/10 rounded-2xl p-6 mb-6">
+          <div className="flex flex-col md:flex-row gap-6">
+            {/* Profile Picture */}
+            <div className="flex flex-col items-center">
+              <div 
+                onClick={() => profilePicRef.current?.click()}
+                className="w-32 h-32 rounded-full bg-gradient-to-br from-[#D4AF37] to-[#FF0055] flex items-center justify-center cursor-pointer hover:opacity-80 transition-opacity overflow-hidden border-4 border-[#D4AF37]/50"
+              >
+                {user.profile_pic ? (
+                  <img src={user.profile_pic} alt="Profile" className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-4xl font-bold text-white">{user.username?.[0]?.toUpperCase()}</span>
+                )}
+              </div>
+              <input ref={profilePicRef} type="file" accept="image/*" onChange={handleProfilePicUpload} className="hidden" />
+              <button 
+                onClick={() => profilePicRef.current?.click()}
+                className="mt-2 text-xs text-[#00F0FF] hover:underline"
+              >
+                Change Photo
+              </button>
+            </div>
+
+            {/* User Info */}
+            <div className="flex-1">
+              <h2 className="text-2xl font-bold text-white mb-1">{user.username}</h2>
+              <p className="text-white/60 mb-3">{user.email}</p>
+              
+              {/* Tier Badge */}
+              <div className={`inline-block px-3 py-1 rounded-full text-xs font-bold mb-4 ${
+                user.tier === 'dark_star_verified' ? 'bg-[#D4AF37]/20 text-[#D4AF37] border border-[#D4AF37]' :
+                user.tier === 'just_the_tip' ? 'bg-[#FF0055]/20 text-[#FF0055] border border-[#FF0055]' :
+                user.tier === 'couples' ? 'bg-[#BD00FF]/20 text-[#BD00FF] border border-[#BD00FF]' :
+                'bg-[#00F0FF]/20 text-[#00F0FF] border border-[#00F0FF]'
+              }`}>
+                {user.tier?.replace(/_/g, ' ').toUpperCase()}
+              </div>
+
+              {/* Reputation Score */}
+              <div className="mb-4">
+                <div className="flex items-center gap-2 mb-1">
+                  <Sparkles className="text-[#D4AF37]" size={16} />
+                  <span className="text-white/80 text-sm">REPUTATION SCORE</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="flex-1 h-3 bg-white/10 rounded-full overflow-hidden">
+                    <div 
+                      className="h-full rounded-full transition-all duration-500"
+                      style={{ 
+                        width: `${user.reputation_score || 50}%`,
+                        backgroundColor: getReputationColor(user.reputation_score || 50)
+                      }}
+                    />
+                  </div>
+                  <span className="text-xl font-bold" style={{ color: getReputationColor(user.reputation_score || 50) }}>
+                    {Math.round(user.reputation_score || 50)}
+                  </span>
+                </div>
+                <p className="text-white/40 text-xs mt-1">{user.total_ratings || 0} ratings</p>
+              </div>
+
+              {/* Bio */}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-white/80 text-sm">ABOUT ME</span>
+                  <button 
+                    onClick={() => setIsEditing(!isEditing)}
+                    className="text-xs text-[#00F0FF] hover:underline"
+                  >
+                    {isEditing ? 'Cancel' : 'Edit'}
+                  </button>
+                </div>
+                {isEditing ? (
+                  <div>
+                    <textarea
+                      value={bio}
+                      onChange={(e) => setBio(e.target.value)}
+                      className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder:text-white/40 resize-none"
+                      rows={3}
+                      placeholder="Tell people about yourself..."
+                    />
+                    <button 
+                      onClick={handleSaveBio}
+                      className="mt-2 px-4 py-2 bg-[#00F0FF] text-black rounded-lg text-sm font-bold"
+                    >
+                      Save
+                    </button>
+                  </div>
+                ) : (
+                  <p className="text-white/60">{user.bio || 'No bio yet. Click Edit to add one!'}</p>
+                )}
+              </div>
+            </div>
           </div>
         </div>
+
+        {/* Photo Gallery */}
+        <div className="bg-black/40 border border-white/10 rounded-2xl p-6 mb-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-xl text-white font-bold">MY PHOTOS</h3>
+            <button 
+              onClick={() => galleryRef.current?.click()}
+              className="px-4 py-2 bg-[#FF0055] text-white rounded-full text-sm font-bold hover:bg-[#FF0055]/80 transition-colors"
+            >
+              <Upload size={14} className="inline mr-2" />
+              Add Photo
+            </button>
+            <input ref={galleryRef} type="file" accept="image/*" onChange={handleGalleryUpload} className="hidden" />
+          </div>
+          
+          {user.gallery && user.gallery.length > 0 ? (
+            <div className="grid grid-cols-3 md:grid-cols-4 gap-3">
+              {user.gallery.map((img, i) => (
+                <div key={i} className="aspect-square rounded-xl overflow-hidden bg-white/10">
+                  <img src={img} alt={`Gallery ${i}`} className="w-full h-full object-cover" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-8 text-white/40">
+              <Upload size={32} className="mx-auto mb-2 opacity-50" />
+              <p>No photos yet. Add some to your gallery!</p>
+            </div>
+          )}
+        </div>
+
+        {/* Videos */}
+        <div className="bg-black/40 border border-white/10 rounded-2xl p-6 mb-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-xl text-white font-bold">MY VIDEOS</h3>
+            <button 
+              onClick={() => videoRef.current?.click()}
+              className="px-4 py-2 bg-[#BD00FF] text-white rounded-full text-sm font-bold hover:bg-[#BD00FF]/80 transition-colors"
+            >
+              <Film size={14} className="inline mr-2" />
+              Add Video
+            </button>
+            <input ref={videoRef} type="file" accept="video/*" onChange={handleVideoUpload} className="hidden" />
+          </div>
+          
+          {user.videos && user.videos.length > 0 ? (
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+              {user.videos.map((vid, i) => (
+                <div key={i} className="aspect-video rounded-xl overflow-hidden bg-white/10">
+                  <video src={vid} controls className="w-full h-full object-cover" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-8 text-white/40">
+              <Film size={32} className="mx-auto mb-2 opacity-50" />
+              <p>No videos yet. Share some content!</p>
+            </div>
+          )}
+        </div>
+
+        {/* Logout Button */}
+        <button 
+          onClick={() => {
+            localStorage.removeItem('assapp_user');
+            navigate('/');
+          }}
+          className="w-full py-3 bg-transparent border border-[#FF0055]/50 text-[#FF0055] rounded-2xl hover:bg-[#FF0055]/10 transition-all"
+        >
+          LOGOUT
+        </button>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 // ============== SIGN UP PAGE ==============
 const SignUpPage = () => {
@@ -1367,21 +1644,33 @@ const SignUpPage = () => {
     username: '',
     email: '',
     password: '',
-    tier: 'pride'
+    tier: 'taint'
   });
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
+    setLoading(true);
+    
     try {
-      await axios.post(`${API}/users`, {
+      const response = await axios.post(`${API}/users`, {
         username: formData.username,
         email: formData.email,
+        password: formData.password,
         tier: formData.tier
       });
-      alert('Account created! Welcome to ASS App Live!');
-      navigate('/');
+      
+      // Save user to localStorage
+      localStorage.setItem('assapp_user', JSON.stringify(response.data));
+      
+      // Redirect to profile to complete setup
+      navigate('/profile');
     } catch (err) {
-      alert('Error creating account');
+      setError(err.response?.data?.detail || 'Error creating account. Please try again.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -1392,6 +1681,12 @@ const SignUpPage = () => {
           <h1 className="text-4xl font-bold text-[#FF0055] mb-2">SIGN UP</h1>
           <p className="text-white/60">Join ASS App Live - All Tiers Free for 2 Months!</p>
         </div>
+
+        {error && (
+          <div className="mb-4 p-3 bg-[#FF0055]/20 border border-[#FF0055] rounded-xl text-[#FF0055] text-sm">
+            {error}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="bg-white/5 border border-white/10 rounded-2xl p-6 space-y-4">
           <div>
@@ -1438,16 +1733,17 @@ const SignUpPage = () => {
               className="w-full mt-1 bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white"
             >
               <option value="taint">The Taint (FREE)</option>
-              <option value="taint_a_couple">Taint a Couple (FREE)</option>
+              <option value="couples">Taint a Couple (FREE)</option>
               <option value="just_the_tip">Just the Tip (FREE)</option>
             </select>
           </div>
 
           <button
             type="submit"
-            className="w-full py-3 bg-[#FF0055] text-white font-bold tracking-widest rounded-2xl hover:shadow-[0_0_20px_rgba(255,0,85,0.5)] transition-all"
+            disabled={loading}
+            className="w-full py-3 bg-[#FF0055] text-white font-bold tracking-widest rounded-2xl hover:shadow-[0_0_20px_rgba(255,0,85,0.5)] transition-all disabled:opacity-50"
           >
-            CREATE ACCOUNT
+            {loading ? 'CREATING ACCOUNT...' : 'CREATE ACCOUNT'}
           </button>
 
           <p className="text-center text-white/40 text-sm">
@@ -1463,11 +1759,27 @@ const SignUpPage = () => {
 const LoginPage = () => {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({ email: '', password: '' });
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    alert('Login successful! (Demo mode)');
-    navigate('/');
+    setError('');
+    setLoading(true);
+    
+    try {
+      const response = await axios.post(`${API}/auth/login?email=${encodeURIComponent(formData.email)}&password=${encodeURIComponent(formData.password)}`);
+      
+      // Save user to localStorage
+      localStorage.setItem('assapp_user', JSON.stringify(response.data.user));
+      
+      // Redirect to profile
+      navigate('/profile');
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Invalid email or password');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -1477,6 +1789,12 @@ const LoginPage = () => {
           <h1 className="text-4xl font-bold text-[#00F0FF] mb-2">LOGIN</h1>
           <p className="text-white/60">Welcome back!</p>
         </div>
+
+        {error && (
+          <div className="mb-4 p-3 bg-[#FF0055]/20 border border-[#FF0055] rounded-xl text-[#FF0055] text-sm">
+            {error}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="bg-white/5 border border-white/10 rounded-2xl p-6 space-y-4">
           <div>
@@ -1505,9 +1823,10 @@ const LoginPage = () => {
 
           <button
             type="submit"
-            className="w-full py-3 bg-[#00F0FF] text-black font-bold tracking-widest rounded-2xl hover:shadow-[0_0_20px_rgba(0,240,255,0.5)] transition-all"
+            disabled={loading}
+            className="w-full py-3 bg-[#00F0FF] text-black font-bold tracking-widest rounded-2xl hover:shadow-[0_0_20px_rgba(0,240,255,0.5)] transition-all disabled:opacity-50"
           >
-            LOGIN
+            {loading ? 'LOGGING IN...' : 'LOGIN'}
           </button>
 
           <p className="text-center text-white/40 text-sm">
