@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import "@/App.css";
 import { BrowserRouter, Routes, Route, useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -1346,9 +1346,11 @@ const ProfilePage = () => {
   const [bio, setBio] = useState('');
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
-  const profilePicRef = React.useRef();
-  const galleryRef = React.useRef();
-  const videoRef = React.useRef();
+
+  // Use IDs for file inputs instead of refs
+  const galleryInputId = 'gallery-upload-input';
+  const videoInputId = 'video-upload-input';
+  const profilePicInputId = 'profile-pic-input';
 
   // Get user from localStorage (in production, use proper auth)
   useEffect(() => {
@@ -1377,71 +1379,114 @@ const ProfilePage = () => {
   };
 
   const handleProfilePicUpload = async (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = async () => {
-        try {
-          await axios.patch(`${API}/users/${user.id}/profile`, {
-            profile_pic: reader.result
-          });
-          setUser({ ...user, profile_pic: reader.result });
-          localStorage.setItem('assapp_user', JSON.stringify({ ...user, profile_pic: reader.result }));
-        } catch (err) {
-          console.error('Failed to upload:', err);
-        }
-      };
-      reader.readAsDataURL(file);
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    if (file.size > 5 * 1024 * 1024) {
+      alert('Image too large! Please select an image under 5MB.');
+      return;
+    }
+    
+    setUploading(true);
+    try {
+      const base64 = await fileToBase64(file);
+      await axios.patch(`${API}/users/${user.id}/profile`, {
+        profile_pic: base64
+      });
+      const response = await axios.get(`${API}/users/${user.id}`);
+      setUser(response.data);
+      localStorage.setItem('assapp_user', JSON.stringify(response.data));
+      alert('Profile picture updated!');
+    } catch (err) {
+      console.error('Failed to upload:', err);
+      alert('Failed to upload: ' + (err.response?.data?.detail || err.message));
+    } finally {
+      setUploading(false);
+      e.target.value = '';
     }
   };
 
-  const handleGalleryUpload = async (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      setUploading(true);
+  // Helper function to convert file to base64
+  const fileToBase64 = (file) => {
+    return new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.onloadend = async () => {
-        try {
-          await axios.post(`${API}/users/${user.id}/gallery`, {
-            image_data: reader.result
-          });
-          // Fetch fresh user data from server
-          const response = await axios.get(`${API}/users/${user.id}`);
-          setUser(response.data);
-          localStorage.setItem('assapp_user', JSON.stringify(response.data));
-        } catch (err) {
-          console.error('Failed to upload:', err);
-          alert('Failed to upload image. Please try again.');
-        } finally {
-          setUploading(false);
-        }
-      };
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = (error) => reject(error);
       reader.readAsDataURL(file);
+    });
+  };
+
+  const handleGalleryUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) {
+      console.log('No file selected');
+      return;
+    }
+    
+    console.log('Gallery file selected:', file.name, file.size);
+    
+    if (file.size > 5 * 1024 * 1024) {
+      alert('Image too large! Please select an image under 5MB.');
+      return;
+    }
+    
+    setUploading(true);
+    try {
+      const base64 = await fileToBase64(file);
+      console.log('Base64 created, length:', base64.length);
+      
+      await axios.post(`${API}/users/${user.id}/gallery`, {
+        image_data: base64
+      });
+      console.log('Upload successful');
+      
+      const response = await axios.get(`${API}/users/${user.id}`);
+      setUser(response.data);
+      localStorage.setItem('assapp_user', JSON.stringify(response.data));
+      alert('Photo added to gallery!');
+    } catch (err) {
+      console.error('Gallery upload failed:', err);
+      alert('Failed to upload: ' + (err.response?.data?.detail || err.message));
+    } finally {
+      setUploading(false);
+      e.target.value = '';
     }
   };
 
   const handleVideoUpload = async (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      setUploading(true);
-      const reader = new FileReader();
-      reader.onloadend = async () => {
-        try {
-          await axios.post(`${API}/users/${user.id}/videos`, {
-            video_url: reader.result
-          });
-          // Fetch fresh user data from server
-          const response = await axios.get(`${API}/users/${user.id}`);
-          setUser(response.data);
-          localStorage.setItem('assapp_user', JSON.stringify(response.data));
-        } catch (err) {
-          console.error('Failed to upload:', err);
-          alert('Failed to upload video. Please try again.');
-        } finally {
-          setUploading(false);
-        }
-      };
-      reader.readAsDataURL(file);
+    const file = e.target.files?.[0];
+    if (!file) {
+      console.log('No video selected');
+      return;
+    }
+    
+    console.log('Video file selected:', file.name, file.size);
+    
+    if (file.size > 20 * 1024 * 1024) {
+      alert('Video too large! Please select a video under 20MB.');
+      return;
+    }
+    
+    setUploading(true);
+    try {
+      const base64 = await fileToBase64(file);
+      console.log('Video base64 created, length:', base64.length);
+      
+      await axios.post(`${API}/users/${user.id}/videos`, {
+        video_url: base64
+      });
+      console.log('Video upload successful');
+      
+      const response = await axios.get(`${API}/users/${user.id}`);
+      setUser(response.data);
+      localStorage.setItem('assapp_user', JSON.stringify(response.data));
+      alert('Video added!');
+    } catch (err) {
+      console.error('Video upload failed:', err);
+      alert('Failed to upload: ' + (err.response?.data?.detail || err.message));
+    } finally {
+      setUploading(false);
+      e.target.value = '';
     }
   };
 
@@ -1485,8 +1530,8 @@ const ProfilePage = () => {
           <div className="flex flex-col md:flex-row gap-6">
             {/* Profile Picture */}
             <div className="flex flex-col items-center">
-              <div 
-                onClick={() => profilePicRef.current?.click()}
+              <label 
+                htmlFor={profilePicInputId}
                 className="w-32 h-32 rounded-full bg-gradient-to-br from-[#D4AF37] to-[#FF0055] flex items-center justify-center cursor-pointer hover:opacity-80 transition-opacity overflow-hidden border-4 border-[#D4AF37]/50"
               >
                 {user.profile_pic ? (
@@ -1494,14 +1539,20 @@ const ProfilePage = () => {
                 ) : (
                   <span className="text-4xl font-bold text-white">{user.username?.[0]?.toUpperCase()}</span>
                 )}
-              </div>
-              <input ref={profilePicRef} type="file" accept="image/*" onChange={handleProfilePicUpload} className="hidden" />
-              <button 
-                onClick={() => profilePicRef.current?.click()}
-                className="mt-2 text-xs text-[#00F0FF] hover:underline"
+              </label>
+              <input 
+                id={profilePicInputId} 
+                type="file" 
+                accept="image/*" 
+                onChange={handleProfilePicUpload} 
+                className="hidden" 
+              />
+              <label 
+                htmlFor={profilePicInputId}
+                className="mt-2 text-xs text-[#00F0FF] hover:underline cursor-pointer"
               >
-                Change Photo
-              </button>
+                {uploading ? 'Uploading...' : 'Change Photo'}
+              </label>
             </div>
 
             {/* User Info */}
@@ -1581,15 +1632,21 @@ const ProfilePage = () => {
         <div className="bg-black/40 border border-white/10 rounded-2xl p-6 mb-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-xl text-white font-bold">MY PHOTOS</h3>
-            <button 
-              onClick={() => galleryRef.current?.click()}
-              disabled={uploading}
-              className="px-4 py-2 bg-[#FF0055] text-white rounded-full text-sm font-bold hover:bg-[#FF0055]/80 transition-colors disabled:opacity-50"
+            <label 
+              htmlFor={galleryInputId}
+              className={`px-4 py-2 bg-[#FF0055] text-white rounded-full text-sm font-bold hover:bg-[#FF0055]/80 transition-colors cursor-pointer ${uploading ? 'opacity-50 pointer-events-none' : ''}`}
             >
               <Upload size={14} className="inline mr-2" />
               {uploading ? 'Uploading...' : 'Add Photo'}
-            </button>
-            <input ref={galleryRef} type="file" accept="image/*" onChange={handleGalleryUpload} className="hidden" />
+            </label>
+            <input 
+              id={galleryInputId} 
+              type="file" 
+              accept="image/*" 
+              onChange={handleGalleryUpload} 
+              className="hidden" 
+              disabled={uploading}
+            />
           </div>
           
           {user.gallery && user.gallery.length > 0 ? (
@@ -1612,15 +1669,21 @@ const ProfilePage = () => {
         <div className="bg-black/40 border border-white/10 rounded-2xl p-6 mb-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-xl text-white font-bold">MY VIDEOS</h3>
-            <button 
-              onClick={() => videoRef.current?.click()}
-              disabled={uploading}
-              className="px-4 py-2 bg-[#BD00FF] text-white rounded-full text-sm font-bold hover:bg-[#BD00FF]/80 transition-colors disabled:opacity-50"
+            <label 
+              htmlFor={videoInputId}
+              className={`px-4 py-2 bg-[#BD00FF] text-white rounded-full text-sm font-bold hover:bg-[#BD00FF]/80 transition-colors cursor-pointer ${uploading ? 'opacity-50 pointer-events-none' : ''}`}
             >
               <Film size={14} className="inline mr-2" />
               {uploading ? 'Uploading...' : 'Add Video'}
-            </button>
-            <input ref={videoRef} type="file" accept="video/*" onChange={handleVideoUpload} className="hidden" />
+            </label>
+            <input 
+              id={videoInputId} 
+              type="file" 
+              accept="video/*" 
+              onChange={handleVideoUpload} 
+              className="hidden" 
+              disabled={uploading}
+            />
           </div>
           
           {user.videos && user.videos.length > 0 ? (
