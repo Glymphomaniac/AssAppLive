@@ -1345,6 +1345,7 @@ const ProfilePage = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [bio, setBio] = useState('');
   const [loading, setLoading] = useState(true);
+  const [uploading, setUploading] = useState(false);
   const profilePicRef = React.useRef();
   const galleryRef = React.useRef();
   const videoRef = React.useRef();
@@ -1397,18 +1398,22 @@ const ProfilePage = () => {
   const handleGalleryUpload = async (e) => {
     const file = e.target.files[0];
     if (file) {
+      setUploading(true);
       const reader = new FileReader();
       reader.onloadend = async () => {
         try {
           await axios.post(`${API}/users/${user.id}/gallery`, {
             image_data: reader.result
           });
-          const newGallery = [...(user.gallery || []), reader.result];
-          setUser({ ...user, gallery: newGallery });
-          localStorage.setItem('assapp_user', JSON.stringify({ ...user, gallery: newGallery }));
+          // Fetch fresh user data from server
+          const response = await axios.get(`${API}/users/${user.id}`);
+          setUser(response.data);
+          localStorage.setItem('assapp_user', JSON.stringify(response.data));
         } catch (err) {
           console.error('Failed to upload:', err);
           alert('Failed to upload image. Please try again.');
+        } finally {
+          setUploading(false);
         }
       };
       reader.readAsDataURL(file);
@@ -1418,18 +1423,22 @@ const ProfilePage = () => {
   const handleVideoUpload = async (e) => {
     const file = e.target.files[0];
     if (file) {
+      setUploading(true);
       const reader = new FileReader();
       reader.onloadend = async () => {
         try {
           await axios.post(`${API}/users/${user.id}/videos`, {
             video_url: reader.result
           });
-          const newVideos = [...(user.videos || []), reader.result];
-          setUser({ ...user, videos: newVideos });
-          localStorage.setItem('assapp_user', JSON.stringify({ ...user, videos: newVideos }));
+          // Fetch fresh user data from server
+          const response = await axios.get(`${API}/users/${user.id}`);
+          setUser(response.data);
+          localStorage.setItem('assapp_user', JSON.stringify(response.data));
         } catch (err) {
           console.error('Failed to upload:', err);
           alert('Failed to upload video. Please try again.');
+        } finally {
+          setUploading(false);
         }
       };
       reader.readAsDataURL(file);
@@ -1574,10 +1583,11 @@ const ProfilePage = () => {
             <h3 className="text-xl text-white font-bold">MY PHOTOS</h3>
             <button 
               onClick={() => galleryRef.current?.click()}
-              className="px-4 py-2 bg-[#FF0055] text-white rounded-full text-sm font-bold hover:bg-[#FF0055]/80 transition-colors"
+              disabled={uploading}
+              className="px-4 py-2 bg-[#FF0055] text-white rounded-full text-sm font-bold hover:bg-[#FF0055]/80 transition-colors disabled:opacity-50"
             >
               <Upload size={14} className="inline mr-2" />
-              Add Photo
+              {uploading ? 'Uploading...' : 'Add Photo'}
             </button>
             <input ref={galleryRef} type="file" accept="image/*" onChange={handleGalleryUpload} className="hidden" />
           </div>
@@ -1604,10 +1614,11 @@ const ProfilePage = () => {
             <h3 className="text-xl text-white font-bold">MY VIDEOS</h3>
             <button 
               onClick={() => videoRef.current?.click()}
-              className="px-4 py-2 bg-[#BD00FF] text-white rounded-full text-sm font-bold hover:bg-[#BD00FF]/80 transition-colors"
+              disabled={uploading}
+              className="px-4 py-2 bg-[#BD00FF] text-white rounded-full text-sm font-bold hover:bg-[#BD00FF]/80 transition-colors disabled:opacity-50"
             >
               <Film size={14} className="inline mr-2" />
-              Add Video
+              {uploading ? 'Uploading...' : 'Add Video'}
             </button>
             <input ref={videoRef} type="file" accept="video/*" onChange={handleVideoUpload} className="hidden" />
           </div>
