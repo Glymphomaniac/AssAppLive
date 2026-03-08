@@ -213,11 +213,17 @@ async def update_user_profile(user_id: str, update: UserProfileUpdate):
             raise HTTPException(status_code=404, detail="User not found")
     return {"message": "Profile updated"}
 
+class GalleryUpload(BaseModel):
+    image_data: str
+
+class VideoUpload(BaseModel):
+    video_url: str
+
 @api_router.post("/users/{user_id}/gallery")
-async def add_to_gallery(user_id: str, image_data: str):
+async def add_to_gallery(user_id: str, upload: GalleryUpload):
     result = await db.users.update_one(
         {"id": user_id}, 
-        {"$push": {"gallery": image_data}}
+        {"$push": {"gallery": upload.image_data}}
     )
     if result.modified_count == 0:
         raise HTTPException(status_code=404, detail="User not found")
@@ -235,10 +241,10 @@ async def remove_from_gallery(user_id: str, index: int):
     return {"message": "Image removed"}
 
 @api_router.post("/users/{user_id}/videos")
-async def add_video(user_id: str, video_url: str):
+async def add_video(user_id: str, upload: VideoUpload):
     result = await db.users.update_one(
         {"id": user_id}, 
-        {"$push": {"videos": video_url}}
+        {"$push": {"videos": upload.video_url}}
     )
     if result.modified_count == 0:
         raise HTTPException(status_code=404, detail="User not found")

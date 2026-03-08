@@ -1400,12 +1400,15 @@ const ProfilePage = () => {
       const reader = new FileReader();
       reader.onloadend = async () => {
         try {
-          await axios.post(`${API}/users/${user.id}/gallery?image_data=${encodeURIComponent(reader.result)}`);
+          await axios.post(`${API}/users/${user.id}/gallery`, {
+            image_data: reader.result
+          });
           const newGallery = [...(user.gallery || []), reader.result];
           setUser({ ...user, gallery: newGallery });
           localStorage.setItem('assapp_user', JSON.stringify({ ...user, gallery: newGallery }));
         } catch (err) {
           console.error('Failed to upload:', err);
+          alert('Failed to upload image. Please try again.');
         }
       };
       reader.readAsDataURL(file);
@@ -1418,12 +1421,15 @@ const ProfilePage = () => {
       const reader = new FileReader();
       reader.onloadend = async () => {
         try {
-          await axios.post(`${API}/users/${user.id}/videos?video_url=${encodeURIComponent(reader.result)}`);
+          await axios.post(`${API}/users/${user.id}/videos`, {
+            video_url: reader.result
+          });
           const newVideos = [...(user.videos || []), reader.result];
           setUser({ ...user, videos: newVideos });
           localStorage.setItem('assapp_user', JSON.stringify({ ...user, videos: newVideos }));
         } catch (err) {
           console.error('Failed to upload:', err);
+          alert('Failed to upload video. Please try again.');
         }
       };
       reader.readAsDataURL(file);
