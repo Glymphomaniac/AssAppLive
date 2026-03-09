@@ -78,7 +78,7 @@ const DarkStarFoundersCounter = () => {
           </motion.span>
           <span className="text-white/40 text-sm"> / 1000</span>
         </div>
-        <p className="text-white/50 text-xs">First 1000 get a FREE year!</p>
+        <p className="text-white/50 text-xs">First 1000 get FREE for LIFE!</p>
       </div>
     </motion.div>
   );
