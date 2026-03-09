@@ -432,6 +432,45 @@ async def get_user_darkstar_status(user_id: str):
         return {"status": "denied", "can_apply": True}
 
 # --- Pool Party ---
+
+# --- Booty Vote Submission ---
+class BootySubmission(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    username: str
+    photo: str
+    votes: int = 0
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class BootySubmissionCreate(BaseModel):
+    user_id: str
+    username: str
+    photo: str
+
+@api_router.post("/booty/submit")
+async def submit_booty(input: BootySubmissionCreate):
+    submission = BootySubmission(**input.model_dump())
+    doc = submission.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.booty_submissions.insert_one(doc)
+    return {"message": "Booty submitted!", "id": submission.id}
+
+@api_router.get("/booty/submissions")
+async def get_booty_submissions(limit: int = 50):
+    submissions = await db.booty_submissions.find({}, {"_id": 0}).sort("votes", -1).to_list(limit)
+    return submissions
+
+@api_router.post("/booty/vote/{submission_id}")
+async def vote_booty(submission_id: str, vote_type: str = "up"):
+    increment = 1 if vote_type == "up" else -1
+    result = await db.booty_submissions.update_one(
+        {"id": submission_id},
+        {"$inc": {"votes": increment}}
+    )
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Submission not found")
+    return {"message": "Vote recorded"}
+
 @api_router.get("/poolparty/current")
 async def get_current_pool_party():
     party = await db.pool_parties.find_one({"status": "upcoming"}, {"_id": 0})

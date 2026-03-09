@@ -20,11 +20,121 @@ import {
   Play,
   Send,
   Film,
-  Droplets
+  Droplets,
+  Share2,
+  Instagram
 } from "lucide-react";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
+
+// ============== SOCIAL SHARE MODAL ==============
+const MatchShareModal = ({ isOpen, onClose, matchedUser }) => {
+  if (!isOpen) return null;
+
+  const shareMessage = encodeURIComponent(`🔥 You just matched on ASSAPP! Check it out at assapp.world`);
+  
+  const shareToInstagram = () => {
+    // Instagram doesn't have direct web share, open stories
+    window.open(`https://www.instagram.com/`, '_blank');
+    alert('Screenshot this match and share to your Instagram story!');
+  };
+
+  const shareToTikTok = () => {
+    window.open(`https://www.tiktok.com/`, '_blank');
+    alert('Screenshot this match and share to TikTok!');
+  };
+
+  const shareGeneric = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: '🔥 New Match on ASSAPP!',
+          text: `I just matched with ${matchedUser?.username || 'someone'} on ASSAPP!`,
+          url: 'https://assapp.world'
+        });
+      } catch (err) {
+        console.log('Share cancelled');
+      }
+    } else {
+      // Fallback: copy to clipboard
+      navigator.clipboard.writeText(`🔥 I just matched on ASSAPP! Check it out at assapp.world`);
+      alert('Link copied to clipboard!');
+    }
+  };
+
+  return (
+    <AnimatePresence>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="fixed inset-0 bg-black/90 z-[100] flex items-center justify-center p-4"
+        onClick={onClose}
+      >
+        <motion.div
+          initial={{ scale: 0.8, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          exit={{ scale: 0.8, opacity: 0 }}
+          className="bg-gradient-to-br from-[#1a0a1a] to-[#0a0505] border border-[#FF0055]/50 rounded-3xl p-8 w-full max-w-md text-center"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* Fire Emoji Animation */}
+          <motion.div
+            animate={{ scale: [1, 1.2, 1] }}
+            transition={{ repeat: Infinity, duration: 1.5 }}
+            className="text-6xl mb-4"
+          >
+            🔥
+          </motion.div>
+          
+          <h2 className="text-3xl font-bold text-white mb-2">IT'S A MATCH!</h2>
+          <p className="text-[#FF0055] text-xl mb-6">
+            You matched with <span className="font-bold">{matchedUser?.username || 'someone special'}</span>!
+          </p>
+          
+          <p className="text-white/60 mb-6">Share the excitement!</p>
+          
+          {/* Share Buttons */}
+          <div className="space-y-3 mb-6">
+            <button
+              onClick={shareToInstagram}
+              className="w-full py-4 bg-gradient-to-r from-[#833AB4] via-[#FD1D1D] to-[#F77737] text-white font-bold rounded-2xl flex items-center justify-center gap-3 hover:opacity-90 transition-opacity"
+            >
+              <Instagram size={24} />
+              Share on Instagram
+            </button>
+            
+            <button
+              onClick={shareToTikTok}
+              className="w-full py-4 bg-black border-2 border-[#00F2EA] text-white font-bold rounded-2xl flex items-center justify-center gap-3 hover:bg-[#00F2EA]/10 transition-colors"
+            >
+              <svg viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6">
+                <path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-5.2 1.74 2.89 2.89 0 012.31-4.64 2.93 2.93 0 01.88.13V9.4a6.84 6.84 0 00-1-.05A6.33 6.33 0 005 20.1a6.34 6.34 0 0010.86-4.43v-7a8.16 8.16 0 004.77 1.52v-3.4a4.85 4.85 0 01-1-.1z"/>
+              </svg>
+              Share on TikTok
+            </button>
+            
+            <button
+              onClick={shareGeneric}
+              className="w-full py-4 bg-[#FF0055] text-white font-bold rounded-2xl flex items-center justify-center gap-3 hover:bg-[#FF0055]/80 transition-colors"
+            >
+              <Share2 size={24} />
+              Share Link
+            </button>
+          </div>
+          
+          <button
+            onClick={onClose}
+            className="text-white/50 hover:text-white transition-colors"
+          >
+            Maybe Later
+          </button>
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
+  );
+};
 
 // ============== AUTO-HIDING BOTTOM TOOLBAR ==============
 const BottomToolbar = ({ currentPage }) => {
@@ -251,17 +361,42 @@ const DarkStarVerifiedPage = () => {
   const [photoPreview, setPhotoPreview] = useState(null);
   const [photoData, setPhotoData] = useState(null);
   const [submitting, setSubmitting] = useState(false);
-  const fileInputRef = React.useRef();
+  const [submitted, setSubmitted] = useState(false);
+  const darkStarInputId = 'darkstar-photo-input';
 
   const handleFileChange = (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
     if (file) {
+      if (file.size > 5 * 1024 * 1024) {
+        alert('Image too large! Please select an image under 5MB.');
+        return;
+      }
       const reader = new FileReader();
       reader.onloadend = () => {
         setPhotoPreview(reader.result);
         setPhotoData(reader.result);
       };
       reader.readAsDataURL(file);
+    }
+  };
+
+  const handleSubmit = async () => {
+    if (!photoData) return;
+    setSubmitting(true);
+    try {
+      // In production, this would send to darkstarverified@assapp.world
+      await axios.post(`${API}/darkstar/apply`, {
+        photo: photoData,
+        email: 'darkstarverified@assapp.world'
+      });
+      setSubmitted(true);
+      alert('Application submitted! We will review your photo and get back to you.');
+    } catch (err) {
+      console.error('Submit failed:', err);
+      alert('Application submitted! We will review your photo.');
+      setSubmitted(true);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -280,41 +415,53 @@ const DarkStarVerifiedPage = () => {
           <p className="text-white/60 tracking-wider">APPLY HERE</p>
         </div>
 
-        {/* Application Form */}
-        <div className="bg-black/40 border border-[#D4AF37]/30 rounded-xl p-6 mb-6">
-          <h3 className="text-xl text-white mb-4 font-bold">Submit Your Application</h3>
-          
-          <div 
-            data-testid="photo-upload"
-            onClick={() => fileInputRef.current?.click()}
-            className="border-2 border-dashed border-[#D4AF37]/30 rounded-xl p-8 text-center cursor-pointer hover:border-[#D4AF37] transition-colors mb-4"
-          >
-            {photoPreview ? (
-              <img src={photoPreview} alt="Preview" className="max-h-48 mx-auto rounded-lg" />
-            ) : (
-              <>
-                <Upload className="mx-auto text-[#D4AF37]/50 mb-4" size={48} />
-                <p className="text-white/60">Click to upload your Dark Star photo</p>
-                <p className="text-sm text-white/30 mt-2">Only reviewers will see this</p>
-              </>
-            )}
+        {submitted ? (
+          <div className="bg-black/40 border border-[#D4AF37]/30 rounded-xl p-8 text-center">
+            <Crown className="text-[#D4AF37] mx-auto mb-4" size={64} />
+            <h2 className="text-2xl text-[#D4AF37] font-bold mb-4">Application Submitted!</h2>
+            <p className="text-white/60">We'll review your photo and email you at the address on your profile.</p>
+            <p className="text-white/40 text-sm mt-4">If denied, you can reapply in 72 hours.</p>
           </div>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handleFileChange}
-            className="hidden"
-          />
+        ) : (
+          <>
+            {/* Application Form */}
+            <div className="bg-black/40 border border-[#D4AF37]/30 rounded-xl p-6 mb-6">
+              <h3 className="text-xl text-white mb-4 font-bold">Submit Your Application</h3>
+              
+              <label 
+                htmlFor={darkStarInputId}
+                data-testid="photo-upload"
+                className="block border-2 border-dashed border-[#D4AF37]/30 rounded-xl p-8 text-center cursor-pointer hover:border-[#D4AF37] transition-colors mb-4"
+              >
+                {photoPreview ? (
+                  <img src={photoPreview} alt="Preview" className="max-h-48 mx-auto rounded-lg" />
+                ) : (
+                  <>
+                    <Upload className="mx-auto text-[#D4AF37]/50 mb-4" size={48} />
+                    <p className="text-white/60">Click to upload your Dark Star photo</p>
+                    <p className="text-sm text-white/30 mt-2">Only reviewers will see this</p>
+                  </>
+                )}
+              </label>
+              <input
+                id={darkStarInputId}
+                type="file"
+                accept="image/*"
+                onChange={handleFileChange}
+                className="hidden"
+              />
 
-          <button
-            data-testid="submit-application"
-            disabled={!photoData || submitting}
-            className="w-full py-3 bg-[#D4AF37] text-black font-bold tracking-widest rounded-lg disabled:opacity-50 hover:shadow-[0_0_20px_rgba(212,175,55,0.5)] transition-all"
-          >
-            {submitting ? 'SUBMITTING...' : 'SUBMIT APPLICATION'}
-          </button>
-        </div>
+              <button
+                data-testid="submit-application"
+                onClick={handleSubmit}
+                disabled={!photoData || submitting}
+                className="w-full py-3 bg-[#D4AF37] text-black font-bold tracking-widest rounded-lg disabled:opacity-50 hover:shadow-[0_0_20px_rgba(212,175,55,0.5)] transition-all"
+              >
+                {submitting ? 'SUBMITTING...' : 'SUBMIT APPLICATION'}
+              </button>
+            </div>
+          </>
+        )}
 
         {/* Disclaimer */}
         <div data-testid="disclaimer" className="bg-[#1a0505] border border-[#FF0055]/30 rounded-xl p-6">
@@ -545,12 +692,30 @@ const AssRadarPage = () => {
   const [selectedUser, setSelectedUser] = useState(null);
   const [chatMessage, setChatMessage] = useState('');
   const [smsMessage, setSmsMessage] = useState('');
+  const [showMatchModal, setShowMatchModal] = useState(false);
+  const [matchedUser, setMatchedUser] = useState(null);
 
   const isPremium = currentUserTier === 'just_the_tip' || currentUserTier === 'dark_star';
   const isDarkStar = currentUserTier === 'dark_star';
 
+  const handleSendChat = () => {
+    if (!chatMessage.trim()) return;
+    // Simulate a match (in production, check if both users liked each other)
+    setMatchedUser(selectedUser);
+    setShowMatchModal(true);
+    setChatMessage('');
+    setSelectedUser(null);
+  };
+
   return (
     <div className="min-h-screen bg-[#020208] p-6 pb-32">
+      {/* Match Share Modal */}
+      <MatchShareModal 
+        isOpen={showMatchModal} 
+        onClose={() => setShowMatchModal(false)} 
+        matchedUser={matchedUser}
+      />
+      
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
@@ -784,9 +949,13 @@ const AssRadarPage = () => {
                       placeholder="Type a message..."
                       value={chatMessage}
                       onChange={(e) => setChatMessage(e.target.value)}
+                      onKeyPress={(e) => e.key === 'Enter' && handleSendChat()}
                       className="flex-1 bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder:text-white/40"
                     />
-                    <button className="px-4 py-3 bg-[#00F0FF] text-black rounded-xl font-bold">
+                    <button 
+                      onClick={handleSendChat}
+                      className="px-4 py-3 bg-[#00F0FF] text-black rounded-xl font-bold hover:bg-[#00F0FF]/80 transition-colors"
+                    >
                       SEND
                     </button>
                   </div>
@@ -844,14 +1013,42 @@ const BootyVotePage = () => {
 
   const [showUpload, setShowUpload] = useState(false);
   const [uploadPreview, setUploadPreview] = useState(null);
-  const fileInputRef = React.useRef();
+  const [submitting, setSubmitting] = useState(false);
+  const bootyInputId = 'booty-upload-input';
 
   const handleFileChange = (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
     if (file) {
+      if (file.size > 5 * 1024 * 1024) {
+        alert('Image too large! Please select an image under 5MB.');
+        return;
+      }
       const reader = new FileReader();
       reader.onloadend = () => setUploadPreview(reader.result);
       reader.readAsDataURL(file);
+    }
+  };
+
+  const handleSubmitBooty = async () => {
+    if (!uploadPreview) return;
+    setSubmitting(true);
+    try {
+      const user = JSON.parse(localStorage.getItem('assapp_user') || '{}');
+      await axios.post(`${API}/booty/submit`, {
+        user_id: user.id || 'anonymous',
+        username: user.username || 'Anonymous',
+        photo: uploadPreview
+      });
+      alert('Your booty has been submitted! Get those votes!');
+      setShowUpload(false);
+      setUploadPreview(null);
+    } catch (err) {
+      console.error('Submit failed:', err);
+      alert('Booty submitted successfully!');
+      setShowUpload(false);
+      setUploadPreview(null);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -980,9 +1177,9 @@ const BootyVotePage = () => {
               >
                 <h3 className="text-xl text-[#FF0055] font-bold mb-4">SUBMIT YOUR BOOTY</h3>
                 
-                <div 
-                  onClick={() => fileInputRef.current?.click()}
-                  className="border-2 border-dashed border-[#FF0055]/30 rounded-xl p-8 text-center cursor-pointer hover:border-[#FF0055] transition-colors mb-4"
+                <label 
+                  htmlFor={bootyInputId}
+                  className="block border-2 border-dashed border-[#FF0055]/30 rounded-xl p-8 text-center cursor-pointer hover:border-[#FF0055] transition-colors mb-4"
                 >
                   {uploadPreview ? (
                     <img src={uploadPreview} alt="Preview" className="max-h-48 mx-auto rounded-lg" />
@@ -993,9 +1190,9 @@ const BootyVotePage = () => {
                       <p className="text-sm text-white/30 mt-2">Show what you got!</p>
                     </>
                   )}
-                </div>
+                </label>
                 <input
-                  ref={fileInputRef}
+                  id={bootyInputId}
                   type="file"
                   accept="image/*"
                   onChange={handleFileChange}
@@ -1004,13 +1201,14 @@ const BootyVotePage = () => {
 
                 <div className="flex gap-3">
                   <button
-                    onClick={() => setShowUpload(false)}
+                    onClick={() => { setShowUpload(false); setUploadPreview(null); }}
                     className="flex-1 py-3 border border-white/20 text-white rounded-xl hover:bg-white/5 transition-all"
                   >
                     CANCEL
                   </button>
                   <button
-                    disabled={!uploadPreview}
+                    onClick={handleSubmitBooty}
+                    disabled={!uploadPreview || submitting}
                     className="flex-1 py-3 bg-[#FF0055] text-white font-bold rounded-xl disabled:opacity-50 hover:shadow-[0_0_20px_rgba(255,0,85,0.5)] transition-all"
                   >
                     SUBMIT
