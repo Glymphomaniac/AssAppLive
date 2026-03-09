@@ -147,6 +147,13 @@ class BootyVoteCreate(BaseModel):
 async def health_check():
     return {"status": "healthy"}
 
+# DarkStar Founders Counter
+@api_router.get("/darkstar/founders-count")
+async def get_darkstar_founders_count():
+    count = await db.users.count_documents({"tier": "dark_star_verified"})
+    remaining = max(0, 1000 - count)
+    return {"total_spots": 1000, "claimed": count, "remaining": remaining}
+
 @api_router.get("/")
 async def root():
     return {"message": "Welcome to ASS App Live API", "version": "1.0.0"}
