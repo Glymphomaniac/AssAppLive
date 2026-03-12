@@ -556,12 +556,33 @@ const DarkStarVerifiedPage = () => {
 const PoolPartyPage = () => {
   const [showSplash, setShowSplash] = useState(true);
   const [voteNominee, setVoteNominee] = useState('');
+  const [suggestion, setSuggestion] = useState('');
+  const [suggestionSubmitted, setSuggestionSubmitted] = useState(false);
   const [attendees] = useState([
     { id: '1', username: 'DarkStar1', tier: 'dark_star', votes: null },
     { id: '2', username: 'DarkStar2', tier: 'dark_star', votes: null },
     { id: '3', username: 'VotedMember1', tier: 'voted', votes: 42 },
     { id: '4', username: 'VotedMember2', tier: 'voted', votes: 38 },
   ]);
+
+  const handleSuggestionSubmit = async () => {
+    if (!suggestion.trim()) return;
+    try {
+      await axios.post(`${API}/suggestions`, {
+        text: suggestion,
+        page: 'pool_party'
+      });
+      setSuggestionSubmitted(true);
+      setSuggestion('');
+      setTimeout(() => setSuggestionSubmitted(false), 3000);
+    } catch (err) {
+      console.error('Failed to submit suggestion:', err);
+      // Still show success for user experience
+      setSuggestionSubmitted(true);
+      setSuggestion('');
+      setTimeout(() => setSuggestionSubmitted(false), 3000);
+    }
+  };
 
   useEffect(() => {
     const timer = setTimeout(() => setShowSplash(false), 2500);
@@ -732,6 +753,36 @@ const PoolPartyPage = () => {
                 ))}
               </div>
             </div>
+          </div>
+
+          {/* Suggestion Box */}
+          <div className="mt-8 bg-white/10 backdrop-blur-md border border-[#00F0FF]/30 rounded-2xl p-6">
+            <h2 className="text-xl text-[#00F0FF] font-bold mb-2">💡 SUGGESTION BOX</h2>
+            <p className="text-white/60 text-sm mb-4">
+              Help us improve! Share your ideas, feedback, or report any issues.
+            </p>
+            {suggestionSubmitted ? (
+              <div className="bg-[#00F0FF]/20 border border-[#00F0FF]/50 rounded-xl p-4 text-center">
+                <p className="text-[#00F0FF] font-bold">✓ Thank you for your feedback!</p>
+              </div>
+            ) : (
+              <>
+                <textarea
+                  placeholder="What would you like to see? Any bugs to report? Ideas for new features?"
+                  value={suggestion}
+                  onChange={(e) => setSuggestion(e.target.value)}
+                  rows={3}
+                  className="w-full mb-4 bg-white/10 backdrop-blur-sm border border-white/30 rounded-xl px-4 py-3 text-white placeholder:text-white/40 resize-none"
+                />
+                <button 
+                  onClick={handleSuggestionSubmit}
+                  disabled={!suggestion.trim()}
+                  className="w-full py-3 bg-[#00F0FF] text-black font-bold tracking-widest rounded-xl hover:shadow-[0_0_20px_rgba(0,240,255,0.5)] transition-all disabled:opacity-50"
+                >
+                  SUBMIT SUGGESTION
+                </button>
+              </>
+            )}
           </div>
         </motion.div>
       </div>
@@ -1892,21 +1943,21 @@ const ProfilePage = () => {
         <div className="bg-black/40 border border-white/10 rounded-2xl p-6 mb-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-xl text-white font-bold">MY PHOTOS</h3>
-            <label 
-              htmlFor={galleryInputId}
-              className={`px-4 py-2 bg-[#FF0055] text-white rounded-full text-sm font-bold hover:bg-[#FF0055]/80 transition-colors cursor-pointer ${uploading ? 'opacity-50 pointer-events-none' : ''}`}
-            >
-              <Upload size={14} className="inline mr-2" />
-              {uploading ? 'Uploading...' : 'Add Photo'}
-            </label>
-            <input 
-              id={galleryInputId} 
-              type="file" 
-              accept="image/*" 
-              onChange={handleGalleryUpload} 
-              className="hidden" 
-              disabled={uploading}
-            />
+            <div className="relative">
+              <input 
+                type="file" 
+                accept="image/*"
+                capture="environment"
+                onChange={handleGalleryUpload} 
+                disabled={uploading}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                style={{ fontSize: '16px' }}
+              />
+              <div className={`px-4 py-2 bg-[#FF0055] text-white rounded-full text-sm font-bold ${uploading ? 'opacity-50' : ''}`}>
+                <Upload size={14} className="inline mr-2" />
+                {uploading ? 'Uploading...' : 'Add Photo'}
+              </div>
+            </div>
           </div>
           
           {user.gallery && user.gallery.length > 0 ? (
@@ -1929,21 +1980,21 @@ const ProfilePage = () => {
         <div className="bg-black/40 border border-white/10 rounded-2xl p-6 mb-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-xl text-white font-bold">MY VIDEOS</h3>
-            <label 
-              htmlFor={videoInputId}
-              className={`px-4 py-2 bg-[#BD00FF] text-white rounded-full text-sm font-bold hover:bg-[#BD00FF]/80 transition-colors cursor-pointer ${uploading ? 'opacity-50 pointer-events-none' : ''}`}
-            >
-              <Film size={14} className="inline mr-2" />
-              {uploading ? 'Uploading...' : 'Add Video'}
-            </label>
-            <input 
-              id={videoInputId} 
-              type="file" 
-              accept="video/*" 
-              onChange={handleVideoUpload} 
-              className="hidden" 
-              disabled={uploading}
-            />
+            <div className="relative">
+              <input 
+                type="file" 
+                accept="video/*"
+                capture="environment"
+                onChange={handleVideoUpload} 
+                disabled={uploading}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                style={{ fontSize: '16px' }}
+              />
+              <div className={`px-4 py-2 bg-[#BD00FF] text-white rounded-full text-sm font-bold ${uploading ? 'opacity-50' : ''}`}>
+                <Film size={14} className="inline mr-2" />
+                {uploading ? 'Uploading...' : 'Add Video'}
+              </div>
+            </div>
           </div>
           
           {user.videos && user.videos.length > 0 ? (

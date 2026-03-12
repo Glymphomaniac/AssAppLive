@@ -154,6 +154,27 @@ async def get_darkstar_founders_count():
     remaining = max(0, 1000 - count)
     return {"total_spots": 1000, "claimed": count, "remaining": remaining}
 
+# Suggestion Box
+class SuggestionCreate(BaseModel):
+    text: str
+    page: str = "general"
+
+@api_router.post("/suggestions")
+async def submit_suggestion(input: SuggestionCreate):
+    suggestion = {
+        "id": str(uuid.uuid4()),
+        "text": input.text,
+        "page": input.page,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.suggestions.insert_one(suggestion)
+    return {"message": "Suggestion received", "id": suggestion["id"]}
+
+@api_router.get("/suggestions")
+async def get_suggestions(limit: int = 100):
+    suggestions = await db.suggestions.find({}, {"_id": 0}).sort("created_at", -1).to_list(limit)
+    return suggestions
+
 @api_router.get("/")
 async def root():
     return {"message": "Welcome to ASS App Live API", "version": "1.0.0"}
