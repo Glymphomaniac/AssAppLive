@@ -28,6 +28,377 @@ import {
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
+// ============== ADMIN DASHBOARD ==============
+const AdminDashboard = () => {
+  const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState('analytics');
+  const [users, setUsers] = useState([]);
+  const [suggestions, setSuggestions] = useState([]);
+  const [darkStarApps, setDarkStarApps] = useState([]);
+  const [poolPartyApps, setPoolPartyApps] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState({
+    totalUsers: 0,
+    darkStarVerified: 0,
+    pendingApps: 0,
+    totalSuggestions: 0
+  });
+
+  // Admin password check (simple for now)
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [adminPass, setAdminPass] = useState('');
+  const ADMIN_PASSWORD = 'assappadmin2024'; // Change this!
+
+  useEffect(() => {
+    if (isAdmin) {
+      fetchAllData();
+    }
+  }, [isAdmin]);
+
+  const fetchAllData = async () => {
+    setLoading(true);
+    try {
+      const [usersRes, suggestionsRes, darkStarRes, poolPartyRes] = await Promise.all([
+        axios.get(`${API}/admin/users`),
+        axios.get(`${API}/suggestions`),
+        axios.get(`${API}/admin/darkstar-applications`),
+        axios.get(`${API}/admin/poolparty-applications`)
+      ]);
+      
+      setUsers(usersRes.data);
+      setSuggestions(suggestionsRes.data);
+      setDarkStarApps(darkStarRes.data);
+      setPoolPartyApps(poolPartyRes.data);
+      
+      setStats({
+        totalUsers: usersRes.data.length,
+        darkStarVerified: usersRes.data.filter(u => u.tier === 'dark_star_verified').length,
+        pendingApps: darkStarRes.data.filter(a => a.status === 'pending').length,
+        totalSuggestions: suggestionsRes.data.length
+      });
+    } catch (err) {
+      console.error('Failed to fetch admin data:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDarkStarDecision = async (appId, decision) => {
+    try {
+      await axios.post(`${API}/admin/darkstar-applications/${appId}/${decision}`);
+      fetchAllData();
+      alert(`Application ${decision}ed!`);
+    } catch (err) {
+      console.error('Decision failed:', err);
+      alert('Failed to process decision');
+    }
+  };
+
+  const handlePoolPartyDecision = async (appId, decision) => {
+    try {
+      await axios.post(`${API}/admin/poolparty-applications/${appId}/${decision}`);
+      fetchAllData();
+      alert(`Pool Party application ${decision}ed!`);
+    } catch (err) {
+      console.error('Decision failed:', err);
+      alert('Failed to process decision');
+    }
+  };
+
+  const handleDeleteUser = async (userId) => {
+    if (!window.confirm('Are you sure you want to delete this user?')) return;
+    try {
+      await axios.delete(`${API}/admin/users/${userId}`);
+      fetchAllData();
+      alert('User deleted');
+    } catch (err) {
+      console.error('Delete failed:', err);
+    }
+  };
+
+  if (!isAdmin) {
+    return (
+      <div className="min-h-screen bg-[#050505] p-6 flex items-center justify-center">
+        <div className="bg-black/40 border border-[#D4AF37]/50 rounded-2xl p-8 w-full max-w-md">
+          <h1 className="text-3xl font-bold text-[#D4AF37] mb-6 text-center">ADMIN ACCESS</h1>
+          <input
+            type="password"
+            placeholder="Enter admin password"
+            value={adminPass}
+            onChange={(e) => setAdminPass(e.target.value)}
+            onKeyPress={(e) => e.key === 'Enter' && adminPass === ADMIN_PASSWORD && setIsAdmin(true)}
+            className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white mb-4"
+          />
+          <button
+            onClick={() => adminPass === ADMIN_PASSWORD ? setIsAdmin(true) : alert('Wrong password')}
+            className="w-full py-3 bg-[#D4AF37] text-black font-bold rounded-xl"
+          >
+            LOGIN
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#050505] p-6 pb-32">
+      <div className="max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-8">
+          <h1 className="text-3xl font-bold text-[#D4AF37]">ADMIN DASHBOARD</h1>
+          <button onClick={() => setIsAdmin(false)} className="text-white/50 hover:text-white">
+            Logout
+          </button>
+        </div>
+
+        {/* Stats Cards */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+          <div className="bg-black/40 border border-[#00F0FF]/30 rounded-xl p-4 text-center">
+            <p className="text-3xl font-bold text-[#00F0FF]">{stats.totalUsers}</p>
+            <p className="text-white/60 text-sm">Total Users</p>
+          </div>
+          <div className="bg-black/40 border border-[#D4AF37]/30 rounded-xl p-4 text-center">
+            <p className="text-3xl font-bold text-[#D4AF37]">{stats.darkStarVerified}</p>
+            <p className="text-white/60 text-sm">Dark Star Verified</p>
+          </div>
+          <div className="bg-black/40 border border-[#FF0055]/30 rounded-xl p-4 text-center">
+            <p className="text-3xl font-bold text-[#FF0055]">{stats.pendingApps}</p>
+            <p className="text-white/60 text-sm">Pending Applications</p>
+          </div>
+          <div className="bg-black/40 border border-[#BD00FF]/30 rounded-xl p-4 text-center">
+            <p className="text-3xl font-bold text-[#BD00FF]">{stats.totalSuggestions}</p>
+            <p className="text-white/60 text-sm">Suggestions</p>
+          </div>
+        </div>
+
+        {/* Tabs */}
+        <div className="flex gap-2 mb-6 overflow-x-auto">
+          {['analytics', 'users', 'darkstar', 'poolparty', 'suggestions'].map((tab) => (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              className={`px-4 py-2 rounded-full text-sm font-bold whitespace-nowrap ${
+                activeTab === tab 
+                  ? 'bg-[#D4AF37] text-black' 
+                  : 'bg-white/10 text-white/60 hover:bg-white/20'
+              }`}
+            >
+              {tab === 'analytics' && '📊 Analytics'}
+              {tab === 'users' && '👥 Users'}
+              {tab === 'darkstar' && '⭐ Dark Star Apps'}
+              {tab === 'poolparty' && '🏊 Pool Party Apps'}
+              {tab === 'suggestions' && '💡 Suggestions'}
+            </button>
+          ))}
+        </div>
+
+        {loading ? (
+          <div className="text-center text-white/50 py-12">Loading...</div>
+        ) : (
+          <>
+            {/* Analytics Tab */}
+            {activeTab === 'analytics' && (
+              <div className="bg-black/40 border border-white/10 rounded-2xl p-6">
+                <h2 className="text-xl text-white font-bold mb-4">📊 Analytics Overview</h2>
+                <div className="grid md:grid-cols-2 gap-6">
+                  <div>
+                    <h3 className="text-[#00F0FF] font-bold mb-2">User Tiers</h3>
+                    <div className="space-y-2">
+                      {['taint', 'couples', 'just_the_tip', 'dark_star_verified'].map(tier => (
+                        <div key={tier} className="flex justify-between items-center">
+                          <span className="text-white/60">{tier.replace(/_/g, ' ').toUpperCase()}</span>
+                          <span className="text-white font-bold">
+                            {users.filter(u => u.tier === tier).length}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <h3 className="text-[#FF0055] font-bold mb-2">Recent Activity</h3>
+                    <p className="text-white/60">New users today: {users.filter(u => {
+                      const created = new Date(u.created_at);
+                      const today = new Date();
+                      return created.toDateString() === today.toDateString();
+                    }).length}</p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Users Tab */}
+            {activeTab === 'users' && (
+              <div className="bg-black/40 border border-white/10 rounded-2xl p-6">
+                <h2 className="text-xl text-white font-bold mb-4">👥 All Users ({users.length})</h2>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left">
+                    <thead>
+                      <tr className="text-white/60 border-b border-white/10">
+                        <th className="pb-2">Username</th>
+                        <th className="pb-2">Email</th>
+                        <th className="pb-2">Tier</th>
+                        <th className="pb-2">Rep Score</th>
+                        <th className="pb-2">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {users.map((user) => (
+                        <tr key={user.id} className="border-b border-white/5 text-white/80">
+                          <td className="py-3">{user.username}</td>
+                          <td className="py-3 text-sm">{user.email}</td>
+                          <td className="py-3">
+                            <span className={`px-2 py-1 rounded-full text-xs ${
+                              user.tier === 'dark_star_verified' ? 'bg-[#D4AF37]/20 text-[#D4AF37]' :
+                              user.tier === 'just_the_tip' ? 'bg-[#FF0055]/20 text-[#FF0055]' :
+                              'bg-white/10 text-white/60'
+                            }`}>
+                              {user.tier?.replace(/_/g, ' ')}
+                            </span>
+                          </td>
+                          <td className="py-3">{Math.round(user.reputation_score || 50)}</td>
+                          <td className="py-3">
+                            <button 
+                              onClick={() => handleDeleteUser(user.id)}
+                              className="text-[#FF0055] hover:underline text-sm"
+                            >
+                              Delete
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* Dark Star Applications Tab */}
+            {activeTab === 'darkstar' && (
+              <div className="bg-black/40 border border-white/10 rounded-2xl p-6">
+                <h2 className="text-xl text-white font-bold mb-4">⭐ Dark Star Applications</h2>
+                {darkStarApps.length === 0 ? (
+                  <p className="text-white/50 text-center py-8">No applications yet</p>
+                ) : (
+                  <div className="space-y-4">
+                    {darkStarApps.map((app) => (
+                      <div key={app.id} className="bg-white/5 rounded-xl p-4 flex flex-col md:flex-row gap-4">
+                        <div className="w-32 h-32 rounded-lg overflow-hidden bg-white/10 flex-shrink-0">
+                          {app.photo && <img src={app.photo} alt="Application" className="w-full h-full object-cover" />}
+                        </div>
+                        <div className="flex-1">
+                          <p className="text-white font-bold">{app.username || 'Unknown User'}</p>
+                          <p className="text-white/60 text-sm">{app.email}</p>
+                          <p className="text-white/40 text-xs mt-1">
+                            Applied: {new Date(app.created_at).toLocaleDateString()}
+                          </p>
+                          <span className={`inline-block mt-2 px-2 py-1 rounded-full text-xs ${
+                            app.status === 'pending' ? 'bg-yellow-500/20 text-yellow-500' :
+                            app.status === 'approved' ? 'bg-green-500/20 text-green-500' :
+                            'bg-red-500/20 text-red-500'
+                          }`}>
+                            {app.status?.toUpperCase()}
+                          </span>
+                        </div>
+                        {app.status === 'pending' && (
+                          <div className="flex md:flex-col gap-2">
+                            <button
+                              onClick={() => handleDarkStarDecision(app.id, 'approve')}
+                              className="px-4 py-2 bg-green-500 text-white rounded-lg text-sm font-bold"
+                            >
+                              ✓ APPROVE
+                            </button>
+                            <button
+                              onClick={() => handleDarkStarDecision(app.id, 'deny')}
+                              className="px-4 py-2 bg-red-500 text-white rounded-lg text-sm font-bold"
+                            >
+                              ✗ DENY
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Pool Party Applications Tab */}
+            {activeTab === 'poolparty' && (
+              <div className="bg-black/40 border border-white/10 rounded-2xl p-6">
+                <h2 className="text-xl text-white font-bold mb-4">🏊 Pool Party Admission</h2>
+                {poolPartyApps.length === 0 ? (
+                  <p className="text-white/50 text-center py-8">No applications yet</p>
+                ) : (
+                  <div className="space-y-4">
+                    {poolPartyApps.map((app) => (
+                      <div key={app.id} className="bg-white/5 rounded-xl p-4 flex items-center gap-4">
+                        <div className="w-12 h-12 rounded-full bg-[#00F0FF]/20 flex items-center justify-center text-xl font-bold text-[#00F0FF]">
+                          {app.username?.[0] || '?'}
+                        </div>
+                        <div className="flex-1">
+                          <p className="text-white font-bold">{app.username}</p>
+                          <p className="text-white/40 text-xs">Votes: {app.votes || 0}</p>
+                          <span className={`inline-block mt-1 px-2 py-1 rounded-full text-xs ${
+                            app.status === 'pending' ? 'bg-yellow-500/20 text-yellow-500' :
+                            app.status === 'approved' ? 'bg-green-500/20 text-green-500' :
+                            'bg-red-500/20 text-red-500'
+                          }`}>
+                            {app.status?.toUpperCase()}
+                          </span>
+                        </div>
+                        {app.status === 'pending' && (
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => handlePoolPartyDecision(app.id, 'approve')}
+                              className="px-3 py-2 bg-green-500 text-white rounded-lg text-sm font-bold"
+                            >
+                              ✓
+                            </button>
+                            <button
+                              onClick={() => handlePoolPartyDecision(app.id, 'deny')}
+                              className="px-3 py-2 bg-red-500 text-white rounded-lg text-sm font-bold"
+                            >
+                              ✗
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Suggestions Tab */}
+            {activeTab === 'suggestions' && (
+              <div className="bg-black/40 border border-white/10 rounded-2xl p-6">
+                <h2 className="text-xl text-white font-bold mb-4">💡 User Suggestions ({suggestions.length})</h2>
+                {suggestions.length === 0 ? (
+                  <p className="text-white/50 text-center py-8">No suggestions yet</p>
+                ) : (
+                  <div className="space-y-4">
+                    {suggestions.map((s) => (
+                      <div key={s.id} className="bg-white/5 rounded-xl p-4">
+                        <p className="text-white">{s.text}</p>
+                        <div className="flex justify-between mt-2">
+                          <span className="text-white/40 text-xs">Page: {s.page}</span>
+                          <span className="text-white/40 text-xs">
+                            {new Date(s.created_at).toLocaleString()}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+};
+
 // ============== DARKSTAR FOUNDERS COUNTER ==============
 const DarkStarFoundersCounter = () => {
   const [remaining, setRemaining] = useState(null);
@@ -2248,6 +2619,7 @@ function App() {
         <Route path="/theater" element={<TheaterPage />} />
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/admin" element={<AdminDashboard />} />
       </Routes>
       <BottomToolbar currentPage={location.pathname} />
     </div>

@@ -175,6 +175,126 @@ async def get_suggestions(limit: int = 100):
     suggestions = await db.suggestions.find({}, {"_id": 0}).sort("created_at", -1).to_list(limit)
     return suggestions
 
+# ============== ADMIN ENDPOINTS ==============
+
+@api_router.get("/admin/users")
+async def admin_get_all_users():
+    users = await db.users.find({}, {"_id": 0, "password": 0}).sort("created_at", -1).to_list(1000)
+    for u in users:
+        if isinstance(u.get('created_at'), str):
+            u['created_at'] = datetime.fromisoformat(u['created_at'])
+    return users
+
+@api_router.delete("/admin/users/{user_id}")
+async def admin_delete_user(user_id: str):
+    result = await db.users.delete_one({"id": user_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="User not found")
+    return {"message": "User deleted"}
+
+# Dark Star Applications
+class DarkStarApplication(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: Optional[str] = None
+    username: Optional[str] = None
+    email: Optional[str] = None
+    photo: str
+    status: str = "pending"  # pending, approved, denied
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    reviewed_at: Optional[datetime] = None
+
+@api_router.post("/darkstar/apply")
+async def apply_darkstar(photo: str, email: str = None):
+    # Get user from localStorage (sent from frontend)
+    app = {
+        "id": str(uuid.uuid4()),
+        "photo": photo,
+        "email": email or "darkstarverified@assapp.world",
+        "status": "pending",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.darkstar_applications.insert_one(app)
+    return {"message": "Application submitted", "id": app["id"]}
+
+@api_router.get("/admin/darkstar-applications")
+async def admin_get_darkstar_apps():
+    apps = await db.darkstar_applications.find({}, {"_id": 0}).sort("created_at", -1).to_list(500)
+    return apps
+
+@api_router.post("/admin/darkstar-applications/{app_id}/approve")
+async def admin_approve_darkstar(app_id: str):
+    app = await db.darkstar_applications.find_one({"id": app_id})
+    if not app:
+        raise HTTPException(status_code=404, detail="Application not found")
+    
+    # Update application status
+    await db.darkstar_applications.update_one(
+        {"id": app_id},
+        {"$set": {"status": "approved", "reviewed_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    # If user exists, upgrade their tier
+    if app.get('user_id'):
+        await db.users.update_one(
+            {"id": app['user_id']},
+            {"$set": {"tier": "dark_star_verified"}}
+        )
+    
+    return {"message": "Application approved"}
+
+@api_router.post("/admin/darkstar-applications/{app_id}/deny")
+async def admin_deny_darkstar(app_id: str):
+    await db.darkstar_applications.update_one(
+        {"id": app_id},
+        {"$set": {"status": "denied", "reviewed_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    return {"message": "Application denied"}
+
+# Pool Party Applications
+@api_router.get("/admin/poolparty-applications")
+async def admin_get_poolparty_apps():
+    apps = await db.poolparty_applications.find({}, {"_id": 0}).sort("votes", -1).to_list(500)
+    return apps
+
+@api_router.post("/poolparty/apply")
+async def apply_poolparty(username: str, user_id: str = None):
+    app = {
+        "id": str(uuid.uuid4()),
+        "user_id": user_id,
+        "username": username,
+        "votes": 0,
+        "status": "pending",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.poolparty_applications.insert_one(app)
+    return {"message": "Application submitted", "id": app["id"]}
+
+@api_router.post("/poolparty/vote/{app_id}")
+async def vote_poolparty_app(app_id: str):
+    result = await db.poolparty_applications.update_one(
+        {"id": app_id},
+        {"$inc": {"votes": 1}}
+    )
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Application not found")
+    return {"message": "Vote recorded"}
+
+@api_router.post("/admin/poolparty-applications/{app_id}/approve")
+async def admin_approve_poolparty(app_id: str):
+    await db.poolparty_applications.update_one(
+        {"id": app_id},
+        {"$set": {"status": "approved", "reviewed_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    return {"message": "Application approved"}
+
+@api_router.post("/admin/poolparty-applications/{app_id}/deny")
+async def admin_deny_poolparty(app_id: str):
+    await db.poolparty_applications.update_one(
+        {"id": app_id},
+        {"$set": {"status": "denied", "reviewed_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    return {"message": "Application denied"}
+
 @api_router.get("/")
 async def root():
     return {"message": "Welcome to ASS App Live API", "version": "1.0.0"}
