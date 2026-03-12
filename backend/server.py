@@ -4,6 +4,8 @@ from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
+import asyncio
+import resend
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Optional
@@ -19,8 +21,62 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
+# Resend Email Setup
+resend.api_key = os.environ.get('RESEND_API_KEY', '')
+SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'onboarding@resend.dev')
+
 app = FastAPI(title="ASS App Live API")
 api_router = APIRouter(prefix="/api")
+
+# Email sending helper
+async def send_welcome_email(to_email: str, username: str):
+    """Send welcome email to new user"""
+    try:
+        html_content = f"""
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #050505; padding: 40px; border-radius: 20px;">
+            <div style="text-align: center; margin-bottom: 30px;">
+                <h1 style="color: #FF0055; font-size: 36px; margin: 0;">ASS APP LIVE</h1>
+                <p style="color: #00F0FF; font-size: 14px; letter-spacing: 2px;">ALL-INCLUSIVE. EVERYONE WELCOME.</p>
+            </div>
+            
+            <div style="background: rgba(255,255,255,0.05); border-radius: 15px; padding: 30px; margin-bottom: 20px;">
+                <h2 style="color: #D4AF37; margin-top: 0;">Welcome, {username}! 🎉</h2>
+                <p style="color: #ffffff; line-height: 1.6;">
+                    You're officially part of the ASS App Live community! We're thrilled to have you.
+                </p>
+                <p style="color: #ffffff; line-height: 1.6;">
+                    <strong style="color: #00F0FF;">What's next?</strong><br>
+                    • Complete your profile with photos and videos<br>
+                    • Check out the Ass Radar to find people nearby<br>
+                    • Apply for Dark Star Verified status<br>
+                    • Join the Community Theater
+                </p>
+            </div>
+            
+            <div style="text-align: center; margin-top: 30px;">
+                <a href="https://assapp.world" style="display: inline-block; background: #FF0055; color: white; padding: 15px 40px; text-decoration: none; border-radius: 30px; font-weight: bold;">ENTER THE APP</a>
+            </div>
+            
+            <p style="color: #666; font-size: 12px; text-align: center; margin-top: 30px;">
+                © 2024 ASS App Live. All rights reserved.
+            </p>
+        </div>
+        """
+        
+        params = {
+            "from": SENDER_EMAIL,
+            "to": [to_email],
+            "subject": f"Welcome to ASS App Live, {username}! 🎉",
+            "html": html_content
+        }
+        
+        # Run sync SDK in thread to keep FastAPI non-blocking
+        email = await asyncio.to_thread(resend.Emails.send, params)
+        logging.info(f"Welcome email sent to {to_email}, id: {email.get('id')}")
+        return True
+    except Exception as e:
+        logging.error(f"Failed to send welcome email to {to_email}: {str(e)}")
+        return False
 
 # ============== MODELS ==============
 
@@ -326,6 +382,10 @@ async def create_user(input: UserCreate):
     doc['password'] = input.password  # In production, hash this!
     doc['created_at'] = doc['created_at'].isoformat()
     await db.users.insert_one(doc)
+    
+    # Send welcome email (non-blocking)
+    asyncio.create_task(send_welcome_email(input.email, input.username))
+    
     return user
 
 @api_router.post("/auth/login")
