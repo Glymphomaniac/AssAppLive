@@ -726,10 +726,21 @@ const HomePage = () => {
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           data-testid="beta-banner"
-          className="mb-8 px-6 py-2 rounded-full border-2 border-[#00F0FF] bg-black/40 backdrop-blur-sm"
+          className="mb-4 px-6 py-2 rounded-full border-2 border-[#00F0FF] bg-black/40 backdrop-blur-sm"
         >
           <span className="text-[#00F0FF] font-mono text-sm tracking-widest">
             ALL TIERS FREE FOR 2 MONTHS!
+          </span>
+        </motion.div>
+
+        <motion.div 
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+          className="mb-8 px-6 py-2 rounded-full border-2 border-[#D4AF37] bg-black/40 backdrop-blur-sm"
+        >
+          <span className="text-[#D4AF37] font-mono text-sm tracking-widest">
+            ✨ WOMEN ARE ALWAYS FREE ✨
           </span>
         </motion.div>
 
