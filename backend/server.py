@@ -106,9 +106,9 @@ class VideoQueueItem(BaseModel):
     submitted_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class VideoQueueCreate(BaseModel):
-    user_id: str
     username: str
-    video_url: str
+    video_url: Optional[str] = None
+    user_id: Optional[str] = None
 
 class ChatMessage(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -303,9 +303,14 @@ async def root():
 @api_router.post("/users", response_model=User)
 async def create_user(input: UserCreate):
     # Check if email already exists
-    existing = await db.users.find_one({"email": input.email})
-    if existing:
+    existing_email = await db.users.find_one({"email": input.email})
+    if existing_email:
         raise HTTPException(status_code=400, detail="Email already registered")
+    
+    # Check if username already exists
+    existing_username = await db.users.find_one({"username": input.username})
+    if existing_username:
+        raise HTTPException(status_code=400, detail="Username already taken. Please choose a different username.")
     
     user = User(
         username=input.username,

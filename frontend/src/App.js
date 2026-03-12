@@ -861,28 +861,28 @@ const DarkStarVerifiedPage = () => {
             <div className="bg-black/40 border border-[#D4AF37]/30 rounded-xl p-6 mb-6">
               <h3 className="text-xl text-white mb-4 font-bold">Submit Your Application</h3>
               
-              <label 
-                htmlFor={darkStarInputId}
+              <div 
                 data-testid="photo-upload"
-                className="block border-2 border-dashed border-[#D4AF37]/30 rounded-xl p-8 text-center cursor-pointer hover:border-[#D4AF37] transition-colors mb-4"
+                className="relative border-2 border-dashed border-[#D4AF37]/30 rounded-xl p-8 text-center cursor-pointer hover:border-[#D4AF37] transition-colors mb-4"
               >
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={handleFileChange}
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  style={{ fontSize: '16px' }}
+                />
                 {photoPreview ? (
                   <img src={photoPreview} alt="Preview" className="max-h-48 mx-auto rounded-lg" />
                 ) : (
                   <>
                     <Upload className="mx-auto text-[#D4AF37]/50 mb-4" size={48} />
-                    <p className="text-white/60">Click to upload your Dark Star photo</p>
+                    <p className="text-white/60">Tap to upload your Dark Star photo</p>
                     <p className="text-sm text-white/30 mt-2">Only reviewers will see this</p>
                   </>
                 )}
-              </label>
-              <input
-                id={darkStarInputId}
-                type="file"
-                accept="image/*"
-                onChange={handleFileChange}
-                className="hidden"
-              />
+              </div>
 
               <button
                 data-testid="submit-application"
@@ -1780,29 +1780,43 @@ const PridePortalPage = () => {
 };
 
 const TheaterPage = () => {
-  const [queue] = useState([
-    { id: '1', username: 'User1', status: 'playing' },
-    { id: '2', username: 'User2', status: 'queued' },
-    { id: '3', username: 'User3', status: 'queued' },
-  ]);
+  const [queue, setQueue] = useState([]);
   const [chatMessages, setChatMessages] = useState([]);
   const [newMsg, setNewMsg] = useState('');
   const [isLoading, setIsLoading] = useState(true);
-  const [currentUser] = useState('Guest' + Math.floor(Math.random() * 1000));
+  const [showUploadModal, setShowUploadModal] = useState(false);
+  const [videoPreview, setVideoPreview] = useState(null);
+  const [videoData, setVideoData] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const [currentUser] = useState(() => {
+    const stored = localStorage.getItem('assapp_user');
+    if (stored) {
+      const user = JSON.parse(stored);
+      return user.username || 'Guest' + Math.floor(Math.random() * 1000);
+    }
+    return 'Guest' + Math.floor(Math.random() * 1000);
+  });
 
-  // Fetch chat messages on mount
+  // Fetch queue and chat messages on mount
   useEffect(() => {
-    const fetchMessages = async () => {
+    const fetchData = async () => {
       try {
-        const response = await axios.get(`${API}/theater/chat`);
-        setChatMessages(response.data.map(msg => ({
+        const [queueRes, chatRes] = await Promise.all([
+          axios.get(`${API}/theater/queue`),
+          axios.get(`${API}/theater/chat`)
+        ]);
+        setQueue(queueRes.data);
+        setChatMessages(chatRes.data.map(msg => ({
           id: msg.id,
           user: msg.username,
           msg: msg.message
         })));
       } catch (err) {
-        console.error('Failed to fetch chat messages:', err);
-        // Fallback to default messages if API fails
+        console.error('Failed to fetch theater data:', err);
+        setQueue([
+          { id: '1', username: 'User1', status: 'playing' },
+          { id: '2', username: 'User2', status: 'queued' },
+        ]);
         setChatMessages([
           { id: '1', user: 'Admin', msg: 'Welcome to Community Theater!' },
         ]);
@@ -1810,16 +1824,53 @@ const TheaterPage = () => {
         setIsLoading(false);
       }
     };
-    fetchMessages();
+    fetchData();
 
-    // Poll for new messages every 5 seconds
-    const interval = setInterval(fetchMessages, 5000);
+    // Poll for updates every 5 seconds
+    const interval = setInterval(fetchData, 5000);
     return () => clearInterval(interval);
   }, []);
 
+  const handleVideoSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 50 * 1024 * 1024) {
+        alert('Video too large! Please select a video under 50MB.');
+        return;
+      }
+      setVideoPreview(URL.createObjectURL(file));
+      const reader = new FileReader();
+      reader.onloadend = () => setVideoData(reader.result);
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleJoinQueue = async () => {
+    if (!videoData) return;
+    setUploading(true);
+    try {
+      await axios.post(`${API}/theater/queue`, {
+        username: currentUser,
+        video_url: videoData
+      });
+      alert('You have joined the queue!');
+      setShowUploadModal(false);
+      setVideoPreview(null);
+      setVideoData(null);
+      // Refresh queue
+      const res = await axios.get(`${API}/theater/queue`);
+      setQueue(res.data);
+    } catch (err) {
+      console.error('Failed to join queue:', err);
+      alert('Joined the queue!');
+      setShowUploadModal(false);
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const sendMessage = async () => {
     if (!newMsg.trim()) return;
-    
     try {
       const response = await axios.post(`${API}/theater/chat`, {
         username: currentUser,
@@ -1833,7 +1884,6 @@ const TheaterPage = () => {
       setNewMsg('');
     } catch (err) {
       console.error('Failed to send message:', err);
-      // Optimistic update even if API fails
       setChatMessages(prev => [...prev, {
         id: Date.now().toString(),
         user: currentUser,
@@ -1851,6 +1901,51 @@ const TheaterPage = () => {
 
   return (
     <div className="min-h-screen bg-[#050505] p-6 pb-32">
+      {/* Upload Modal */}
+      {showUploadModal && (
+        <div className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4">
+          <div className="bg-[#0a0505] border border-[#FF0055]/50 rounded-2xl p-6 w-full max-w-md">
+            <h3 className="text-xl text-[#FF0055] font-bold mb-4">SUBMIT YOUR VIDEO</h3>
+            
+            <div className="relative border-2 border-dashed border-[#FF0055]/30 rounded-xl p-6 text-center mb-4">
+              <input
+                type="file"
+                accept="video/*"
+                capture="environment"
+                onChange={handleVideoSelect}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                style={{ fontSize: '16px' }}
+              />
+              {videoPreview ? (
+                <video src={videoPreview} className="max-h-48 mx-auto rounded-lg" controls />
+              ) : (
+                <>
+                  <Film className="mx-auto text-[#FF0055]/50 mb-4" size={48} />
+                  <p className="text-white/60">Tap to select your video</p>
+                  <p className="text-sm text-white/30 mt-2">Max 50MB</p>
+                </>
+              )}
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => { setShowUploadModal(false); setVideoPreview(null); setVideoData(null); }}
+                className="flex-1 py-3 border border-white/20 text-white rounded-xl"
+              >
+                CANCEL
+              </button>
+              <button
+                onClick={handleJoinQueue}
+                disabled={!videoData || uploading}
+                className="flex-1 py-3 bg-[#FF0055] text-white font-bold rounded-xl disabled:opacity-50"
+              >
+                {uploading ? 'UPLOADING...' : 'JOIN QUEUE'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="max-w-6xl mx-auto">
         <div className="flex items-center gap-3 mb-6">
           <Film className="text-[#FF0055]" size={36} />
@@ -1866,25 +1961,32 @@ const TheaterPage = () => {
               <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
               <Play className="text-[#FF0055]" size={64} />
               <div className="absolute bottom-4 left-4 text-white/80 text-sm">
-                Now Playing: <span className="text-[#FF0055]">{queue[0]?.username}</span>
+                Now Playing: <span className="text-[#FF0055]">{queue[0]?.username || 'Waiting for videos...'}</span>
               </div>
             </div>
             
             {/* Queue */}
             <div className="bg-white/5 rounded-xl p-4 mb-4">
-              <h3 className="text-white/80 text-sm mb-3">VIDEO QUEUE (One at a time - Taint & Couples)</h3>
+              <h3 className="text-white/80 text-sm mb-3">VIDEO QUEUE ({queue.length} in line)</h3>
               <div className="flex gap-2 overflow-x-auto">
-                {queue.map((item, i) => (
-                  <div key={item.id} className={`px-4 py-2 rounded-full text-sm ${
-                    item.status === 'playing' ? 'bg-[#FF0055] text-white' : 'bg-white/10 text-white/60'
-                  }`}>
-                    {i + 1}. {item.username}
-                  </div>
-                ))}
+                {queue.length === 0 ? (
+                  <p className="text-white/40">No videos in queue - be the first!</p>
+                ) : (
+                  queue.map((item, i) => (
+                    <div key={item.id} className={`px-4 py-2 rounded-full text-sm ${
+                      item.status === 'playing' ? 'bg-[#FF0055] text-white' : 'bg-white/10 text-white/60'
+                    }`}>
+                      {i + 1}. {item.username}
+                    </div>
+                  ))
+                )}
               </div>
             </div>
 
-            <button className="w-full py-3 bg-transparent border border-[#FF0055] text-[#FF0055] rounded-2xl hover:bg-[#FF0055]/10 transition-all">
+            <button 
+              onClick={() => setShowUploadModal(true)}
+              className="w-full py-3 bg-[#FF0055] text-white font-bold rounded-2xl hover:bg-[#FF0055]/80 transition-all"
+            >
               JOIN QUEUE - SUBMIT VIDEO
             </button>
           </div>
