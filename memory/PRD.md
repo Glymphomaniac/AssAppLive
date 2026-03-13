@@ -1,148 +1,204 @@
-# ASS APP LIVE - Requirements Document
+# ASS APP LIVE - Product Requirements Document
 
 ## Last Updated: December 2025
 
 ---
 
-## ORIGINAL DETAILED REQUIREMENTS (From User)
+## ORIGINAL PROBLEM STATEMENT
 
-### 1. DARK STAR VERIFIED (Elite Tier - Invite Only)
-- Members submit a picture of what they think is their "dark star" on their body
-- System reviews submission to see if they belong in the elite tier
-- If DENIED: can reapply after 72 hours (no back-to-back submissions)
-- Disclaimer: "Not everyone's gonna make it - this is an elite society"
-- **PERKS**: Everything FREE, all access, complete access to everything, no restrictions
-- Button should say: "DARK STAR VERIFIED - APPLY HERE"
+ASS App Live is an adult social networking platform with distinct sections for general audience and an LGBTQ+ audience ("Pride Portal"). The application requires:
 
-### 2. ASS RADAR (Premium Feature)
-- For **Just the Tip** or **Dark Star Verified** members:
-  - Blips become ACTUAL PROFILE PICTURES (not just dots)
-  - Ability to SMS text and chat directly via the radar
-  - Click on profile to message
-- 2 extra votes/entries into Pool Party
-- Regular tiers only see blips
-
-### 3. POOL PARTY (Semi-Annual Event)
-- Twice a year events
-- **Attendees**: Dark Star Verified + voted-in members from other tiers
-- **Voting System by Tier**:
-  - Just the Tip votes for their tier members
-  - The Taint votes for their tier members  
-  - Taint a Couple votes for their tier members
-  - Winners get invited to experience Dark Star Verified perks (motivation to upgrade)
-- **UI Requirements**:
-  - Luxurious pool background
-  - 3D water splash animation that drips down the screen
-  - After water drips, content becomes readable
-  - Transparent boxes so pool is visible behind
-  - Voting box area
-  - Ticker at top showing: Dark Star Verified members + voted-in members who made the cut
-
-### 4. BOTTOM TOOLBAR/MENU
-- Small, across the bottom
-- Shows ALL menu items/features
-- Auto-disappears (slides down when not in use)
-- Reappears when mouse moves to bottom
-- Must fit on phone screen (mobile responsive)
-- Must be ABOVE the "Made with Emergent" badge
-
-### 5. THEATER / VIDEO SECTIONS
-
-#### Community Theater (Taint & Couples access)
-- Live video submissions
-- Queue system - ONE AT A TIME, take turns
-- Can't spam videos
-
-#### Private Video Chat (Just the Tip ONLY)
-- 3 Chat Rooms:
-  1. Threesomes, Foursomes, Moresomes
-  2. Couples Chat
-  3. Single Ready to Mingle
-- Can submit pre-recorded videos privately
-- No regulation on content in this area
-- Chat room functionality where people communicate and post things
-
-### 6. MEMBERSHIP TIERS
-**Actual Tiers:**
-- The Taint
-- Taint a Couple
-- Just the Tip
-- Dark Star Verified (INVITE ONLY)
-
-**NOT a tier:**
-- Pride Portal (this is just the SECTION/HUB name)
-
-**PRICING:**
-- ALL TIERS FREE FOR 2 MONTHS (beta period)
-- Do NOT show prices - user will determine pricing later
-
-### 7. LANDING PAGE
-- Rotating cityscape backgrounds (user likes this feature)
-- Transparent buttons with rounded corners
-- Buttons positioned lower so they don't block the picture
-- "SIGN UP FREE" button - must work, goes to sign up page
-- "PRIDE PORTAL" button - goes to Pride Portal
-- "ALL TIERS FREE FOR 2 MONTHS" banner
-
-### 8. SIGN UP
-- Must have working sign up functionality
-- Fields: Username, Email, Password, Tier selection
-- Tier dropdown should show: The Taint, Taint a Couple, Just the Tip (all FREE)
+- **User Profiles**: Profile pictures, galleries, videos, bio, reputation scores
+- **Tiered Memberships**: Free tier and invite-only "Dark Star Verified" tier
+- **Core Features**: Ass Radar (map), Booty Vote, Theater, Pool Party
+- **Admin Dashboard**: User management, application reviews, analytics
+- **User Engagement**: Welcome emails, social sharing, scarcity counters, social logins
+- **Mobile App**: Progressive Web App (PWA) for home screen installation
+- **UI/UX**: Modern interface with rotating backgrounds, transparent elements, auto-hiding nav
 
 ---
 
-## WHAT'S BEEN IMPLEMENTED
+## IMPLEMENTED FEATURES (December 2025)
 
-### Working (as of Dec 2025):
-- Landing page with rotating backgrounds (8-second interval)
-- Bottom toolbar (repositioned to `bottom-10` to clear Emergent badge)
-- Sign Up page with form - redirects to profile after signup
-- Login page with REAL authentication (MongoDB)
-- Pride Portal with correct tiers and "ALL FREE FOR 2 MONTHS"
-- Ass Radar with blips, scanning animation, premium profile pics + chat modal
-- **SOCIAL SHARING** - Match modal with Share to Instagram, TikTok, and Share Link buttons
-- Pool Party with water splash intro, ticker, voting box
-- **Theater page** - Community Theater with queue system and **PERSISTENT LIVE CHAT** (stored in MongoDB, auto-refreshes every 5s)
-- Private Video Chat with 3 rooms
-- Dark Star Verified application page with photo upload (fixed with label/htmlFor)
-- Booty Vote leaderboard with Top 3, carousel, submit button with photo upload
-- **Profile Page** - Full profile system:
-  - Profile picture upload ✅
-  - Photo gallery (multiple photos) ✅
-  - Video gallery (multiple videos) ✅
-  - Reputation score (0-100)
-  - Bio editing
-  - Tier badge display
-  - Logout button
+### Authentication & User Management
+- [x] Email/password signup and login with unique username validation
+- [x] **Google Social Login** via Emergent OAuth (NEW - Dec 2025)
+- [x] Welcome emails sent via Resend API
+- [x] User sessions stored in MongoDB
+- [x] **Complete Registration reminder emails** for incomplete profiles (NEW)
 
-### All Upload Functionality (FIXED):
-- Profile picture upload ✅
-- Profile photo gallery ✅
-- Profile video gallery ✅
-- Dark Star application photo ✅
-- Booty Vote submission photo ✅
+### User Profiles
+- [x] Profile picture upload
+- [x] Photo/video gallery
+- [x] Bio editing
+- [x] Reputation score display
+- [x] Tier badge display
 
-### Still Needs Work:
-- Ass Radar: Profile pics for premium tiers (currently all blips)
-- Pool Party: Water droplets sticking to screen effect
-- Pool Party: Transparent boxes (partially done)
-- Theater: Better queue system UX
-- All boxes should be more transparent with rounded corners
+### Core Features
+- [x] **Ass Radar**: Map view with nearby user blips
+- [x] **Booty Vote**: 
+  - Leaderboard with Top 3 display
+  - Rolling carousel of all submissions
+  - **Photo submission upload modal** (NEW)
+  - **Upvote/downvote buttons** (NEW)
+- [x] **Theater**: Live chat (persistent, stored in MongoDB), video queue
+- [x] **Pool Party**: Water splash intro, voting system
+- [x] **Dark Star Verified**: Application with photo upload
+
+### Admin Dashboard (/admin)
+- [x] Analytics overview (user counts, pending applications)
+- [x] User management (view, delete)
+- [x] Dark Star application review (approve/deny)
+- [x] Pool Party application review
+- [x] Suggestions viewer
+- [x] **Incomplete profiles viewer** (NEW)
+- [x] **Bulk completion reminder emails** (NEW)
+
+### Legal & Compliance (NEW - Dec 2025)
+- [x] **Terms & Conditions page** (/terms)
+  - Introduction & acceptance
+  - Description of service
+  - User conduct rules
+  - **ASSUMPTION OF RISK & RELEASE OF LIABILITY**
+    - Personal meetings disclaimer
+    - Pool parties & events disclaimer
+    - Physical activities disclaimer
+    - Injury or death acknowledgment
+    - Full release of liability
+  - Indemnification
+  - Disclaimer of warranties
+  - Limitation of liability
+  - "Women Are Always Free" policy
+  - Governing law
+- [x] Terms checkbox required on signup
+- [x] "Women are always free" moved to small note (from prominent banner)
+
+### PWA & Mobile
+- [x] manifest.json configured
+- [x] service-worker.js for offline capability
+- [x] Installable on mobile home screens
+
+### UI/UX
+- [x] Rotating cityscape backgrounds on home page
+- [x] Auto-hiding bottom toolbar
+- [x] Dark/sexy aesthetic
+- [x] DarkStar Founders scarcity counter
+- [x] Social sharing modal for matches
+- [x] Suggestion box on Pool Party page
 
 ---
 
-## DESIGN NOTES
-- Dark/sexy aesthetic
-- Transparent elements throughout
-- Rounded corners on all boxes/buttons
-- Colors: Cyan (#00F0FF), Pink (#FF0055), Purple (#BD00FF), Gold (#D4AF37)
-- Fonts: Playfair Display (headings), Space Mono (body)
+## TECH STACK
+
+- **Frontend**: React, React Router, Tailwind CSS, Framer Motion
+- **Backend**: FastAPI (Python), Pydantic models
+- **Database**: MongoDB
+- **Email**: Resend API
+- **Authentication**: Email/password + Emergent OAuth (Google)
+- **Architecture**: Monolithic frontend (App.js) + REST API backend
 
 ---
 
-## USER NOTES
-- User is partner, collaborative relationship
-- Cost-conscious - don't make unnecessary changes
-- Only change what is specifically requested
-- Read requirements carefully before implementing
-- User has additional detailed list to review tomorrow
+## KEY API ENDPOINTS
+
+### Authentication
+- `POST /api/users` - Create user
+- `POST /api/auth/login` - Email/password login
+- `POST /api/auth/google/session` - Exchange OAuth session_id for user
+- `GET /api/auth/me` - Get current user from session
+- `POST /api/auth/logout` - Clear session
+
+### User Profile
+- `GET /api/users/{id}` - Get user
+- `PATCH /api/users/{id}/profile` - Update profile
+- `POST /api/users/{id}/gallery` - Add to gallery
+- `POST /api/users/{id}/videos` - Add video
+- `POST /api/users/{id}/rate` - Rate user
+
+### Booty Vote
+- `POST /api/booty/submit` - Submit booty photo
+- `GET /api/booty/submissions` - Get all submissions
+- `POST /api/booty/vote/{id}` - Vote on submission
+
+### Admin
+- `GET /api/admin/users` - All users
+- `GET /api/admin/darkstar-applications` - Dark Star apps
+- `GET /api/admin/poolparty-applications` - Pool Party apps
+- `GET /api/admin/incomplete-profiles` - Users with incomplete profiles
+- `POST /api/admin/send-bulk-completion-reminders` - Send reminder emails
+
+---
+
+## DATABASE COLLECTIONS
+
+- `users` - User accounts and profiles
+- `user_sessions` - OAuth sessions (session_token, user_id, expires_at)
+- `darkstar_applications` - Dark Star verification applications
+- `poolparty_applications` - Pool Party applications
+- `booty_submissions` - Booty Vote photo submissions
+- `booty_votes` - Votes on submissions
+- `theater_chat` - Persistent theater chat messages
+- `suggestions` - User suggestions
+
+---
+
+## KNOWN ISSUES & TECHNICAL DEBT
+
+### P0 - Critical
+- **File uploads**: Refactored but needs user verification on mobile devices
+
+### P1 - Important
+- **Monolithic frontend**: App.js is 3000+ lines and should be refactored into components
+- **Base64 storage**: Images stored as Base64 in MongoDB (should migrate to cloud storage)
+- **Real matching logic**: Current "match" is UI-only, needs two-way like system
+
+### P2 - Future
+- **Dynamic reputation score**: Currently displayed but not calculated
+- **Facebook/Apple social logins**: Google implemented, others pending
+- **Real-time features**: WebSocket for live updates instead of polling
+
+---
+
+## UPCOMING TASKS
+
+### P0 - Next Sprint
+1. User verification of file uploads on mobile
+2. Monitor Google OAuth in production
+
+### P1 - Backlog
+1. Implement Facebook social login
+2. Implement Apple social login
+3. Real matching system (two-way likes)
+4. Refactor App.js into component structure
+
+### P2 - Future
+1. Migrate to cloud file storage (S3/R2)
+2. Implement WebSocket for real-time updates
+3. Dynamic reputation score calculation
+4. Enhanced Ass Radar with premium profile pics
+
+---
+
+## ENVIRONMENT VARIABLES
+
+### Backend (.env)
+- `MONGO_URL` - MongoDB connection string
+- `DB_NAME` - Database name
+- `RESEND_API_KEY` - Resend email API key
+- `SENDER_EMAIL` - Email sender address
+
+### Frontend (.env)
+- `REACT_APP_BACKEND_URL` - API base URL
+- `WDS_SOCKET_PORT` - WebSocket port for dev
+
+---
+
+## ADMIN ACCESS
+- URL: /admin
+- Password: assappadmin2024
+
+---
+
+## CONTACT
+- Legal: legal@assapp.world
+- Dark Star applications: darkstarverified@assapp.world
