@@ -22,10 +22,12 @@ ASS App Live is an adult social networking platform with distinct sections for g
 
 ### Authentication & User Management
 - [x] Email/password signup and login with unique username validation
-- [x] **Google Social Login** via Emergent OAuth (NEW - Dec 2025)
+- [x] **Google Social Login** via Emergent OAuth ✅
+- [x] **Facebook Social Login** - Button present (full OAuth pending App ID)
+- [x] **Apple Sign In** - Button present (full OAuth pending Developer credentials)
 - [x] Welcome emails sent via Resend API
 - [x] User sessions stored in MongoDB
-- [x] **Complete Registration reminder emails** for incomplete profiles (NEW)
+- [x] **Complete Registration reminder emails** for incomplete profiles
 
 ### User Profiles
 - [x] Profile picture upload
@@ -34,13 +36,24 @@ ASS App Live is an adult social networking platform with distinct sections for g
 - [x] Reputation score display
 - [x] Tier badge display
 
+### Matching System ✨ NEW
+- [x] **Like/Unlike Users** - Heart button on Radar page
+- [x] **Mutual Like Detection** - Two-way likes automatically create matches
+- [x] **Matches Page** (/matches) - View all your matches
+- [x] **Match Notifications** - Modal popup when match is made
+- [x] **Unmatch Functionality** - Remove matches if needed
+- [x] **Share Matches** - Social sharing for matches (Instagram, TikTok, generic)
+
 ### Core Features
-- [x] **Ass Radar**: Map view with nearby user blips
+- [x] **Ass Radar**: 
+  - Map view with nearby user blips
+  - LIKE and CHAT buttons for each user
+  - VIEW MY MATCHES button
 - [x] **Booty Vote**: 
   - Leaderboard with Top 3 display
   - Rolling carousel of all submissions
-  - **Photo submission upload modal** (NEW)
-  - **Upvote/downvote buttons** (NEW)
+  - Photo submission upload modal
+  - Upvote/downvote buttons
 - [x] **Theater**: Live chat (persistent, stored in MongoDB), video queue
 - [x] **Pool Party**: Water splash intro, voting system
 - [x] **Dark Star Verified**: Application with photo upload
@@ -51,27 +64,13 @@ ASS App Live is an adult social networking platform with distinct sections for g
 - [x] Dark Star application review (approve/deny)
 - [x] Pool Party application review
 - [x] Suggestions viewer
-- [x] **Incomplete profiles viewer** (NEW)
-- [x] **Bulk completion reminder emails** (NEW)
+- [x] Incomplete profiles viewer
+- [x] Bulk completion reminder emails
 
-### Legal & Compliance (NEW - Dec 2025)
-- [x] **Terms & Conditions page** (/terms)
-  - Introduction & acceptance
-  - Description of service
-  - User conduct rules
-  - **ASSUMPTION OF RISK & RELEASE OF LIABILITY**
-    - Personal meetings disclaimer
-    - Pool parties & events disclaimer
-    - Physical activities disclaimer
-    - Injury or death acknowledgment
-    - Full release of liability
-  - Indemnification
-  - Disclaimer of warranties
-  - Limitation of liability
-  - "Women Are Always Free" policy
-  - Governing law
+### Legal & Compliance
+- [x] **Terms & Conditions page** (/terms) with comprehensive liability waivers
 - [x] Terms checkbox required on signup
-- [x] "Women are always free" moved to small note (from prominent banner)
+- [x] "Women are always free" moved to small note
 
 ### PWA & Mobile
 - [x] manifest.json configured
@@ -79,7 +78,7 @@ ASS App Live is an adult social networking platform with distinct sections for g
 - [x] Installable on mobile home screens
 
 ### UI/UX
-- [x] Rotating cityscape backgrounds on home page
+- [x] **14 rotating cityscape backgrounds** (including dusk/sunset scenes)
 - [x] Auto-hiding bottom toolbar
 - [x] Dark/sexy aesthetic
 - [x] DarkStar Founders scarcity counter
@@ -90,7 +89,7 @@ ASS App Live is an adult social networking platform with distinct sections for g
 
 ## TECH STACK
 
-- **Frontend**: React, React Router, Tailwind CSS, Framer Motion
+- **Frontend**: React, React Router, Tailwind CSS, Framer Motion, Lucide Icons
 - **Backend**: FastAPI (Python), Pydantic models
 - **Database**: MongoDB
 - **Email**: Resend API
@@ -107,6 +106,8 @@ ASS App Live is an adult social networking platform with distinct sections for g
 - `POST /api/auth/google/session` - Exchange OAuth session_id for user
 - `GET /api/auth/me` - Get current user from session
 - `POST /api/auth/logout` - Clear session
+- `GET /api/auth/facebook/login` - Facebook OAuth (501 - pending)
+- `GET /api/auth/apple/login` - Apple OAuth (501 - pending)
 
 ### User Profile
 - `GET /api/users/{id}` - Get user
@@ -114,6 +115,14 @@ ASS App Live is an adult social networking platform with distinct sections for g
 - `POST /api/users/{id}/gallery` - Add to gallery
 - `POST /api/users/{id}/videos` - Add video
 - `POST /api/users/{id}/rate` - Rate user
+
+### Matching System ✨ NEW
+- `POST /api/likes` - Like a user (returns is_match if mutual)
+- `DELETE /api/likes/{liked_id}` - Unlike a user
+- `GET /api/likes/sent/{user_id}` - Get users you've liked
+- `GET /api/likes/received/{user_id}` - Get users who liked you
+- `GET /api/matches/{user_id}` - Get all your matches
+- `DELETE /api/matches/{match_id}` - Unmatch (removes match and both likes)
 
 ### Booty Vote
 - `POST /api/booty/submit` - Submit booty photo
@@ -133,6 +142,8 @@ ASS App Live is an adult social networking platform with distinct sections for g
 
 - `users` - User accounts and profiles
 - `user_sessions` - OAuth sessions (session_token, user_id, expires_at)
+- `likes` - User likes (liker_id, liked_id, created_at)
+- `matches` - Mutual matches (user1_id, user2_id, created_at)
 - `darkstar_applications` - Dark Star verification applications
 - `poolparty_applications` - Pool Party applications
 - `booty_submissions` - Booty Vote photo submissions
@@ -142,40 +153,66 @@ ASS App Live is an adult social networking platform with distinct sections for g
 
 ---
 
+## COMPONENT STRUCTURE
+
+```
+/app/frontend/src/
+├── components/
+│   ├── BottomToolbar.jsx
+│   ├── HamburgerMenu.jsx
+│   ├── DarkStarFoundersCounter.jsx
+│   ├── MatchShareModal.jsx
+│   └── SocialAuthButtons.jsx
+├── context/
+│   └── AuthContext.jsx
+└── App.js (main - contains all pages)
+```
+
+---
+
 ## KNOWN ISSUES & TECHNICAL DEBT
 
 ### P0 - Critical
 - **File uploads**: Refactored but needs user verification on mobile devices
 
 ### P1 - Important
-- **Monolithic frontend**: App.js is 3000+ lines and should be refactored into components
+- **Monolithic frontend**: App.js is 3400+ lines - partial refactor started (components extracted)
 - **Base64 storage**: Images stored as Base64 in MongoDB (should migrate to cloud storage)
-- **Real matching logic**: Current "match" is UI-only, needs two-way like system
+- **Facebook/Apple OAuth**: Buttons present, backend returns 501 (needs App credentials)
 
 ### P2 - Future
 - **Dynamic reputation score**: Currently displayed but not calculated
-- **Facebook/Apple social logins**: Google implemented, others pending
 - **Real-time features**: WebSocket for live updates instead of polling
+
+---
+
+## COMPLETED THIS SESSION
+
+1. ✅ Google Social Login (fully working)
+2. ✅ Facebook/Apple Social Login buttons (backend pending credentials)
+3. ✅ Terms & Conditions page with liability waivers
+4. ✅ Real matching system (likes, mutual likes → matches)
+5. ✅ Matches page (/matches)
+6. ✅ Like/Unlike buttons on Radar page
+7. ✅ VIEW MY MATCHES button
+8. ✅ 10 additional cityscape backgrounds (dusk/sunset scenes)
+9. ✅ Component extraction (started refactoring)
+10. ✅ Complete registration reminder emails
 
 ---
 
 ## UPCOMING TASKS
 
-### P0 - Next Sprint
-1. User verification of file uploads on mobile
-2. Monitor Google OAuth in production
+### P1 - Next
+1. Configure Facebook App for full OAuth (requires FB Developer Account)
+2. Configure Apple Developer for Apple Sign In
+3. Continue App.js refactoring into pages/components
+4. User verification of file uploads on mobile
 
-### P1 - Backlog
-1. Implement Facebook social login
-2. Implement Apple social login
-3. Real matching system (two-way likes)
-4. Refactor App.js into component structure
-
-### P2 - Future
+### P2 - Backlog
 1. Migrate to cloud file storage (S3/R2)
 2. Implement WebSocket for real-time updates
 3. Dynamic reputation score calculation
-4. Enhanced Ass Radar with premium profile pics
 
 ---
 
@@ -186,6 +223,11 @@ ASS App Live is an adult social networking platform with distinct sections for g
 - `DB_NAME` - Database name
 - `RESEND_API_KEY` - Resend email API key
 - `SENDER_EMAIL` - Email sender address
+- `FACEBOOK_APP_ID` - (Optional) Facebook App ID
+- `FACEBOOK_APP_SECRET` - (Optional) Facebook App Secret
+- `APPLE_CLIENT_ID` - (Optional) Apple Client ID
+- `APPLE_TEAM_ID` - (Optional) Apple Team ID
+- `APPLE_KEY_ID` - (Optional) Apple Key ID
 
 ### Frontend (.env)
 - `REACT_APP_BACKEND_URL` - API base URL
@@ -196,6 +238,12 @@ ASS App Live is an adult social networking platform with distinct sections for g
 ## ADMIN ACCESS
 - URL: /admin
 - Password: assappadmin2024
+
+---
+
+## TEST REPORTS
+- `/app/test_reports/iteration_2.json` - Initial feature tests
+- `/app/test_reports/iteration_3.json` - Matching system tests (100% pass)
 
 ---
 
