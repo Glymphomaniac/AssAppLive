@@ -684,10 +684,24 @@ const HomePage = () => {
   const [bgIndex, setBgIndex] = useState(0);
   
   const backgrounds = [
+    // Original darker cityscapes
     'https://images.unsplash.com/photo-1571855159518-a7274e9d2127?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
     'https://images.unsplash.com/photo-1764534161906-f08540a2d333?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
     'https://images.pexels.com/photos/36011555/pexels-photo-36011555.jpeg?auto=compress&cs=tinysrgb&w=1920',
     'https://images.unsplash.com/photo-1741742266218-4b3a46e4f3a0?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    // Dusk/sunset cityscapes - brighter tones
+    'https://images.unsplash.com/photo-1766214272421-ca9354ba2cb8?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City silhouette over water at sunset
+    'https://images.unsplash.com/photo-1769913747886-08a09aa0344c?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City skyline with colorful clouds at dusk
+    'https://images.unsplash.com/photo-1761958150538-582a52e8d1fd?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City skyline at dusk with glowing buildings
+    'https://images.unsplash.com/photo-1764605837259-fa53df647c34?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City skyline at sunset with soft clouds
+    // Golden hour/twilight cityscapes
+    'https://images.unsplash.com/photo-1766204012576-e7f22eb4c750?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Dramatic sunset over city skyline
+    'https://images.unsplash.com/photo-1770946686409-521e594f9a5b?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Sunrise over hazy cityscape
+    'https://images.unsplash.com/photo-1762017754019-012a530bf512?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Silhouette cityscape dramatic sunset
+    'https://images.unsplash.com/photo-1742201601320-7068301288ba?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City skyline silhouettes beautiful sunset
+    // Evening city lights
+    'https://images.unsplash.com/photo-1770773757363-87647c07fe6c?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Tokyo tower illuminated at night
+    'https://images.unsplash.com/photo-1768300772532-19c3a186dfaf?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City skyline night illuminated buildings
   ];
 
   useEffect(() => {
