@@ -1177,7 +1177,8 @@ const PoolPartyPage = () => {
 
 // ============== ASS RADAR PAGE ==============
 const AssRadarPage = () => {
-  const [nearbyUsers] = useState([
+  const navigate = useNavigate();
+  const [nearbyUsers, setNearbyUsers] = useState([
     { id: '1', username: 'StarGazer', tier: 'dark_star', distance: '0.5 mi', lat: 34.05, lng: -118.25, profilePic: 'S' },
     { id: '2', username: 'NightOwl', tier: 'just_the_tip', distance: '1.2 mi', lat: 34.06, lng: -118.24, profilePic: 'N' },
     { id: '3', username: 'MoonChild', tier: 'taint', distance: '2.8 mi', lat: 34.04, lng: -118.27, profilePic: 'M' },
@@ -1192,17 +1193,86 @@ const AssRadarPage = () => {
   const [smsMessage, setSmsMessage] = useState('');
   const [showMatchModal, setShowMatchModal] = useState(false);
   const [matchedUser, setMatchedUser] = useState(null);
+  const [likedUsers, setLikedUsers] = useState(new Set());
+  const [likeLoading, setLikeLoading] = useState(false);
 
   const isPremium = currentUserTier === 'just_the_tip' || currentUserTier === 'dark_star';
   const isDarkStar = currentUserTier === 'dark_star';
 
+  // Load liked users on mount
+  useEffect(() => {
+    const loadLikes = async () => {
+      try {
+        const user = JSON.parse(localStorage.getItem('assapp_user') || '{}');
+        if (user.id) {
+          const response = await axios.get(`${API}/likes/sent/${user.id}`);
+          const likedIds = new Set(response.data.map(u => u.id));
+          setLikedUsers(likedIds);
+        }
+      } catch (err) {
+        console.error('Failed to load likes:', err);
+      }
+    };
+    loadLikes();
+  }, []);
+
+  const handleLike = async (targetUser) => {
+    setLikeLoading(true);
+    try {
+      const user = JSON.parse(localStorage.getItem('assapp_user') || '{}');
+      if (!user.id) {
+        navigate('/login');
+        return;
+      }
+
+      const response = await axios.post(`${API}/likes`, {
+        liker_id: user.id,
+        liked_id: targetUser.id
+      });
+
+      setLikedUsers(prev => new Set([...prev, targetUser.id]));
+
+      if (response.data.is_match) {
+        // It's a match!
+        setMatchedUser(response.data.matched_user || targetUser);
+        setShowMatchModal(true);
+        setSelectedUser(null);
+      } else {
+        alert(`You liked ${targetUser.username}! If they like you back, it's a match!`);
+      }
+    } catch (err) {
+      if (err.response?.data?.detail === 'Already liked this user') {
+        alert('You already liked this user!');
+      } else {
+        console.error('Failed to like:', err);
+        alert('Failed to send like. Please try again.');
+      }
+    } finally {
+      setLikeLoading(false);
+    }
+  };
+
+  const handleUnlike = async (targetUser) => {
+    try {
+      const user = JSON.parse(localStorage.getItem('assapp_user') || '{}');
+      if (!user.id) return;
+
+      await axios.delete(`${API}/likes/${targetUser.id}?liker_id=${user.id}`);
+      setLikedUsers(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(targetUser.id);
+        return newSet;
+      });
+    } catch (err) {
+      console.error('Failed to unlike:', err);
+    }
+  };
+
   const handleSendChat = () => {
     if (!chatMessage.trim()) return;
-    // Simulate a match (in production, check if both users liked each other)
-    setMatchedUser(selectedUser);
-    setShowMatchModal(true);
+    // Trigger like when sending chat
+    handleLike(selectedUser);
     setChatMessage('');
-    setSelectedUser(null);
   };
 
   return (
@@ -1344,53 +1414,83 @@ const AssRadarPage = () => {
 
         {/* User list */}
         <div className="grid md:grid-cols-2 gap-3">
-          {nearbyUsers.map((user) => (
-            <motion.div
-              key={user.id}
-              whileHover={{ scale: 1.02 }}
-              data-testid={`user-${user.id}`}
-              onClick={() => isPremium && setSelectedUser(user)}
-              className={`flex items-center gap-4 p-4 bg-black/60 backdrop-blur rounded-xl border cursor-pointer transition-all ${
-                user.tier === 'dark_star' ? 'border-[#D4AF37]/50 hover:border-[#D4AF37]' : 
-                user.tier === 'just_the_tip' ? 'border-[#FF0055]/50 hover:border-[#FF0055]' : 
-                'border-white/10 hover:border-[#00F0FF]'
-              }`}
-            >
-              {isPremium ? (
-                <div className={`w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg ${
-                  user.tier === 'dark_star' ? 'bg-[#D4AF37] text-black' : 
-                  user.tier === 'just_the_tip' ? 'bg-[#FF0055] text-white' : 
-                  user.tier === 'couples' ? 'bg-[#BD00FF] text-white' :
-                  'bg-[#00F0FF] text-black'
-                }`}>
-                  {user.profilePic}
+          {nearbyUsers.map((user) => {
+            const isLiked = likedUsers.has(user.id);
+            return (
+              <motion.div
+                key={user.id}
+                whileHover={{ scale: 1.02 }}
+                data-testid={`user-${user.id}`}
+                className={`flex items-center gap-4 p-4 bg-black/60 backdrop-blur rounded-xl border transition-all ${
+                  user.tier === 'dark_star' ? 'border-[#D4AF37]/50 hover:border-[#D4AF37]' : 
+                  user.tier === 'just_the_tip' ? 'border-[#FF0055]/50 hover:border-[#FF0055]' : 
+                  'border-white/10 hover:border-[#00F0FF]'
+                }`}
+              >
+                {isPremium ? (
+                  <div className={`w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg ${
+                    user.tier === 'dark_star' ? 'bg-[#D4AF37] text-black' : 
+                    user.tier === 'just_the_tip' ? 'bg-[#FF0055] text-white' : 
+                    user.tier === 'couples' ? 'bg-[#BD00FF] text-white' :
+                    'bg-[#00F0FF] text-black'
+                  }`}>
+                    {user.profilePic}
+                  </div>
+                ) : (
+                  <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
+                    user.tier === 'dark_star' ? 'bg-[#D4AF37]/20' : 
+                    user.tier === 'just_the_tip' ? 'bg-[#FF0055]/20' : 
+                    'bg-[#00F0FF]/20'
+                  }`}>
+                    <div className={`w-4 h-4 rounded-full ${
+                      user.tier === 'dark_star' ? 'bg-[#D4AF37]' : 
+                      user.tier === 'just_the_tip' ? 'bg-[#FF0055]' : 
+                      'bg-[#00F0FF]'
+                    }`} />
+                  </div>
+                )}
+                <div className="flex-1">
+                  <p className="text-white font-semibold text-sm">{isPremium ? user.username : '???'}</p>
+                  <p className="text-white/50 text-xs">{user.distance}</p>
                 </div>
-              ) : (
-                <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
-                  user.tier === 'dark_star' ? 'bg-[#D4AF37]/20' : 
-                  user.tier === 'just_the_tip' ? 'bg-[#FF0055]/20' : 
-                  'bg-[#00F0FF]/20'
-                }`}>
-                  <div className={`w-4 h-4 rounded-full ${
-                    user.tier === 'dark_star' ? 'bg-[#D4AF37]' : 
-                    user.tier === 'just_the_tip' ? 'bg-[#FF0055]' : 
-                    'bg-[#00F0FF]'
-                  }`} />
-                </div>
-              )}
-              <div className="flex-1">
-                <p className="text-white font-semibold text-sm">{isPremium ? user.username : '???'}</p>
-                <p className="text-white/50 text-xs">{user.distance}</p>
-              </div>
-              {isPremium ? (
-                <button className="px-3 py-1.5 border border-[#00F0FF]/50 text-[#00F0FF] rounded-full text-xs hover:bg-[#00F0FF]/10 transition-colors">
-                  CHAT
-                </button>
-              ) : (
-                <span className="text-white/30 text-xs">UPGRADE TO SEE</span>
-              )}
-            </motion.div>
-          ))}
+                {isPremium ? (
+                  <div className="flex gap-2">
+                    {/* Like/Unlike Button */}
+                    <button 
+                      onClick={() => isLiked ? handleUnlike(user) : handleLike(user)}
+                      disabled={likeLoading}
+                      className={`px-3 py-1.5 rounded-full text-xs transition-colors ${
+                        isLiked 
+                          ? 'bg-[#FF0055] text-white' 
+                          : 'border border-[#FF0055]/50 text-[#FF0055] hover:bg-[#FF0055]/10'
+                      }`}
+                    >
+                      {isLiked ? '❤️ LIKED' : '♡ LIKE'}
+                    </button>
+                    {/* Chat Button */}
+                    <button 
+                      onClick={() => setSelectedUser(user)}
+                      className="px-3 py-1.5 border border-[#00F0FF]/50 text-[#00F0FF] rounded-full text-xs hover:bg-[#00F0FF]/10 transition-colors"
+                    >
+                      CHAT
+                    </button>
+                  </div>
+                ) : (
+                  <span className="text-white/30 text-xs">UPGRADE TO SEE</span>
+                )}
+              </motion.div>
+            );
+          })}
+        </div>
+
+        {/* View Matches Button */}
+        <div className="mt-6 text-center">
+          <button 
+            onClick={() => navigate('/matches')}
+            className="px-8 py-3 bg-gradient-to-r from-[#FF0055] to-[#BD00FF] text-white font-bold rounded-full hover:shadow-[0_0_20px_rgba(255,0,85,0.5)] transition-all"
+          >
+            VIEW MY MATCHES
+          </button>
         </div>
 
         {!isPremium && (
@@ -2789,24 +2889,51 @@ const SignUpPage = () => {
           </div>
         )}
 
-        {/* Google Sign-Up Button */}
-        <button
-          onClick={handleGoogleSignup}
-          data-testid="google-signup-btn"
-          className="w-full py-3 mb-6 bg-white text-black font-bold rounded-2xl flex items-center justify-center gap-3 hover:bg-gray-100 transition-all"
-        >
-          <svg className="w-5 h-5" viewBox="0 0 24 24">
-            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-          </svg>
-          Sign up with Google
-        </button>
+        {/* Social Sign-Up Buttons */}
+        <div className="space-y-3 mb-6">
+          {/* Google Sign-Up Button */}
+          <button
+            onClick={handleGoogleSignup}
+            data-testid="google-signup-btn"
+            className="w-full py-3 bg-white text-black font-bold rounded-2xl flex items-center justify-center gap-3 hover:bg-gray-100 transition-all"
+          >
+            <svg className="w-5 h-5" viewBox="0 0 24 24">
+              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+            </svg>
+            Sign up with Google
+          </button>
+          
+          {/* Facebook Sign-Up Button */}
+          <button
+            onClick={() => alert('Facebook signup coming soon! Please use Google or email for now.')}
+            data-testid="facebook-signup-btn"
+            className="w-full py-3 bg-[#1877F2] text-white font-bold rounded-2xl flex items-center justify-center gap-3 hover:bg-[#166FE5] transition-all"
+          >
+            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+            </svg>
+            Sign up with Facebook
+          </button>
+          
+          {/* Apple Sign-Up Button */}
+          <button
+            onClick={() => alert('Apple Sign In coming soon! Please use Google or email for now.')}
+            data-testid="apple-signup-btn"
+            className="w-full py-3 bg-black text-white font-bold rounded-2xl flex items-center justify-center gap-3 border border-white/30 hover:bg-white/10 transition-all"
+          >
+            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/>
+            </svg>
+            Sign up with Apple
+          </button>
+        </div>
 
         <div className="flex items-center gap-4 mb-6">
           <div className="flex-1 h-px bg-white/20"></div>
-          <span className="text-white/40 text-sm">or</span>
+          <span className="text-white/40 text-sm">or use email</span>
           <div className="flex-1 h-px bg-white/20"></div>
         </div>
 
@@ -2943,24 +3070,51 @@ const LoginPage = () => {
           </div>
         )}
 
-        {/* Google Sign-In Button */}
-        <button
-          onClick={handleGoogleLogin}
-          data-testid="google-login-btn"
-          className="w-full py-3 mb-6 bg-white text-black font-bold rounded-2xl flex items-center justify-center gap-3 hover:bg-gray-100 transition-all"
-        >
-          <svg className="w-5 h-5" viewBox="0 0 24 24">
-            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-          </svg>
-          Continue with Google
-        </button>
+        {/* Social Login Buttons */}
+        <div className="space-y-3 mb-6">
+          {/* Google Sign-In Button */}
+          <button
+            onClick={handleGoogleLogin}
+            data-testid="google-login-btn"
+            className="w-full py-3 bg-white text-black font-bold rounded-2xl flex items-center justify-center gap-3 hover:bg-gray-100 transition-all"
+          >
+            <svg className="w-5 h-5" viewBox="0 0 24 24">
+              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+            </svg>
+            Continue with Google
+          </button>
+          
+          {/* Facebook Sign-In Button */}
+          <button
+            onClick={() => alert('Facebook login coming soon! Please use Google or email for now.')}
+            data-testid="facebook-login-btn"
+            className="w-full py-3 bg-[#1877F2] text-white font-bold rounded-2xl flex items-center justify-center gap-3 hover:bg-[#166FE5] transition-all"
+          >
+            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+            </svg>
+            Continue with Facebook
+          </button>
+          
+          {/* Apple Sign-In Button */}
+          <button
+            onClick={() => alert('Apple Sign In coming soon! Please use Google or email for now.')}
+            data-testid="apple-login-btn"
+            className="w-full py-3 bg-black text-white font-bold rounded-2xl flex items-center justify-center gap-3 border border-white/30 hover:bg-white/10 transition-all"
+          >
+            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/>
+            </svg>
+            Continue with Apple
+          </button>
+        </div>
 
         <div className="flex items-center gap-4 mb-6">
           <div className="flex-1 h-px bg-white/20"></div>
-          <span className="text-white/40 text-sm">or</span>
+          <span className="text-white/40 text-sm">or use email</span>
           <div className="flex-1 h-px bg-white/20"></div>
         </div>
 
@@ -3065,6 +3219,200 @@ const AuthCallback = () => {
   );
 };
 
+// ============== MATCHES PAGE ==============
+const MatchesPage = () => {
+  const navigate = useNavigate();
+  const [matches, setMatches] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [selectedMatch, setSelectedMatch] = useState(null);
+
+  useEffect(() => {
+    fetchMatches();
+  }, []);
+
+  const fetchMatches = async () => {
+    try {
+      const user = JSON.parse(localStorage.getItem('assapp_user') || '{}');
+      if (!user.id) {
+        navigate('/login');
+        return;
+      }
+      const response = await axios.get(`${API}/matches/${user.id}`);
+      setMatches(response.data);
+    } catch (err) {
+      console.error('Failed to fetch matches:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUnmatch = async (matchId) => {
+    if (!window.confirm('Are you sure you want to unmatch?')) return;
+    try {
+      const user = JSON.parse(localStorage.getItem('assapp_user') || '{}');
+      await axios.delete(`${API}/matches/${matchId}?user_id=${user.id}`);
+      fetchMatches();
+    } catch (err) {
+      console.error('Failed to unmatch:', err);
+    }
+  };
+
+  const handleShare = (match) => {
+    setSelectedMatch(match.user);
+    setShowShareModal(true);
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#050505] flex items-center justify-center">
+        <div className="animate-spin w-12 h-12 border-4 border-[#FF0055] border-t-transparent rounded-full"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#050505] p-6 pb-32">
+      <div className="max-w-2xl mx-auto">
+        <div className="flex items-center gap-3 mb-8">
+          <Sparkles className="text-[#FF0055]" size={36} />
+          <h1 className="text-3xl font-bold text-white">
+            YOUR <span className="text-[#FF0055]">MATCHES</span>
+          </h1>
+        </div>
+
+        {matches.length === 0 ? (
+          <div className="text-center py-16">
+            <div className="text-6xl mb-4">💔</div>
+            <h2 className="text-2xl text-white/80 mb-2">No Matches Yet</h2>
+            <p className="text-white/50 mb-6">Start liking people on the Ass Radar to get matches!</p>
+            <button
+              onClick={() => navigate('/radar')}
+              className="px-8 py-3 bg-[#FF0055] text-white font-bold rounded-2xl hover:shadow-[0_0_20px_rgba(255,0,85,0.5)] transition-all"
+            >
+              GO TO RADAR
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {matches.map((match) => (
+              <motion.div
+                key={match.match_id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="bg-white/5 border border-[#FF0055]/30 rounded-2xl p-4 flex items-center gap-4"
+              >
+                {/* Profile Pic */}
+                <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#FF0055]/30 to-[#BD00FF]/30 flex items-center justify-center overflow-hidden">
+                  {match.user?.profile_pic ? (
+                    <img src={match.user.profile_pic} alt={match.user.username} className="w-full h-full object-cover" />
+                  ) : (
+                    <User size={32} className="text-white/50" />
+                  )}
+                </div>
+                
+                {/* Info */}
+                <div className="flex-1">
+                  <h3 className="text-white font-bold text-lg">{match.user?.username}</h3>
+                  <p className="text-white/50 text-sm">
+                    Matched {new Date(match.matched_at).toLocaleDateString()}
+                  </p>
+                  {match.user?.tier === 'dark_star_verified' && (
+                    <span className="inline-flex items-center gap-1 text-[#D4AF37] text-xs">
+                      <Crown size={12} /> Dark Star Verified
+                    </span>
+                  )}
+                </div>
+                
+                {/* Actions */}
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => handleShare(match)}
+                    className="p-3 bg-[#FF0055]/20 text-[#FF0055] rounded-xl hover:bg-[#FF0055]/30 transition-colors"
+                    title="Share Match"
+                  >
+                    <Share2 size={20} />
+                  </button>
+                  <button
+                    onClick={() => navigate('/chat')}
+                    className="p-3 bg-[#00F0FF]/20 text-[#00F0FF] rounded-xl hover:bg-[#00F0FF]/30 transition-colors"
+                    title="Message"
+                  >
+                    <MessageCircle size={20} />
+                  </button>
+                  <button
+                    onClick={() => handleUnmatch(match.match_id)}
+                    className="p-3 bg-white/10 text-white/50 rounded-xl hover:bg-white/20 hover:text-white transition-colors"
+                    title="Unmatch"
+                  >
+                    <X size={20} />
+                  </button>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Share Modal */}
+      {showShareModal && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className="fixed inset-0 bg-black/90 z-[100] flex items-center justify-center p-4"
+          onClick={() => setShowShareModal(false)}
+        >
+          <motion.div
+            initial={{ scale: 0.8, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            className="bg-gradient-to-br from-[#1a0a1a] to-[#0a0505] border border-[#FF0055]/50 rounded-3xl p-8 w-full max-w-md text-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="text-6xl mb-4">🔥</div>
+            <h2 className="text-3xl font-bold text-white mb-2">SHARE YOUR MATCH!</h2>
+            <p className="text-[#FF0055] text-xl mb-6">
+              You matched with <span className="font-bold">{selectedMatch?.username}</span>!
+            </p>
+            
+            <div className="space-y-3 mb-6">
+              <button
+                onClick={() => { window.open('https://instagram.com', '_blank'); }}
+                className="w-full py-4 bg-gradient-to-r from-[#833AB4] via-[#FD1D1D] to-[#F77737] text-white font-bold rounded-2xl flex items-center justify-center gap-3"
+              >
+                <Instagram size={24} />
+                Share on Instagram
+              </button>
+              
+              <button
+                onClick={async () => {
+                  if (navigator.share) {
+                    await navigator.share({
+                      title: 'New Match on ASSAPP!',
+                      text: `I matched with ${selectedMatch?.username} on ASSAPP!`,
+                      url: 'https://assapp.world'
+                    });
+                  } else {
+                    navigator.clipboard.writeText('I matched on ASSAPP! https://assapp.world');
+                    alert('Link copied!');
+                  }
+                }}
+                className="w-full py-4 bg-[#FF0055] text-white font-bold rounded-2xl flex items-center justify-center gap-3"
+              >
+                <Share2 size={24} />
+                Share Link
+              </button>
+            </div>
+            
+            <button onClick={() => setShowShareModal(false)} className="text-white/50 hover:text-white">
+              Close
+            </button>
+          </motion.div>
+        </motion.div>
+      )}
+    </div>
+  );
+};
+
 function App() {
   const location = useLocation();
 
@@ -3088,6 +3436,7 @@ function App() {
         <Route path="/theater" element={<TheaterPage />} />
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/matches" element={<MatchesPage />} />
         <Route path="/admin" element={<AdminDashboard />} />
         <Route path="/terms" element={<TermsPage />} />
       </Routes>

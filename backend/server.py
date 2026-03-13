@@ -282,6 +282,354 @@ async def logout(request: Request, response: Response):
     response.delete_cookie(key="session_token", path="/", secure=True, samesite="none")
     return {"message": "Logged out successfully"}
 
+# ============== FACEBOOK OAUTH ==============
+# Note: Facebook OAuth requires a Facebook App ID and Secret
+# For now, this creates a placeholder that redirects to signup
+
+FACEBOOK_APP_ID = os.environ.get('FACEBOOK_APP_ID', '')
+FACEBOOK_APP_SECRET = os.environ.get('FACEBOOK_APP_SECRET', '')
+
+@api_router.get("/auth/facebook/login")
+async def facebook_login(redirect_uri: str):
+    """Initiate Facebook OAuth flow"""
+    if not FACEBOOK_APP_ID:
+        # If no Facebook app configured, redirect to regular signup with message
+        raise HTTPException(
+            status_code=501, 
+            detail="Facebook login coming soon! Please use Google or email signup."
+        )
+    
+    # Facebook OAuth URL
+    fb_auth_url = (
+        f"https://www.facebook.com/v18.0/dialog/oauth?"
+        f"client_id={FACEBOOK_APP_ID}"
+        f"&redirect_uri={redirect_uri}"
+        f"&scope=email,public_profile"
+        f"&state={redirect_uri}"
+    )
+    return {"redirect_url": fb_auth_url}
+
+@api_router.post("/auth/facebook/callback")
+async def facebook_callback(request: Request, response: Response):
+    """Handle Facebook OAuth callback"""
+    try:
+        body = await request.json()
+        code = body.get("code")
+        redirect_uri = body.get("redirect_uri")
+        
+        if not code or not FACEBOOK_APP_ID:
+            raise HTTPException(status_code=400, detail="Invalid callback")
+        
+        # Exchange code for access token
+        async with httpx.AsyncClient() as client:
+            token_response = await client.get(
+                "https://graph.facebook.com/v18.0/oauth/access_token",
+                params={
+                    "client_id": FACEBOOK_APP_ID,
+                    "client_secret": FACEBOOK_APP_SECRET,
+                    "redirect_uri": redirect_uri,
+                    "code": code
+                }
+            )
+            
+            if token_response.status_code != 200:
+                raise HTTPException(status_code=401, detail="Failed to get Facebook token")
+            
+            token_data = token_response.json()
+            access_token = token_data.get("access_token")
+            
+            # Get user info
+            user_response = await client.get(
+                "https://graph.facebook.com/me",
+                params={
+                    "fields": "id,name,email,picture.type(large)",
+                    "access_token": access_token
+                }
+            )
+            
+            if user_response.status_code != 200:
+                raise HTTPException(status_code=401, detail="Failed to get Facebook user info")
+            
+            fb_user = user_response.json()
+        
+        email = fb_user.get("email")
+        picture = fb_user.get("picture", {}).get("data", {}).get("url", "")
+        
+        if not email:
+            raise HTTPException(status_code=400, detail="Email not provided by Facebook")
+        
+        # Create or update user (same as Google flow)
+        existing_user = await db.users.find_one({"email": email}, {"_id": 0})
+        
+        if existing_user:
+            user_id = existing_user.get("id")
+            await db.users.update_one(
+                {"email": email},
+                {"$set": {
+                    "profile_pic": picture if not existing_user.get("profile_pic") else existing_user.get("profile_pic"),
+                    "oauth_provider": "facebook"
+                }}
+            )
+        else:
+            user_id = str(uuid.uuid4())
+            username = email.split("@")[0]
+            
+            username_exists = await db.users.find_one({"username": username})
+            if username_exists:
+                username = f"{username}_{str(uuid.uuid4())[:6]}"
+            
+            new_user = {
+                "id": user_id,
+                "username": username,
+                "email": email,
+                "tier": "taint",
+                "bio": "",
+                "profile_pic": picture,
+                "gallery": [],
+                "videos": [],
+                "reputation_score": 50.0,
+                "total_ratings": 0,
+                "location": None,
+                "oauth_provider": "facebook",
+                "created_at": datetime.now(timezone.utc).isoformat()
+            }
+            await db.users.insert_one(new_user)
+            existing_user = new_user
+            asyncio.create_task(send_welcome_email(email, username))
+        
+        # Store session
+        session_token = str(uuid.uuid4())
+        expires_at = datetime.now(timezone.utc) + timedelta(days=7)
+        await db.user_sessions.delete_many({"user_id": existing_user.get("id")})
+        await db.user_sessions.insert_one({
+            "user_id": existing_user.get("id"),
+            "session_token": session_token,
+            "expires_at": expires_at.isoformat(),
+            "created_at": datetime.now(timezone.utc).isoformat()
+        })
+        
+        response.set_cookie(
+            key="session_token",
+            value=session_token,
+            httponly=True,
+            secure=True,
+            samesite="none",
+            path="/",
+            max_age=7 * 24 * 60 * 60
+        )
+        
+        user_response = {k: v for k, v in existing_user.items() if k not in ["password", "_id"]}
+        return {"user": user_response, "message": "Login successful"}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Facebook OAuth error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Authentication failed")
+
+# ============== APPLE SIGN IN ==============
+# Note: Apple Sign In requires Apple Developer credentials
+# For now, this creates a placeholder
+
+APPLE_CLIENT_ID = os.environ.get('APPLE_CLIENT_ID', '')
+APPLE_TEAM_ID = os.environ.get('APPLE_TEAM_ID', '')
+APPLE_KEY_ID = os.environ.get('APPLE_KEY_ID', '')
+
+@api_router.get("/auth/apple/login")
+async def apple_login(redirect_uri: str):
+    """Initiate Apple Sign In flow"""
+    if not APPLE_CLIENT_ID:
+        raise HTTPException(
+            status_code=501, 
+            detail="Apple Sign In coming soon! Please use Google or email signup."
+        )
+    
+    # Apple OAuth URL
+    apple_auth_url = (
+        f"https://appleid.apple.com/auth/authorize?"
+        f"client_id={APPLE_CLIENT_ID}"
+        f"&redirect_uri={redirect_uri}"
+        f"&response_type=code id_token"
+        f"&scope=name email"
+        f"&response_mode=form_post"
+    )
+    return {"redirect_url": apple_auth_url}
+
+@api_router.post("/auth/apple/callback")
+async def apple_callback(request: Request, response: Response):
+    """Handle Apple Sign In callback"""
+    # Apple Sign In implementation would go here
+    # Requires JWT token verification with Apple's public keys
+    raise HTTPException(
+        status_code=501, 
+        detail="Apple Sign In callback not yet implemented"
+    )
+
+# ============== MATCHING SYSTEM ==============
+
+class LikeCreate(BaseModel):
+    liker_id: str
+    liked_id: str
+
+class Match(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user1_id: str
+    user2_id: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+@api_router.post("/likes")
+async def like_user(input: LikeCreate):
+    """Like a user - creates a match if mutual"""
+    liker_id = input.liker_id
+    liked_id = input.liked_id
+    
+    if liker_id == liked_id:
+        raise HTTPException(status_code=400, detail="Cannot like yourself")
+    
+    # Check if already liked
+    existing_like = await db.likes.find_one({
+        "liker_id": liker_id,
+        "liked_id": liked_id
+    })
+    
+    if existing_like:
+        raise HTTPException(status_code=400, detail="Already liked this user")
+    
+    # Store the like
+    like_doc = {
+        "id": str(uuid.uuid4()),
+        "liker_id": liker_id,
+        "liked_id": liked_id,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.likes.insert_one(like_doc)
+    
+    # Check for mutual like (match)
+    mutual_like = await db.likes.find_one({
+        "liker_id": liked_id,
+        "liked_id": liker_id
+    })
+    
+    if mutual_like:
+        # Create a match!
+        match_doc = {
+            "id": str(uuid.uuid4()),
+            "user1_id": min(liker_id, liked_id),  # Consistent ordering
+            "user2_id": max(liker_id, liked_id),
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        
+        # Check if match already exists
+        existing_match = await db.matches.find_one({
+            "user1_id": match_doc["user1_id"],
+            "user2_id": match_doc["user2_id"]
+        })
+        
+        if not existing_match:
+            await db.matches.insert_one(match_doc)
+            
+            # Get matched user details for response
+            matched_user = await db.users.find_one({"id": liked_id}, {"_id": 0, "password": 0})
+            
+            return {
+                "message": "It's a match!",
+                "is_match": True,
+                "match_id": match_doc["id"],
+                "matched_user": matched_user
+            }
+    
+    return {"message": "Like sent", "is_match": False}
+
+@api_router.delete("/likes/{liked_id}")
+async def unlike_user(liked_id: str, liker_id: str):
+    """Remove a like"""
+    result = await db.likes.delete_one({
+        "liker_id": liker_id,
+        "liked_id": liked_id
+    })
+    
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Like not found")
+    
+    return {"message": "Like removed"}
+
+@api_router.get("/likes/sent/{user_id}")
+async def get_sent_likes(user_id: str):
+    """Get all users this user has liked"""
+    likes = await db.likes.find({"liker_id": user_id}, {"_id": 0}).to_list(100)
+    liked_user_ids = [like["liked_id"] for like in likes]
+    
+    if liked_user_ids:
+        users = await db.users.find(
+            {"id": {"$in": liked_user_ids}}, 
+            {"_id": 0, "password": 0}
+        ).to_list(100)
+        return users
+    return []
+
+@api_router.get("/likes/received/{user_id}")
+async def get_received_likes(user_id: str):
+    """Get all users who have liked this user"""
+    likes = await db.likes.find({"liked_id": user_id}, {"_id": 0}).to_list(100)
+    liker_ids = [like["liker_id"] for like in likes]
+    
+    if liker_ids:
+        users = await db.users.find(
+            {"id": {"$in": liker_ids}}, 
+            {"_id": 0, "password": 0}
+        ).to_list(100)
+        return users
+    return []
+
+@api_router.get("/matches/{user_id}")
+async def get_user_matches(user_id: str):
+    """Get all matches for a user"""
+    matches = await db.matches.find({
+        "$or": [
+            {"user1_id": user_id},
+            {"user2_id": user_id}
+        ]
+    }, {"_id": 0}).to_list(100)
+    
+    # Get the other user's details for each match
+    result = []
+    for match in matches:
+        other_user_id = match["user2_id"] if match["user1_id"] == user_id else match["user1_id"]
+        other_user = await db.users.find_one({"id": other_user_id}, {"_id": 0, "password": 0})
+        if other_user:
+            result.append({
+                "match_id": match["id"],
+                "matched_at": match["created_at"],
+                "user": other_user
+            })
+    
+    return result
+
+@api_router.delete("/matches/{match_id}")
+async def unmatch(match_id: str, user_id: str):
+    """Remove a match (unmatch)"""
+    match = await db.matches.find_one({"id": match_id}, {"_id": 0})
+    
+    if not match:
+        raise HTTPException(status_code=404, detail="Match not found")
+    
+    # Verify user is part of this match
+    if user_id not in [match["user1_id"], match["user2_id"]]:
+        raise HTTPException(status_code=403, detail="Not authorized to unmatch")
+    
+    # Delete the match
+    await db.matches.delete_one({"id": match_id})
+    
+    # Also delete the likes between these users
+    await db.likes.delete_many({
+        "$or": [
+            {"liker_id": match["user1_id"], "liked_id": match["user2_id"]},
+            {"liker_id": match["user2_id"], "liked_id": match["user1_id"]}
+        ]
+    })
+    
+    return {"message": "Unmatched successfully"}
+
 # ============== INCOMPLETE PROFILE CHECK ==============
 
 @api_router.post("/users/{user_id}/send-completion-reminder")
