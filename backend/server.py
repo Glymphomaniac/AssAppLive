@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, UploadFile, File
+from fastapi import FastAPI, APIRouter, HTTPException, UploadFile, File, Request, Response
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,6 +6,7 @@ import os
 import logging
 import asyncio
 import resend
+import httpx
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Optional
@@ -77,6 +78,262 @@ async def send_welcome_email(to_email: str, username: str):
     except Exception as e:
         logging.error(f"Failed to send welcome email to {to_email}: {str(e)}")
         return False
+
+# Email: Complete Registration Reminder
+async def send_complete_registration_email(to_email: str, username: str):
+    """Send reminder email to user with incomplete profile"""
+    try:
+        html_content = f"""
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #050505; padding: 40px; border-radius: 20px;">
+            <div style="text-align: center; margin-bottom: 30px;">
+                <h1 style="color: #FF0055; font-size: 36px; margin: 0;">ASS APP LIVE</h1>
+                <p style="color: #00F0FF; font-size: 14px; letter-spacing: 2px;">COMPLETE YOUR PROFILE</p>
+            </div>
+            
+            <div style="background: rgba(255,255,255,0.05); border-radius: 15px; padding: 30px; margin-bottom: 20px;">
+                <h2 style="color: #D4AF37; margin-top: 0;">Hey {username}!</h2>
+                <p style="color: #ffffff; line-height: 1.6;">
+                    We noticed your profile isn't complete yet. Complete your profile to unlock the full ASS App Live experience!
+                </p>
+                <p style="color: #ffffff; line-height: 1.6;">
+                    <strong style="color: #00F0FF;">What you're missing out on:</strong><br>
+                    - Get discovered by other members<br>
+                    - Join the Ass Radar<br>
+                    - Apply for Dark Star Verified<br>
+                    - Get invited to exclusive Pool Parties
+                </p>
+            </div>
+            
+            <div style="text-align: center; margin-top: 30px;">
+                <a href="https://assapp.world/profile" style="display: inline-block; background: #FF0055; color: white; padding: 15px 40px; text-decoration: none; border-radius: 30px; font-weight: bold;">COMPLETE MY PROFILE</a>
+            </div>
+            
+            <p style="color: #666; font-size: 12px; text-align: center; margin-top: 30px;">
+                2024 ASS App Live. All rights reserved.
+            </p>
+        </div>
+        """
+        
+        params = {
+            "from": SENDER_EMAIL,
+            "to": [to_email],
+            "subject": f"Complete your ASS App Live profile, {username}!",
+            "html": html_content
+        }
+        
+        email = await asyncio.to_thread(resend.Emails.send, params)
+        logging.info(f"Complete registration email sent to {to_email}, id: {email.get('id')}")
+        return True
+    except Exception as e:
+        logging.error(f"Failed to send complete registration email to {to_email}: {str(e)}")
+        return False
+
+# ============== GOOGLE OAUTH ==============
+
+EMERGENT_AUTH_URL = "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data"
+
+@api_router.post("/auth/google/session")
+async def process_google_session(request: Request, response: Response):
+    """Exchange session_id from Emergent OAuth for user data and set cookie"""
+    try:
+        body = await request.json()
+        session_id = body.get("session_id")
+        
+        if not session_id:
+            raise HTTPException(status_code=400, detail="session_id is required")
+        
+        # Call Emergent Auth to get user data
+        async with httpx.AsyncClient() as client:
+            auth_response = await client.get(
+                EMERGENT_AUTH_URL,
+                headers={"X-Session-ID": session_id}
+            )
+            
+            if auth_response.status_code != 200:
+                raise HTTPException(status_code=401, detail="Invalid session")
+            
+            user_data = auth_response.json()
+        
+        email = user_data.get("email")
+        picture = user_data.get("picture", "")
+        session_token = user_data.get("session_token")
+        
+        if not email or not session_token:
+            raise HTTPException(status_code=400, detail="Invalid user data from OAuth")
+        
+        # Check if user exists
+        existing_user = await db.users.find_one({"email": email}, {"_id": 0})
+        
+        if existing_user:
+            # Update existing user with latest OAuth data
+            user_id = existing_user.get("id")
+            await db.users.update_one(
+                {"email": email},
+                {"$set": {
+                    "profile_pic": picture if not existing_user.get("profile_pic") else existing_user.get("profile_pic"),
+                    "oauth_provider": "google"
+                }}
+            )
+        else:
+            # Create new user from OAuth
+            user_id = str(uuid.uuid4())
+            username = email.split("@")[0]  # Use email prefix as username
+            
+            # Check for username collision
+            username_exists = await db.users.find_one({"username": username})
+            if username_exists:
+                username = f"{username}_{str(uuid.uuid4())[:6]}"
+            
+            new_user = {
+                "id": user_id,
+                "username": username,
+                "email": email,
+                "tier": "taint",
+                "bio": "",
+                "profile_pic": picture,
+                "gallery": [],
+                "videos": [],
+                "reputation_score": 50.0,
+                "total_ratings": 0,
+                "location": None,
+                "oauth_provider": "google",
+                "created_at": datetime.now(timezone.utc).isoformat()
+            }
+            await db.users.insert_one(new_user)
+            existing_user = new_user
+            
+            # Send welcome email (non-blocking)
+            asyncio.create_task(send_welcome_email(email, username))
+        
+        # Store session
+        expires_at = datetime.now(timezone.utc) + timedelta(days=7)
+        await db.user_sessions.delete_many({"user_id": existing_user.get("id")})  # Clear old sessions
+        await db.user_sessions.insert_one({
+            "user_id": existing_user.get("id"),
+            "session_token": session_token,
+            "expires_at": expires_at.isoformat(),
+            "created_at": datetime.now(timezone.utc).isoformat()
+        })
+        
+        # Set httpOnly cookie
+        response.set_cookie(
+            key="session_token",
+            value=session_token,
+            httponly=True,
+            secure=True,
+            samesite="none",
+            path="/",
+            max_age=7 * 24 * 60 * 60  # 7 days
+        )
+        
+        # Return user data (exclude sensitive fields)
+        user_response = {k: v for k, v in existing_user.items() if k not in ["password", "_id"]}
+        return {"user": user_response, "message": "Login successful"}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Google OAuth error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Authentication failed")
+
+@api_router.get("/auth/me")
+async def get_current_user(request: Request):
+    """Get current user from session token"""
+    # Check cookie first, then Authorization header
+    session_token = request.cookies.get("session_token")
+    
+    if not session_token:
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            session_token = auth_header[7:]
+    
+    if not session_token:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    # Find session
+    session = await db.user_sessions.find_one({"session_token": session_token}, {"_id": 0})
+    if not session:
+        raise HTTPException(status_code=401, detail="Invalid session")
+    
+    # Check expiry
+    expires_at = session.get("expires_at")
+    if isinstance(expires_at, str):
+        expires_at = datetime.fromisoformat(expires_at)
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if expires_at < datetime.now(timezone.utc):
+        raise HTTPException(status_code=401, detail="Session expired")
+    
+    # Get user
+    user = await db.users.find_one({"id": session.get("user_id")}, {"_id": 0, "password": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    return user
+
+@api_router.post("/auth/logout")
+async def logout(request: Request, response: Response):
+    """Logout user by clearing session"""
+    session_token = request.cookies.get("session_token")
+    
+    if session_token:
+        await db.user_sessions.delete_many({"session_token": session_token})
+    
+    response.delete_cookie(key="session_token", path="/", secure=True, samesite="none")
+    return {"message": "Logged out successfully"}
+
+# ============== INCOMPLETE PROFILE CHECK ==============
+
+@api_router.post("/users/{user_id}/send-completion-reminder")
+async def send_completion_reminder(user_id: str):
+    """Send completion reminder email to user with incomplete profile"""
+    user = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Check if profile is incomplete
+    is_incomplete = (
+        not user.get("profile_pic") or
+        not user.get("bio") or
+        len(user.get("gallery", [])) == 0
+    )
+    
+    if not is_incomplete:
+        return {"message": "Profile is complete", "sent": False}
+    
+    # Send reminder email
+    success = await send_complete_registration_email(user.get("email"), user.get("username"))
+    return {"message": "Reminder sent" if success else "Failed to send", "sent": success}
+
+@api_router.get("/admin/incomplete-profiles")
+async def get_incomplete_profiles():
+    """Get all users with incomplete profiles (for admin batch email)"""
+    users = await db.users.find({
+        "$or": [
+            {"profile_pic": None},
+            {"profile_pic": ""},
+            {"bio": None},
+            {"bio": ""},
+            {"gallery": {"$size": 0}}
+        ]
+    }, {"_id": 0, "password": 0}).to_list(500)
+    return users
+
+@api_router.post("/admin/send-bulk-completion-reminders")
+async def send_bulk_completion_reminders():
+    """Send completion reminders to all users with incomplete profiles"""
+    users = await get_incomplete_profiles()
+    sent_count = 0
+    
+    for user in users:
+        try:
+            success = await send_complete_registration_email(user.get("email"), user.get("username"))
+            if success:
+                sent_count += 1
+        except Exception as e:
+            logging.error(f"Failed to send reminder to {user.get('email')}: {str(e)}")
+    
+    return {"message": f"Sent {sent_count} reminders", "total_incomplete": len(users), "sent": sent_count}
 
 # ============== MODELS ==============
 
@@ -248,20 +505,10 @@ async def admin_delete_user(user_id: str):
         raise HTTPException(status_code=404, detail="User not found")
     return {"message": "User deleted"}
 
-# Dark Star Applications
-class DarkStarApplication(BaseModel):
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    user_id: Optional[str] = None
-    username: Optional[str] = None
-    email: Optional[str] = None
-    photo: str
-    status: str = "pending"  # pending, approved, denied
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    reviewed_at: Optional[datetime] = None
-
-@api_router.post("/darkstar/apply")
-async def apply_darkstar(photo: str, email: str = None):
-    # Get user from localStorage (sent from frontend)
+# Dark Star Applications (Admin version - simple endpoint for admin use)
+@api_router.post("/darkstar/apply-simple")
+async def apply_darkstar_simple(photo: str, email: str = None):
+    # Simple endpoint for admin/basic Dark Star applications
     app = {
         "id": str(uuid.uuid4()),
         "photo": photo,

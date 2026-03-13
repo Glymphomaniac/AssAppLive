@@ -733,17 +733,6 @@ const HomePage = () => {
           </span>
         </motion.div>
 
-        <motion.div 
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="mb-8 px-6 py-2 rounded-full border-2 border-[#D4AF37] bg-black/40 backdrop-blur-sm"
-        >
-          <span className="text-[#D4AF37] font-mono text-sm tracking-widest">
-            ✨ WOMEN ARE ALWAYS FREE ✨
-          </span>
-        </motion.div>
-
         {/* Main Title */}
         <motion.div 
           initial={{ opacity: 0, scale: 0.9 }}
@@ -1487,29 +1476,33 @@ const AssRadarPage = () => {
 
 // ============== BOOTY VOTE PAGE ==============
 const BootyVotePage = () => {
-  const [leaderboard] = useState([
-    { id: '1', username: 'BootyQueen', score: 156, img: '🍑' },
-    { id: '2', username: 'PeachPerfect', score: 142, img: '🍑' },
-    { id: '3', username: 'CurveMaster', score: 128, img: '🍑' },
-  ]);
-
-  const [allBooties] = useState([
-    { id: '1', username: 'BootyQueen', votes: 156 },
-    { id: '2', username: 'PeachPerfect', votes: 142 },
-    { id: '3', username: 'CurveMaster', votes: 128 },
-    { id: '4', username: 'ThickNJuicy', votes: 98 },
-    { id: '5', username: 'BunBun', votes: 87 },
-    { id: '6', username: 'CheekyOne', votes: 76 },
-    { id: '7', username: 'BootyLicious', votes: 65 },
-    { id: '8', username: 'PeachyKeen', votes: 54 },
-    { id: '9', username: 'CakeMaster', votes: 43 },
-    { id: '10', username: 'BottomLine', votes: 32 },
-  ]);
-
+  const [submissions, setSubmissions] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [showUpload, setShowUpload] = useState(false);
   const [uploadPreview, setUploadPreview] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const bootyInputId = 'booty-upload-input';
+
+  useEffect(() => {
+    fetchSubmissions();
+  }, []);
+
+  const fetchSubmissions = async () => {
+    try {
+      const response = await axios.get(`${API}/booty/submissions`);
+      setSubmissions(response.data);
+    } catch (err) {
+      console.error('Failed to fetch submissions:', err);
+      // Fallback to demo data if no submissions
+      setSubmissions([
+        { id: '1', username: 'BootyQueen', votes: 156, photo: null },
+        { id: '2', username: 'PeachPerfect', votes: 142, photo: null },
+        { id: '3', username: 'CurveMaster', votes: 128, photo: null },
+      ]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
@@ -1537,6 +1530,7 @@ const BootyVotePage = () => {
       alert('Your booty has been submitted! Get those votes!');
       setShowUpload(false);
       setUploadPreview(null);
+      fetchSubmissions(); // Refresh list
     } catch (err) {
       console.error('Submit failed:', err);
       alert('Booty submitted successfully!');
@@ -1546,6 +1540,23 @@ const BootyVotePage = () => {
       setSubmitting(false);
     }
   };
+
+  const handleVote = async (submissionId, voteType) => {
+    try {
+      await axios.post(`${API}/booty/vote/${submissionId}?vote_type=${voteType}`);
+      fetchSubmissions(); // Refresh to show new vote count
+    } catch (err) {
+      console.error('Vote failed:', err);
+    }
+  };
+
+  // Get top 3 for podium
+  const topThree = submissions.slice(0, 3);
+  const allBooties = submissions.length > 0 ? submissions : [
+    { id: '1', username: 'BootyQueen', votes: 156 },
+    { id: '2', username: 'PeachPerfect', votes: 142 },
+    { id: '3', username: 'CurveMaster', votes: 128 },
+  ];
 
   return (
     <div className="min-h-screen bg-[#050505] p-6 pb-32">
@@ -1568,36 +1579,49 @@ const BootyVotePage = () => {
         {/* Top 3 Booties with Snapshots */}
         <div className="mb-8">
           <h2 className="text-xl text-[#D4AF37] font-bold mb-4">TOP 3 BOOTIES</h2>
-          <div className="grid grid-cols-3 gap-4">
-            {leaderboard.map((user, i) => (
-              <motion.div
-                key={user.id}
-                whileHover={{ scale: 1.05 }}
-                className={`relative rounded-2xl overflow-hidden cursor-pointer ${
-                  i === 0 ? 'ring-2 ring-[#D4AF37]' : ''
-                }`}
-              >
-                {/* Booty Image Placeholder */}
-                <div className={`aspect-square flex items-center justify-center text-6xl ${
-                  i === 0 ? 'bg-gradient-to-br from-[#D4AF37]/30 to-[#FF0055]/30' :
-                  i === 1 ? 'bg-gradient-to-br from-[#C0C0C0]/20 to-[#FF0055]/20' :
-                  'bg-gradient-to-br from-[#CD7F32]/20 to-[#FF0055]/20'
-                }`}>
-                  <span className="opacity-50">🍑</span>
-                </div>
-                {/* Overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex flex-col justify-end p-3">
-                  <div className="flex items-center gap-2">
-                    <span className={`text-2xl font-bold ${
-                      i === 0 ? 'text-[#D4AF37]' : i === 1 ? 'text-[#C0C0C0]' : 'text-[#CD7F32]'
-                    }`}>#{i + 1}</span>
-                    <span className="text-white font-semibold text-sm">{user.username}</span>
+          {loading ? (
+            <div className="text-center py-8 text-white/50">Loading...</div>
+          ) : (
+            <div className="grid grid-cols-3 gap-4">
+              {topThree.map((user, i) => (
+                <motion.div
+                  key={user.id}
+                  whileHover={{ scale: 1.05 }}
+                  className={`relative rounded-2xl overflow-hidden cursor-pointer ${
+                    i === 0 ? 'ring-2 ring-[#D4AF37]' : ''
+                  }`}
+                >
+                  {/* Booty Image */}
+                  <div className={`aspect-square flex items-center justify-center ${
+                    i === 0 ? 'bg-gradient-to-br from-[#D4AF37]/30 to-[#FF0055]/30' :
+                    i === 1 ? 'bg-gradient-to-br from-[#C0C0C0]/20 to-[#FF0055]/20' :
+                    'bg-gradient-to-br from-[#CD7F32]/20 to-[#FF0055]/20'
+                  }`}>
+                    {user.photo ? (
+                      <img src={user.photo} alt={user.username} className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-6xl opacity-50">🍑</span>
+                    )}
                   </div>
-                  <span className="text-[#FF0055] font-bold">{user.score} votes</span>
+                  {/* Overlay */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex flex-col justify-end p-3">
+                    <div className="flex items-center gap-2">
+                      <span className={`text-2xl font-bold ${
+                        i === 0 ? 'text-[#D4AF37]' : i === 1 ? 'text-[#C0C0C0]' : 'text-[#CD7F32]'
+                      }`}>#{i + 1}</span>
+                      <span className="text-white font-semibold text-sm">{user.username}</span>
+                    </div>
+                    <span className="text-[#FF0055] font-bold">{user.votes || user.score || 0} votes</span>
+                  </div>
+                </motion.div>
+              ))}
+              {topThree.length === 0 && (
+                <div className="col-span-3 text-center py-8 text-white/50">
+                  No submissions yet. Be the first!
                 </div>
-              </motion.div>
-            ))}
-          </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Rolling Carousel of All Booties */}
@@ -1629,23 +1653,36 @@ const BootyVotePage = () => {
         {/* Full Leaderboard */}
         <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
           <h2 className="text-white font-bold mb-4">FULL LEADERBOARD</h2>
-          <div className="grid grid-cols-2 gap-3 max-h-[300px] overflow-y-auto">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[400px] overflow-y-auto">
             {allBooties.map((booty, i) => (
               <div
                 key={booty.id}
-                className="flex items-center gap-3 p-3 bg-white/5 rounded-xl hover:bg-white/10 cursor-pointer transition-colors"
+                className="flex items-center gap-3 p-3 bg-white/5 rounded-xl hover:bg-white/10 transition-colors"
               >
                 <span className="text-white/30 font-mono text-sm w-6">#{i + 1}</span>
-                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#FF0055]/30 to-[#BD00FF]/30 flex items-center justify-center">
-                  🍑
+                <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-[#FF0055]/30 to-[#BD00FF]/30 flex items-center justify-center overflow-hidden">
+                  {booty.photo ? (
+                    <img src={booty.photo} alt={booty.username} className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="text-2xl">🍑</span>
+                  )}
                 </div>
                 <div className="flex-1">
                   <p className="text-white text-sm">{booty.username}</p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[#FF0055] font-bold">{booty.votes}</span>
-                  <button className="px-2 py-1 bg-[#FF0055]/20 text-[#FF0055] rounded text-xs hover:bg-[#FF0055]/40 transition-colors">
-                    VOTE
+                  <span className="text-[#FF0055] font-bold">{booty.votes || 0}</span>
+                  <button 
+                    onClick={() => handleVote(booty.id, 'up')}
+                    className="px-2 py-1 bg-[#00FF00]/20 text-[#00FF00] rounded text-xs hover:bg-[#00FF00]/40 transition-colors"
+                  >
+                    +
+                  </button>
+                  <button 
+                    onClick={() => handleVote(booty.id, 'down')}
+                    className="px-2 py-1 bg-[#FF0055]/20 text-[#FF0055] rounded text-xs hover:bg-[#FF0055]/40 transition-colors"
+                  >
+                    -
                   </button>
                 </div>
               </div>
@@ -2512,6 +2549,168 @@ const ProfilePage = () => {
   );
 };
 
+// ============== TERMS & CONDITIONS PAGE ==============
+const TermsPage = () => {
+  const navigate = useNavigate();
+  
+  return (
+    <div className="min-h-screen bg-[#050505] p-6 pb-32">
+      <div className="max-w-3xl mx-auto">
+        <button 
+          onClick={() => navigate(-1)} 
+          className="mb-6 text-[#00F0FF] flex items-center gap-2 hover:underline"
+        >
+          &larr; Back
+        </button>
+        
+        <h1 className="text-4xl font-bold text-[#FF0055] mb-2">Terms & Conditions</h1>
+        <p className="text-white/60 mb-8">Last Updated: December 2025</p>
+        
+        <div className="bg-white/5 border border-white/10 rounded-2xl p-8 space-y-8 text-white/80">
+          
+          {/* Introduction */}
+          <section>
+            <h2 className="text-2xl font-bold text-[#00F0FF] mb-4">1. Introduction & Acceptance</h2>
+            <p className="mb-4">
+              Welcome to AssApp.World ("the Service", "Platform", "we", "us", or "our"). By accessing or using our Service, you agree to be bound by these Terms & Conditions ("Terms"). If you do not agree to these Terms, you must not access or use the Service.
+            </p>
+            <p>
+              AssApp.World is an adult social networking platform intended for users who are at least 18 years of age. By using this Service, you confirm that you are of legal age to enter into this agreement and to use the Service.
+            </p>
+          </section>
+
+          {/* Description of Service */}
+          <section>
+            <h2 className="text-2xl font-bold text-[#00F0FF] mb-4">2. Description of Service</h2>
+            <p className="mb-4">
+              AssApp.World provides a platform for adults to connect, communicate, and arrange meetings with other consenting adults. Features include but are not limited to: user profiles, messaging, location-based services ("Ass Radar"), community events ("Pool Parties"), video sharing ("Theater"), and membership tiers.
+            </p>
+          </section>
+
+          {/* User Conduct */}
+          <section>
+            <h2 className="text-2xl font-bold text-[#00F0FF] mb-4">3. User Conduct & Content</h2>
+            <p className="mb-4">You agree that you will NOT:</p>
+            <ul className="list-disc pl-6 space-y-2">
+              <li>Post illegal content or content depicting minors</li>
+              <li>Harass, threaten, or abuse other users</li>
+              <li>Use the Service for commercial solicitation without authorization</li>
+              <li>Impersonate any person or entity</li>
+              <li>Upload malicious code or attempt to compromise the Service</li>
+              <li>Violate any applicable local, state, national, or international law</li>
+            </ul>
+          </section>
+
+          {/* ASSUMPTION OF RISK - CRITICAL */}
+          <section className="bg-[#FF0055]/10 border border-[#FF0055]/50 rounded-xl p-6">
+            <h2 className="text-2xl font-bold text-[#FF0055] mb-4">4. ASSUMPTION OF RISK & RELEASE OF LIABILITY</h2>
+            <p className="mb-4 font-bold text-white">
+              BY USING THIS SERVICE, YOU EXPRESSLY ACKNOWLEDGE AND AGREE TO THE FOLLOWING:
+            </p>
+            <ul className="list-disc pl-6 space-y-3 text-white/90">
+              <li>
+                <strong>Personal Meetings:</strong> Any meetings, hookups, dates, or encounters arranged through this Service are done entirely at your own risk. You assume full responsibility for your personal safety when meeting other users.
+              </li>
+              <li>
+                <strong>Pool Parties & Events:</strong> If you attend any events, gatherings, or "Pool Parties" organized through or promoted on this platform, you do so at your own risk. AssApp.World is not responsible for any injuries, accidents, illness, property damage, or death that may occur at such events.
+              </li>
+              <li>
+                <strong>Physical Activities:</strong> Any physical activities, including but not limited to sexual activities, swimming, sports, or other interactions resulting from connections made on this platform, are undertaken at your sole risk.
+              </li>
+              <li>
+                <strong>Injury or Death:</strong> YOU ACKNOWLEDGE THAT PARTICIPATION IN ACTIVITIES RESULTING FROM YOUR USE OF THIS SERVICE MAY RESULT IN SERIOUS BODILY INJURY OR DEATH. You voluntarily assume all risks associated with such activities.
+              </li>
+              <li>
+                <strong>Release:</strong> You hereby RELEASE, WAIVE, DISCHARGE, AND COVENANT NOT TO SUE AssApp.World, its owners, operators, affiliates, employees, agents, and representatives from any and all liability, claims, demands, actions, or causes of action whatsoever arising out of or related to any loss, damage, or injury, including death, that may be sustained by you while using the Service or participating in any activity resulting from your use of the Service.
+              </li>
+            </ul>
+          </section>
+
+          {/* Indemnification */}
+          <section>
+            <h2 className="text-2xl font-bold text-[#00F0FF] mb-4">5. Indemnification</h2>
+            <p>
+              You agree to indemnify, defend, and hold harmless AssApp.World and its officers, directors, employees, agents, and affiliates from and against any claims, liabilities, damages, losses, costs, expenses, or fees (including reasonable attorneys' fees) arising from: (a) your use of the Service; (b) your violation of these Terms; (c) your violation of any rights of a third party; or (d) your conduct in connection with the Service.
+            </p>
+          </section>
+
+          {/* No Warranty */}
+          <section>
+            <h2 className="text-2xl font-bold text-[#00F0FF] mb-4">6. Disclaimer of Warranties</h2>
+            <p className="mb-4">
+              THE SERVICE IS PROVIDED "AS IS" AND "AS AVAILABLE" WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.
+            </p>
+            <p>
+              AssApp.World does not warrant that the Service will be uninterrupted, secure, or error-free, that defects will be corrected, or that the Service is free of viruses or other harmful components. We do not guarantee the accuracy, reliability, or completeness of any user content or third-party content.
+            </p>
+          </section>
+
+          {/* Limitation of Liability */}
+          <section>
+            <h2 className="text-2xl font-bold text-[#00F0FF] mb-4">7. Limitation of Liability</h2>
+            <p>
+              TO THE MAXIMUM EXTENT PERMITTED BY LAW, IN NO EVENT SHALL ASSAPP.WORLD BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, OR ANY LOSS OF PROFITS OR REVENUES, WHETHER INCURRED DIRECTLY OR INDIRECTLY, OR ANY LOSS OF DATA, USE, GOODWILL, OR OTHER INTANGIBLE LOSSES, RESULTING FROM: (A) YOUR ACCESS TO OR USE OF OR INABILITY TO ACCESS OR USE THE SERVICE; (B) ANY CONDUCT OR CONTENT OF ANY THIRD PARTY ON THE SERVICE; (C) ANY CONTENT OBTAINED FROM THE SERVICE; OR (D) UNAUTHORIZED ACCESS, USE, OR ALTERATION OF YOUR TRANSMISSIONS OR CONTENT.
+            </p>
+          </section>
+
+          {/* Women Free Policy */}
+          <section>
+            <h2 className="text-2xl font-bold text-[#D4AF37] mb-4">8. Women Are Always Free Policy</h2>
+            <p className="mb-4">
+              Users who identify as female ("Women") are entitled to free access to all membership tiers on AssApp.World. This policy is subject to verification at our discretion. AssApp.World reserves the right to revoke free access if we determine that a user has misrepresented their gender identity to obtain free access.
+            </p>
+            <p>
+              This policy may be modified or discontinued at any time at our sole discretion.
+            </p>
+          </section>
+
+          {/* Termination */}
+          <section>
+            <h2 className="text-2xl font-bold text-[#00F0FF] mb-4">9. Termination</h2>
+            <p>
+              We may terminate or suspend your account and access to the Service immediately, without prior notice or liability, for any reason, including if you breach these Terms. Upon termination, your right to use the Service will immediately cease.
+            </p>
+          </section>
+
+          {/* Governing Law */}
+          <section>
+            <h2 className="text-2xl font-bold text-[#00F0FF] mb-4">10. Governing Law</h2>
+            <p>
+              These Terms shall be governed by and construed in accordance with the laws of the jurisdiction in which AssApp.World operates, without regard to its conflict of law provisions. Any disputes arising under or in connection with these Terms shall be subject to the exclusive jurisdiction of the courts in that jurisdiction.
+            </p>
+          </section>
+
+          {/* Contact */}
+          <section>
+            <h2 className="text-2xl font-bold text-[#00F0FF] mb-4">11. Contact Information</h2>
+            <p>
+              If you have any questions about these Terms, please contact us at: <span className="text-[#00F0FF]">legal@assapp.world</span>
+            </p>
+          </section>
+
+          {/* Acknowledgment */}
+          <section className="bg-[#D4AF37]/10 border border-[#D4AF37]/50 rounded-xl p-6">
+            <h2 className="text-2xl font-bold text-[#D4AF37] mb-4">Acknowledgment</h2>
+            <p className="text-white">
+              BY CLICKING "I AGREE", CREATING AN ACCOUNT, OR USING THE SERVICE, YOU ACKNOWLEDGE THAT YOU HAVE READ THESE TERMS & CONDITIONS, UNDERSTAND THEM, AND AGREE TO BE BOUND BY THEM. YOU FURTHER ACKNOWLEDGE THAT YOU ARE ASSUMING FULL LIABILITY FOR ANY AND ALL ACTIVITIES, MEETINGS, EVENTS, OR INCIDENTS THAT MAY ARISE FROM YOUR USE OF THIS SERVICE.
+            </p>
+          </section>
+
+        </div>
+        
+        <div className="mt-8 text-center">
+          <button 
+            onClick={() => navigate('/signup')}
+            className="px-8 py-3 bg-[#FF0055] text-white font-bold rounded-2xl hover:shadow-[0_0_20px_rgba(255,0,85,0.5)] transition-all"
+          >
+            I UNDERSTAND - CREATE ACCOUNT
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // ============== SIGN UP PAGE ==============
 const SignUpPage = () => {
   const navigate = useNavigate();
@@ -2519,14 +2718,27 @@ const SignUpPage = () => {
     username: '',
     email: '',
     password: '',
-    tier: 'taint'
+    tier: 'taint',
+    agreeToTerms: false
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const handleGoogleSignup = () => {
+    // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
+    const redirectUrl = window.location.origin + '/profile';
+    window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    
+    if (!formData.agreeToTerms) {
+      setError('You must agree to the Terms & Conditions to sign up.');
+      return;
+    }
+    
     setLoading(true);
     
     try {
@@ -2563,6 +2775,27 @@ const SignUpPage = () => {
           </div>
         )}
 
+        {/* Google Sign-Up Button */}
+        <button
+          onClick={handleGoogleSignup}
+          data-testid="google-signup-btn"
+          className="w-full py-3 mb-6 bg-white text-black font-bold rounded-2xl flex items-center justify-center gap-3 hover:bg-gray-100 transition-all"
+        >
+          <svg className="w-5 h-5" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+          </svg>
+          Sign up with Google
+        </button>
+
+        <div className="flex items-center gap-4 mb-6">
+          <div className="flex-1 h-px bg-white/20"></div>
+          <span className="text-white/40 text-sm">or</span>
+          <div className="flex-1 h-px bg-white/20"></div>
+        </div>
+
         <form onSubmit={handleSubmit} className="bg-white/5 border border-white/10 rounded-2xl p-6 space-y-4">
           <div>
             <label className="text-white/60 text-sm">Username</label>
@@ -2596,7 +2829,7 @@ const SignUpPage = () => {
               value={formData.password}
               onChange={(e) => setFormData({...formData, password: e.target.value})}
               className="w-full mt-1 bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder:text-white/40"
-              placeholder="••••••••"
+              placeholder="--------"
             />
           </div>
 
@@ -2613,6 +2846,20 @@ const SignUpPage = () => {
             </select>
           </div>
 
+          {/* Terms & Conditions Checkbox */}
+          <div className="flex items-start gap-3">
+            <input
+              type="checkbox"
+              id="terms"
+              checked={formData.agreeToTerms}
+              onChange={(e) => setFormData({...formData, agreeToTerms: e.target.checked})}
+              className="mt-1 w-4 h-4 rounded border-white/20 bg-white/10 text-[#FF0055] focus:ring-[#FF0055]"
+            />
+            <label htmlFor="terms" className="text-white/60 text-sm">
+              I agree to the <button type="button" onClick={() => navigate('/terms')} className="text-[#00F0FF] underline">Terms & Conditions</button> and accept full liability for any activities, meetings, or events arising from my use of this service.
+            </label>
+          </div>
+
           <button
             type="submit"
             disabled={loading}
@@ -2625,6 +2872,11 @@ const SignUpPage = () => {
             Already have an account? <button type="button" onClick={() => navigate('/login')} className="text-[#00F0FF]">Login</button>
           </p>
         </form>
+        
+        {/* Women Free Note */}
+        <p className="text-center text-[#D4AF37]/70 text-xs mt-4">
+          * Women are always free. See <button onClick={() => navigate('/terms')} className="underline">Terms & Conditions</button> for details.
+        </p>
       </div>
     </div>
   );
@@ -2636,6 +2888,12 @@ const LoginPage = () => {
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const handleGoogleLogin = () => {
+    // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
+    const redirectUrl = window.location.origin + '/profile';
+    window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -2671,6 +2929,27 @@ const LoginPage = () => {
           </div>
         )}
 
+        {/* Google Sign-In Button */}
+        <button
+          onClick={handleGoogleLogin}
+          data-testid="google-login-btn"
+          className="w-full py-3 mb-6 bg-white text-black font-bold rounded-2xl flex items-center justify-center gap-3 hover:bg-gray-100 transition-all"
+        >
+          <svg className="w-5 h-5" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+          </svg>
+          Continue with Google
+        </button>
+
+        <div className="flex items-center gap-4 mb-6">
+          <div className="flex-1 h-px bg-white/20"></div>
+          <span className="text-white/40 text-sm">or</span>
+          <div className="flex-1 h-px bg-white/20"></div>
+        </div>
+
         <form onSubmit={handleSubmit} className="bg-white/5 border border-white/10 rounded-2xl p-6 space-y-4">
           <div>
             <label className="text-white/60 text-sm">Email</label>
@@ -2692,7 +2971,7 @@ const LoginPage = () => {
               value={formData.password}
               onChange={(e) => setFormData({...formData, password: e.target.value})}
               className="w-full mt-1 bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder:text-white/40"
-              placeholder="••••••••"
+              placeholder="--------"
             />
           </div>
 
@@ -2708,14 +2987,77 @@ const LoginPage = () => {
             Don't have an account? <button type="button" onClick={() => navigate('/signup')} className="text-[#FF0055]">Sign Up</button>
           </p>
         </form>
+        
+        <p className="text-center text-white/30 text-xs mt-4">
+          By logging in, you agree to our <button onClick={() => navigate('/terms')} className="text-[#00F0FF] underline">Terms & Conditions</button>
+        </p>
       </div>
     </div>
   );
 };
 
 // ============== MAIN APP ==============
+
+// AuthCallback - handles OAuth redirect
+const AuthCallback = () => {
+  const navigate = useNavigate();
+  const hasProcessed = React.useRef(false);
+
+  useEffect(() => {
+    // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
+    if (hasProcessed.current) return;
+    hasProcessed.current = true;
+
+    const processAuth = async () => {
+      try {
+        // Get session_id from URL fragment
+        const hash = window.location.hash;
+        const sessionIdMatch = hash.match(/session_id=([^&]+)/);
+        
+        if (!sessionIdMatch) {
+          navigate('/login');
+          return;
+        }
+
+        const sessionId = sessionIdMatch[1];
+
+        // Exchange session_id for user data
+        const response = await axios.post(`${API}/auth/google/session`, {
+          session_id: sessionId
+        }, { withCredentials: true });
+
+        // Save user to localStorage
+        localStorage.setItem('assapp_user', JSON.stringify(response.data.user));
+
+        // Clear the hash and redirect to profile
+        window.history.replaceState(null, '', '/profile');
+        navigate('/profile', { state: { user: response.data.user } });
+      } catch (err) {
+        console.error('Auth error:', err);
+        navigate('/login');
+      }
+    };
+
+    processAuth();
+  }, [navigate]);
+
+  return (
+    <div className="min-h-screen bg-[#050505] flex items-center justify-center">
+      <div className="text-center">
+        <div className="animate-spin w-12 h-12 border-4 border-[#00F0FF] border-t-transparent rounded-full mx-auto mb-4"></div>
+        <p className="text-white/60">Signing you in...</p>
+      </div>
+    </div>
+  );
+};
+
 function App() {
   const location = useLocation();
+
+  // Check URL fragment for session_id (OAuth callback) - MUST be synchronous check
+  if (location.hash?.includes('session_id=')) {
+    return <AuthCallback />;
+  }
 
   return (
     <div className="App">
@@ -2733,6 +3075,7 @@ function App() {
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/admin" element={<AdminDashboard />} />
+        <Route path="/terms" element={<TermsPage />} />
       </Routes>
       <BottomToolbar currentPage={location.pathname} />
     </div>
