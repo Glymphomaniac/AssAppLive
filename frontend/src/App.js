@@ -707,7 +707,7 @@ const HomePage = () => {
   useEffect(() => {
     const interval = setInterval(() => {
       setBgIndex((prev) => (prev + 1) % backgrounds.length);
-    }, 8000);
+    }, 5000); // Rotate every 5 seconds
     return () => clearInterval(interval);
   }, []);
 
