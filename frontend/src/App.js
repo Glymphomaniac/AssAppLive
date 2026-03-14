@@ -3413,6 +3413,168 @@ const MatchesPage = () => {
   );
 };
 
+// ============== PRIVACY POLICY PAGE ==============
+const PrivacyPage = () => {
+  const navigate = useNavigate();
+  
+  return (
+    <div className="min-h-screen bg-[#050505] p-6 pb-32">
+      <div className="max-w-3xl mx-auto">
+        <button 
+          onClick={() => navigate(-1)} 
+          className="mb-6 text-[#00F0FF] flex items-center gap-2 hover:underline"
+        >
+          &larr; Back
+        </button>
+        
+        <h1 className="text-4xl font-bold text-[#FF0055] mb-2">Privacy Policy</h1>
+        <p className="text-white/60 mb-8">Last Updated: December 2025</p>
+        
+        <div className="bg-white/5 border border-white/10 rounded-2xl p-8 space-y-8 text-white/80">
+          
+          <section>
+            <h2 className="text-2xl font-bold text-[#00F0FF] mb-4">1. Introduction</h2>
+            <p className="mb-4">
+              ASS APP LIVE ("we", "our", or "us") operates the AssApp.World website and mobile application. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our Service.
+            </p>
+            <p>
+              By using ASS APP LIVE, you agree to the collection and use of information in accordance with this policy. We will not use or share your information except as described in this Privacy Policy.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-[#00F0FF] mb-4">2. Information We Collect</h2>
+            <h3 className="text-lg font-semibold text-white mb-2">Personal Information</h3>
+            <ul className="list-disc pl-6 space-y-2 mb-4">
+              <li>Email address</li>
+              <li>Username</li>
+              <li>Profile photos and gallery images</li>
+              <li>Bio and profile information you provide</li>
+              <li>Location data (when you use Ass Radar)</li>
+              <li>Messages and communications within the app</li>
+            </ul>
+            
+            <h3 className="text-lg font-semibold text-white mb-2">Automatically Collected Information</h3>
+            <ul className="list-disc pl-6 space-y-2">
+              <li>Device information (type, operating system)</li>
+              <li>IP address</li>
+              <li>Browser type</li>
+              <li>Usage data (pages visited, features used)</li>
+              <li>Cookies and similar tracking technologies</li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-[#00F0FF] mb-4">3. How We Use Your Information</h2>
+            <p className="mb-4">We use the collected information for:</p>
+            <ul className="list-disc pl-6 space-y-2">
+              <li>Providing and maintaining our Service</li>
+              <li>Matching you with other users</li>
+              <li>Displaying your profile to other users</li>
+              <li>Processing your applications (Dark Star, Pool Party)</li>
+              <li>Sending you notifications and updates</li>
+              <li>Improving our Service</li>
+              <li>Detecting and preventing fraud</li>
+              <li>Complying with legal obligations</li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-[#00F0FF] mb-4">4. Information Sharing</h2>
+            <p className="mb-4">We may share your information with:</p>
+            <ul className="list-disc pl-6 space-y-2">
+              <li><strong>Other Users:</strong> Your profile, photos, and location (if enabled) are visible to other users of the Service</li>
+              <li><strong>Service Providers:</strong> Third-party companies that help us operate our Service (hosting, email, analytics)</li>
+              <li><strong>Legal Requirements:</strong> When required by law or to protect our rights</li>
+              <li><strong>Business Transfers:</strong> In connection with a merger, acquisition, or sale of assets</li>
+            </ul>
+            <p className="mt-4">
+              We do <strong>NOT</strong> sell your personal information to third parties.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-[#00F0FF] mb-4">5. Data Security</h2>
+            <p>
+              We implement appropriate technical and organizational measures to protect your personal information. However, no method of transmission over the Internet is 100% secure. While we strive to protect your data, we cannot guarantee absolute security.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-[#00F0FF] mb-4">6. Your Rights</h2>
+            <p className="mb-4">You have the right to:</p>
+            <ul className="list-disc pl-6 space-y-2">
+              <li><strong>Access:</strong> Request a copy of your personal data</li>
+              <li><strong>Correction:</strong> Update or correct inaccurate data</li>
+              <li><strong>Deletion:</strong> Request deletion of your account and data</li>
+              <li><strong>Portability:</strong> Receive your data in a portable format</li>
+              <li><strong>Withdraw Consent:</strong> Opt out of marketing communications</li>
+            </ul>
+            <p className="mt-4">
+              To exercise these rights, contact us at: <span className="text-[#00F0FF]">privacy@assapp.world</span>
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-[#00F0FF] mb-4">7. Data Retention</h2>
+            <p>
+              We retain your personal information for as long as your account is active or as needed to provide you services. You may request deletion of your account at any time. Some information may be retained for legal or legitimate business purposes.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-[#00F0FF] mb-4">8. Children's Privacy</h2>
+            <p>
+              ASS APP LIVE is strictly for adults aged 18 and over. We do not knowingly collect information from anyone under 18. If we discover that a child under 18 has provided us with personal information, we will delete it immediately.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-[#00F0FF] mb-4">9. International Data Transfers</h2>
+            <p>
+              Your information may be transferred to and processed in countries other than your own. We ensure appropriate safeguards are in place to protect your information in accordance with this Privacy Policy.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-[#00F0FF] mb-4">10. Changes to This Policy</h2>
+            <p>
+              We may update this Privacy Policy from time to time. We will notify you of any changes by posting the new policy on this page and updating the "Last Updated" date. Your continued use of the Service after changes constitutes acceptance of the updated policy.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-[#00F0FF] mb-4">11. Contact Us</h2>
+            <p>
+              If you have questions about this Privacy Policy, please contact us:
+            </p>
+            <ul className="mt-4 space-y-2">
+              <li>Email: <span className="text-[#00F0FF]">privacy@assapp.world</span></li>
+              <li>Website: <span className="text-[#00F0FF]">assapp.world</span></li>
+            </ul>
+          </section>
+
+        </div>
+        
+        <div className="mt-8 flex gap-4 justify-center">
+          <button 
+            onClick={() => navigate('/terms')}
+            className="px-6 py-3 border border-[#00F0FF] text-[#00F0FF] rounded-2xl hover:bg-[#00F0FF]/10 transition-all"
+          >
+            VIEW TERMS & CONDITIONS
+          </button>
+          <button 
+            onClick={() => navigate('/signup')}
+            className="px-6 py-3 bg-[#FF0055] text-white font-bold rounded-2xl hover:shadow-[0_0_20px_rgba(255,0,85,0.5)] transition-all"
+          >
+            CREATE ACCOUNT
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 function App() {
   const location = useLocation();
 
@@ -3439,6 +3601,7 @@ function App() {
         <Route path="/matches" element={<MatchesPage />} />
         <Route path="/admin" element={<AdminDashboard />} />
         <Route path="/terms" element={<TermsPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
       </Routes>
       <BottomToolbar currentPage={location.pathname} />
     </div>
