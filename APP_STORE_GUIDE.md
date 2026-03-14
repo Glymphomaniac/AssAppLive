@@ -55,7 +55,7 @@ Click "Package for stores" and download both Android and iOS packages.
    - App icon (512x512)
    - Feature graphic (1024x500)
    - Screenshots (min 2, max 8)
-6. Set content rating: **Adults only 18+**
+6. Set content rating: **Adults only 21+**
 7. Submit for review
 
 ### Content Rating Questionnaire
@@ -119,7 +119,7 @@ Click "Package for stores" and download both Android and iOS packages.
 
 ### Short Description (80 chars)
 ```
-Connect, match & meet! The ultimate adult social app for everyone. 18+
+Connect, match & meet! The ultimate adult social app for everyone. 21+
 ```
 
 ### Full Description
@@ -146,7 +146,7 @@ MEMBERSHIP TIERS:
 - Just the Tip (Premium features)
 - Dark Star Verified (All access)
 
-18+ ONLY - Adult content. By downloading, you confirm you are of legal age.
+21+ ONLY - Adult content. By downloading, you confirm you are of legal age.
 
 Connect with us:
 Website: assapp.world

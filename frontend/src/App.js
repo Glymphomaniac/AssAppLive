@@ -2689,7 +2689,7 @@ const TermsPage = () => {
               Welcome to AssApp.World ("the Service", "Platform", "we", "us", or "our"). By accessing or using our Service, you agree to be bound by these Terms & Conditions ("Terms"). If you do not agree to these Terms, you must not access or use the Service.
             </p>
             <p>
-              AssApp.World is an adult social networking platform intended for users who are at least 18 years of age. By using this Service, you confirm that you are of legal age to enter into this agreement and to use the Service.
+              AssApp.World is an adult social networking platform intended for users who are at least 21 years of age. By using this Service, you confirm that you are of legal age to enter into this agreement and to use the Service.
             </p>
           </section>
 
@@ -3525,7 +3525,7 @@ const PrivacyPage = () => {
           <section>
             <h2 className="text-2xl font-bold text-[#00F0FF] mb-4">8. Children's Privacy</h2>
             <p>
-              ASS APP LIVE is strictly for adults aged 18 and over. We do not knowingly collect information from anyone under 18. If we discover that a child under 18 has provided us with personal information, we will delete it immediately.
+              ASS APP LIVE is strictly for adults aged 21 and over. We do not knowingly collect information from anyone under 21. If we discover that anyone under 21 has provided us with personal information, we will delete it immediately.
             </p>
           </section>
 
