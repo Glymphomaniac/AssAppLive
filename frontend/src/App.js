@@ -683,25 +683,25 @@ const HomePage = () => {
   const navigate = useNavigate();
   const [bgIndex, setBgIndex] = useState(0);
   
+  // Reliable cityscape images - all verified to load
   const backgrounds = [
-    // Original darker cityscapes
-    'https://images.unsplash.com/photo-1571855159518-a7274e9d2127?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
-    'https://images.unsplash.com/photo-1764534161906-f08540a2d333?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
-    'https://images.pexels.com/photos/36011555/pexels-photo-36011555.jpeg?auto=compress&cs=tinysrgb&w=1920',
-    'https://images.unsplash.com/photo-1741742266218-4b3a46e4f3a0?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
-    // Dusk/sunset cityscapes - brighter tones
-    'https://images.unsplash.com/photo-1766214272421-ca9354ba2cb8?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City silhouette over water at sunset
-    'https://images.unsplash.com/photo-1769913747886-08a09aa0344c?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City skyline with colorful clouds at dusk
-    'https://images.unsplash.com/photo-1761958150538-582a52e8d1fd?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City skyline at dusk with glowing buildings
-    'https://images.unsplash.com/photo-1764605837259-fa53df647c34?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City skyline at sunset with soft clouds
-    // Golden hour/twilight cityscapes
-    'https://images.unsplash.com/photo-1766204012576-e7f22eb4c750?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Dramatic sunset over city skyline
-    'https://images.unsplash.com/photo-1770946686409-521e594f9a5b?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Sunrise over hazy cityscape
-    'https://images.unsplash.com/photo-1762017754019-012a530bf512?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Silhouette cityscape dramatic sunset
-    'https://images.unsplash.com/photo-1742201601320-7068301288ba?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City skyline silhouettes beautiful sunset
-    // Evening city lights
-    'https://images.unsplash.com/photo-1770773757363-87647c07fe6c?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Tokyo tower illuminated at night
-    'https://images.unsplash.com/photo-1768300772532-19c3a186dfaf?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City skyline night illuminated buildings
+    // Night cityscapes with neon lights
+    'https://images.unsplash.com/photo-1566262258598-53deb7089bf8?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // River with high-rise at night
+    'https://images.unsplash.com/photo-1698513930001-ef732b84ba8f?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City at night water reflection
+    'https://images.unsplash.com/photo-1696270804579-2611eab08bb5?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City at night from park
+    'https://images.unsplash.com/photo-1585310952719-b76425d15a98?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // High rise buildings night
+    // Sunset/dusk cityscapes
+    'https://images.unsplash.com/photo-1762454639011-1b7c23a5393a?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Sunset city skyline with bridge
+    'https://images.unsplash.com/photo-1761479401060-173d2758fae8?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Skyscraper sunset sky
+    'https://images.unsplash.com/photo-1769117549912-78fa8e4895c5?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City through window sunset
+    // Classic cityscapes
+    'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // NYC skyline
+    'https://images.unsplash.com/photo-1514565131-fce0801e5785?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City night lights
+    'https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Manhattan skyline
+    'https://images.unsplash.com/photo-1470219556762-1771e7f9427d?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // NYC night
+    'https://images.unsplash.com/photo-1444723121867-7a241cacace9?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City sunset orange
+    'https://images.unsplash.com/photo-1519501025264-65ba15a82390?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Modern city night
+    'https://images.unsplash.com/photo-1502899576159-f224dc2349fa?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City dusk blue hour
   ];
 
   useEffect(() => {
@@ -713,15 +713,16 @@ const HomePage = () => {
 
   return (
     <div 
-      className="min-h-screen relative transition-all duration-1000"
+      className="min-h-screen relative transition-all duration-1000 bg-[#050505]"
       style={{
         backgroundImage: `url(${backgrounds[bgIndex]})`,
         backgroundSize: 'cover',
         backgroundPosition: 'center',
+        backgroundRepeat: 'no-repeat',
       }}
     >
-      {/* Dark overlay */}
-      <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/80" />
+      {/* Dark overlay for better text visibility */}
+      <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/70" />
 
       {/* Header */}
       <header className="relative z-20 flex items-center justify-between p-4">
@@ -1885,42 +1886,107 @@ const PridePortalPage = () => {
   
   return (
     <div className="min-h-screen bg-[#050505] p-6 pb-32">
+      {/* Rainbow Flag Banner - PROMINENT */}
+      <div className="w-full h-16 mb-6 rounded-2xl overflow-hidden shadow-lg shadow-purple-500/20">
+        <div className="h-full flex">
+          <div className="flex-1 bg-[#E40303]"></div>
+          <div className="flex-1 bg-[#FF8C00]"></div>
+          <div className="flex-1 bg-[#FFED00]"></div>
+          <div className="flex-1 bg-[#008026]"></div>
+          <div className="flex-1 bg-[#24408E]"></div>
+          <div className="flex-1 bg-[#732982]"></div>
+        </div>
+      </div>
+      
       <div className="max-w-4xl mx-auto">
-        <div className="text-center mb-8">
-          <Users className="text-[#BD00FF] mx-auto mb-4" size={64} />
-          <h1 className="text-4xl font-bold text-[#BD00FF] mb-2">PRIDE PORTAL</h1>
-          <p className="text-white/60">Your Community Hub</p>
+        {/* Header with Rainbow Glow */}
+        <div className="text-center mb-8 relative">
+          {/* Rainbow gradient behind */}
+          <div className="absolute inset-0 bg-gradient-to-r from-red-500 via-yellow-500 via-green-500 via-blue-500 to-purple-500 opacity-20 blur-3xl" />
+          
+          <div className="relative">
+            {/* Large Rainbow Flag Icon */}
+            <div className="w-24 h-16 mx-auto mb-4 rounded-lg overflow-hidden shadow-xl">
+              <div className="h-full flex flex-col">
+                <div className="flex-1 bg-[#E40303]"></div>
+                <div className="flex-1 bg-[#FF8C00]"></div>
+                <div className="flex-1 bg-[#FFED00]"></div>
+                <div className="flex-1 bg-[#008026]"></div>
+                <div className="flex-1 bg-[#24408E]"></div>
+                <div className="flex-1 bg-[#732982]"></div>
+              </div>
+            </div>
+            
+            <h1 className="text-4xl font-bold mb-2">
+              <span className="bg-gradient-to-r from-red-500 via-yellow-400 via-green-500 via-blue-500 to-purple-500 bg-clip-text text-transparent">
+                PRIDE PORTAL
+              </span>
+            </h1>
+            <p className="text-white/60 text-lg">Your LGBTQ+ Community Hub</p>
+            <p className="text-[#BD00FF] text-sm mt-2">All Are Welcome Here 🏳️‍🌈</p>
+          </div>
+        </div>
+
+        {/* Pride Message */}
+        <div className="mb-8 p-6 rounded-2xl bg-gradient-to-r from-red-500/10 via-purple-500/10 to-blue-500/10 border border-purple-500/30 text-center">
+          <p className="text-2xl mb-2">🏳️‍🌈 LOVE IS LOVE 🏳️‍🌈</p>
+          <p className="text-white/70">A safe, inclusive space for the LGBTQ+ community and allies</p>
         </div>
 
         <div className="grid md:grid-cols-2 gap-6">
           {/* Sign Up Card */}
-          <div className="bg-white/5 border border-[#BD00FF]/30 rounded-2xl p-6">
-            <h2 className="text-xl text-[#BD00FF] font-bold mb-4">JOIN THE COMMUNITY</h2>
-            <p className="text-white/60 text-sm mb-6">Create your account and start connecting</p>
+          <div className="bg-white/5 border border-[#BD00FF]/30 rounded-2xl p-6 relative overflow-hidden">
+            {/* Mini rainbow accent */}
+            <div className="absolute top-0 left-0 right-0 h-1 flex">
+              <div className="flex-1 bg-[#E40303]"></div>
+              <div className="flex-1 bg-[#FF8C00]"></div>
+              <div className="flex-1 bg-[#FFED00]"></div>
+              <div className="flex-1 bg-[#008026]"></div>
+              <div className="flex-1 bg-[#24408E]"></div>
+              <div className="flex-1 bg-[#732982]"></div>
+            </div>
+            <h2 className="text-xl text-[#BD00FF] font-bold mb-4 mt-2">JOIN THE COMMUNITY</h2>
+            <p className="text-white/60 text-sm mb-6">Create your account and start connecting with your community</p>
             <button 
               onClick={() => navigate('/signup')}
-              className="w-full py-3 bg-[#BD00FF] text-white font-bold tracking-widest rounded-2xl hover:shadow-[0_0_20px_rgba(189,0,255,0.5)] transition-all"
+              className="w-full py-3 bg-gradient-to-r from-[#E40303] via-[#FF8C00] via-[#FFED00] via-[#008026] via-[#24408E] to-[#732982] text-white font-bold tracking-widest rounded-2xl hover:shadow-[0_0_30px_rgba(189,0,255,0.5)] transition-all"
             >
-              SIGN UP FREE
+              🏳️‍🌈 SIGN UP FREE
             </button>
           </div>
 
           {/* Login Card */}
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
-            <h2 className="text-xl text-white font-bold mb-4">ALREADY A MEMBER?</h2>
+          <div className="bg-white/5 border border-white/10 rounded-2xl p-6 relative overflow-hidden">
+            <div className="absolute top-0 left-0 right-0 h-1 flex">
+              <div className="flex-1 bg-[#E40303]"></div>
+              <div className="flex-1 bg-[#FF8C00]"></div>
+              <div className="flex-1 bg-[#FFED00]"></div>
+              <div className="flex-1 bg-[#008026]"></div>
+              <div className="flex-1 bg-[#24408E]"></div>
+              <div className="flex-1 bg-[#732982]"></div>
+            </div>
+            <h2 className="text-xl text-white font-bold mb-4 mt-2">ALREADY A MEMBER?</h2>
             <p className="text-white/60 text-sm mb-6">Welcome back! Sign in to continue</p>
             <button 
               onClick={() => navigate('/login')}
-              className="w-full py-3 bg-transparent border border-white/30 text-white font-bold tracking-widest rounded-2xl hover:bg-white/5 transition-all"
+              className="w-full py-3 bg-transparent border-2 border-[#BD00FF] text-white font-bold tracking-widest rounded-2xl hover:bg-[#BD00FF]/20 transition-all"
             >
               LOGIN
             </button>
           </div>
         </div>
 
-        {/* Tier Info */}
-        <div className="mt-8 bg-white/5 rounded-2xl p-6">
-          <h2 className="text-xl text-[#D4AF37] font-bold mb-4">MEMBERSHIP TIERS</h2>
+        {/* Tier Info with Rainbow Accent */}
+        <div className="mt-8 bg-white/5 rounded-2xl p-6 relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-1 flex">
+            <div className="flex-1 bg-[#E40303]"></div>
+            <div className="flex-1 bg-[#FF8C00]"></div>
+            <div className="flex-1 bg-[#FFED00]"></div>
+            <div className="flex-1 bg-[#008026]"></div>
+            <div className="flex-1 bg-[#24408E]"></div>
+            <div className="flex-1 bg-[#732982]"></div>
+          </div>
+          <h2 className="text-xl text-[#D4AF37] font-bold mb-4 mt-2">MEMBERSHIP TIERS</h2>
           <p className="text-[#00F0FF] text-sm mb-4">ALL TIERS FREE FOR 2 MONTHS!</p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {[
@@ -1934,6 +2000,18 @@ const PridePortalPage = () => {
                 <p className="text-[#00F0FF] text-xs mt-1">{tier.sub || 'FREE'}</p>
               </div>
             ))}
+          </div>
+        </div>
+        
+        {/* Bottom Rainbow */}
+        <div className="mt-8 w-full h-4 rounded-full overflow-hidden">
+          <div className="h-full flex">
+            <div className="flex-1 bg-[#E40303]"></div>
+            <div className="flex-1 bg-[#FF8C00]"></div>
+            <div className="flex-1 bg-[#FFED00]"></div>
+            <div className="flex-1 bg-[#008026]"></div>
+            <div className="flex-1 bg-[#24408E]"></div>
+            <div className="flex-1 bg-[#732982]"></div>
           </div>
         </div>
       </div>
