@@ -130,40 +130,75 @@
         </script>
         
         <script>
-          // Register Service Worker for PWA
-          if ('serviceWorker' in navigator) {
+          // PWA Service Worker Management - v5
+          (function() {
+            if (!('serviceWorker' in navigator)) return;
+            
+            // Listen for SW messages
+            navigator.serviceWorker.addEventListener('message', (event) => {
+              console.log('SW message:', event.data);
+              if (event.data && event.data.type === 'SW_ACTIVATED') {
+                console.log('New SW activated, reloading...');
+                window.location.reload();
+              }
+            });
+            
+            // Register SW on load
             window.addEventListener('load', async () => {
               try {
-                // Unregister old service workers first
-                const registrations = await navigator.serviceWorker.getRegistrations();
-                for (const registration of registrations) {
-                  await registration.unregister();
-                  console.log('Old SW unregistered');
+                // Force update check by adding cache-bust query
+                const swUrl = '/service-worker.js?v=' + Date.now();
+                
+                // Get existing registration
+                const existingReg = await navigator.serviceWorker.getRegistration();
+                
+                if (existingReg) {
+                  // Force update check
+                  await existingReg.update();
+                  console.log('SW update checked');
                 }
                 
-                // Register new service worker
+                // Register (or re-register) the service worker
                 const registration = await navigator.serviceWorker.register('/service-worker.js', {
-                  updateViaCache: 'none'
+                  updateViaCache: 'none',
+                  scope: '/'
                 });
+                
                 console.log('SW registered:', registration.scope);
                 
-                // Check for updates
+                // If there's a waiting worker, activate it
+                if (registration.waiting) {
+                  registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+                }
+                
+                // Listen for updates
                 registration.addEventListener('updatefound', () => {
                   const newWorker = registration.installing;
+                  if (!newWorker) return;
+                  
                   newWorker.addEventListener('statechange', () => {
-                    if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                      // New version available, refresh
-                      if (confirm('New version available! Refresh to update?')) {
-                        window.location.reload();
+                    if (newWorker.state === 'installed') {
+                      if (navigator.serviceWorker.controller) {
+                        // New version available - skip waiting
+                        newWorker.postMessage({ type: 'SKIP_WAITING' });
                       }
                     }
                   });
                 });
+                
               } catch (error) {
-                console.log('SW error:', error);
+                console.error('SW registration error:', error);
               }
             });
-          }
+            
+            // Reload on controller change
+            let refreshing = false;
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+              if (refreshing) return;
+              refreshing = true;
+              window.location.reload();
+            });
+          })();
         </script>
         <!--
       This HTML file is a template.

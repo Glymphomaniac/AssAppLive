@@ -236,6 +236,32 @@ async def process_google_session(request: Request, response: Response):
         logging.error(f"Google OAuth error: {str(e)}")
         raise HTTPException(status_code=500, detail="Authentication failed")
 
+@api_router.get("/auth/google/login")
+async def google_login(request: Request):
+    """Redirect to Emergent Google OAuth"""
+    from starlette.responses import RedirectResponse
+    # Build the redirect URL dynamically based on the request origin
+    origin = request.headers.get("origin", request.headers.get("referer", ""))
+    if origin:
+        # Extract the base URL from origin/referer
+        from urllib.parse import urlparse
+        parsed = urlparse(origin)
+        base_url = f"{parsed.scheme}://{parsed.netloc}"
+    else:
+        # Fallback to the host header
+        host = request.headers.get("host", "localhost:3000")
+        # Always use https for emergentagent.com domains
+        scheme = "https" if "emergentagent.com" in host or "preview" in host else "http"
+        base_url = f"{scheme}://{host}"
+    
+    # Ensure https for production domains
+    if "emergentagent.com" in base_url and base_url.startswith("http://"):
+        base_url = base_url.replace("http://", "https://")
+    
+    redirect_url = f"{base_url}/profile"
+    auth_url = f"https://auth.emergentagent.com/?redirect={redirect_url}"
+    return RedirectResponse(url=auth_url, status_code=302)
+
 @api_router.get("/auth/me")
 async def get_current_user(request: Request):
     """Get current user from session token"""
