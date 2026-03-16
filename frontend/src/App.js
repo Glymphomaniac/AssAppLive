@@ -628,6 +628,7 @@ const HamburgerMenu = () => {
 
   const menuItems = [
     { label: "Home", path: "/" },
+    { label: "🎰 Booty Slots", path: "/slots", highlight: true },
     { label: "Ass Radar", path: "/radar" },
     { label: "Booty Vote", path: "/vote" },
     { label: "Dark Star Drift", path: "/drift" },
@@ -636,6 +637,7 @@ const HamburgerMenu = () => {
     { label: "Pride Portal", path: "/portal" },
     { label: "Community Theater", path: "/theater" },
     { label: "Private Chat", path: "/chat" },
+    { label: "My Matches", path: "/matches" },
     { label: "Profile", path: "/profile" },
   ];
 
@@ -665,7 +667,11 @@ const HamburgerMenu = () => {
                 <button
                   key={item.path}
                   onClick={() => { navigate(item.path); setIsOpen(false); }}
-                  className="w-full text-left py-3 px-4 text-white/70 hover:text-white hover:bg-white/5 rounded-lg transition-all font-mono uppercase tracking-wider text-sm"
+                  className={`w-full text-left py-3 px-4 rounded-lg transition-all font-mono uppercase tracking-wider text-sm ${
+                    item.highlight 
+                      ? 'bg-gradient-to-r from-[#D4AF37]/20 to-[#FF0055]/20 text-[#D4AF37] border border-[#D4AF37]/30 hover:bg-[#D4AF37]/30' 
+                      : 'text-white/70 hover:text-white hover:bg-white/5'
+                  }`}
                 >
                   {item.label}
                 </button>
@@ -681,66 +687,67 @@ const HamburgerMenu = () => {
 // ============== HOME PAGE - MATCHING YOUR ORIGINAL DESIGN ==============
 const HomePage = () => {
   const navigate = useNavigate();
-  const [bgIndex, setBgIndex] = useState(0);
-  const [prevBgIndex, setPrevBgIndex] = useState(0);
-  const [isTransitioning, setIsTransitioning] = useState(false);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [nextIndex, setNextIndex] = useState(1);
+  const [fadeIn, setFadeIn] = useState(false);
   
   // Reliable cityscape images - all verified to load
   const backgrounds = [
-    // Night cityscapes with neon lights
-    'https://images.unsplash.com/photo-1566262258598-53deb7089bf8?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // River with high-rise at night
-    'https://images.unsplash.com/photo-1698513930001-ef732b84ba8f?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City at night water reflection
-    'https://images.unsplash.com/photo-1696270804579-2611eab08bb5?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City at night from park
-    'https://images.unsplash.com/photo-1585310952719-b76425d15a98?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // High rise buildings night
-    // Sunset/dusk cityscapes
-    'https://images.unsplash.com/photo-1762454639011-1b7c23a5393a?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Sunset city skyline with bridge
-    'https://images.unsplash.com/photo-1761479401060-173d2758fae8?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Skyscraper sunset sky
-    'https://images.unsplash.com/photo-1769117549912-78fa8e4895c5?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City through window sunset
-    // Classic cityscapes
-    'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // NYC skyline
-    'https://images.unsplash.com/photo-1514565131-fce0801e5785?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City night lights
-    'https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Manhattan skyline
-    'https://images.unsplash.com/photo-1470219556762-1771e7f9427d?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // NYC night
-    'https://images.unsplash.com/photo-1444723121867-7a241cacace9?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City sunset orange
-    'https://images.unsplash.com/photo-1519501025264-65ba15a82390?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Modern city night
-    'https://images.unsplash.com/photo-1502899576159-f224dc2349fa?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City dusk blue hour
+    'https://images.unsplash.com/photo-1566262258598-53deb7089bf8?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    'https://images.unsplash.com/photo-1698513930001-ef732b84ba8f?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    'https://images.unsplash.com/photo-1696270804579-2611eab08bb5?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    'https://images.unsplash.com/photo-1585310952719-b76425d15a98?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    'https://images.unsplash.com/photo-1514565131-fce0801e5785?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    'https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    'https://images.unsplash.com/photo-1470219556762-1771e7f9427d?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    'https://images.unsplash.com/photo-1444723121867-7a241cacace9?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    'https://images.unsplash.com/photo-1519501025264-65ba15a82390?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    'https://images.unsplash.com/photo-1502899576159-f224dc2349fa?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    'https://images.unsplash.com/photo-1507090960745-b32f65d3113a?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    'https://images.unsplash.com/photo-1517935706615-2717063c2225?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
   ];
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setIsTransitioning(true);
-      setPrevBgIndex(bgIndex);
-      setBgIndex((prev) => (prev + 1) % backgrounds.length);
+      // Start fade in of next image
+      setFadeIn(true);
       
-      // Reset transition state after animation completes
-      setTimeout(() => setIsTransitioning(false), 1500);
-    }, 5000); // Rotate every 5 seconds
+      // After fade completes, swap images
+      setTimeout(() => {
+        setCurrentIndex(nextIndex);
+        setNextIndex((nextIndex + 1) % backgrounds.length);
+        setFadeIn(false);
+      }, 1500);
+    }, 5000);
+    
     return () => clearInterval(interval);
-  }, [bgIndex, backgrounds.length]);
+  }, [nextIndex, backgrounds.length]);
 
   return (
     <div className="min-h-screen relative bg-[#050505] overflow-hidden">
-      {/* Previous background (fading out) */}
+      {/* Base layer - current image (always visible) */}
       <div 
-        className="absolute inset-0 transition-opacity duration-[1500ms] ease-in-out"
+        className="absolute inset-0"
         style={{
-          backgroundImage: `url(${backgrounds[prevBgIndex]})`,
+          backgroundImage: `url(${backgrounds[currentIndex]})`,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
           backgroundRepeat: 'no-repeat',
-          opacity: isTransitioning ? 0 : 1,
         }}
       />
       
-      {/* Current background (fading in) */}
+      {/* Top layer - next image (fades in on top) */}
       <div 
-        className="absolute inset-0 transition-opacity duration-[1500ms] ease-in-out"
+        className="absolute inset-0"
         style={{
-          backgroundImage: `url(${backgrounds[bgIndex]})`,
+          backgroundImage: `url(${backgrounds[nextIndex]})`,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
           backgroundRepeat: 'no-repeat',
-          opacity: 1,
+          opacity: fadeIn ? 1 : 0,
+          transition: 'opacity 1.5s ease-in-out',
         }}
       />
       
@@ -3676,6 +3683,286 @@ const PrivacyPage = () => {
   );
 };
 
+// ============== SLOT MACHINE PAGE ==============
+const SlotMachinePage = () => {
+  const navigate = useNavigate();
+  const [user, setUser] = useState(null);
+  const [reels, setReels] = useState(['🍒', '🍒', '🍒']);
+  const [spinning, setSpinning] = useState(false);
+  const [betAmount, setBetAmount] = useState(5);
+  const [message, setMessage] = useState('');
+  const [winAmount, setWinAmount] = useState(0);
+  const [showWin, setShowWin] = useState(false);
+
+  const symbols = ['🍒', '🍋', '🍊', '🍇', '💎', '7️⃣', '🍑', '⭐', '🔔', '💰'];
+  
+  const payTable = {
+    '🍑🍑🍑': { multiplier: 50, name: 'JACKPOT! TRIPLE PEACH!' },
+    '💰💰💰': { multiplier: 25, name: 'MONEY BAGS!' },
+    '7️⃣7️⃣7️⃣': { multiplier: 20, name: 'LUCKY SEVENS!' },
+    '💎💎💎': { multiplier: 15, name: 'DIAMONDS!' },
+    '⭐⭐⭐': { multiplier: 10, name: 'STARS!' },
+    '🔔🔔🔔': { multiplier: 8, name: 'BELLS!' },
+    '🍇🍇🍇': { multiplier: 5, name: 'GRAPES!' },
+    '🍊🍊🍊': { multiplier: 4, name: 'ORANGES!' },
+    '🍋🍋🍋': { multiplier: 3, name: 'LEMONS!' },
+    '🍒🍒🍒': { multiplier: 2, name: 'CHERRIES!' },
+  };
+
+  useEffect(() => {
+    const storedUser = localStorage.getItem('assapp_user');
+    if (storedUser) {
+      setUser(JSON.parse(storedUser));
+    }
+  }, []);
+
+  const spinReels = async () => {
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+
+    if (user.reputation_score < betAmount) {
+      setMessage('Not enough reputation points!');
+      return;
+    }
+
+    setSpinning(true);
+    setMessage('');
+    setShowWin(false);
+
+    // Deduct bet
+    const newScore = user.reputation_score - betAmount;
+    
+    // Animate spinning
+    let spins = 0;
+    const spinInterval = setInterval(() => {
+      setReels([
+        symbols[Math.floor(Math.random() * symbols.length)],
+        symbols[Math.floor(Math.random() * symbols.length)],
+        symbols[Math.floor(Math.random() * symbols.length)],
+      ]);
+      spins++;
+      if (spins >= 20) {
+        clearInterval(spinInterval);
+        
+        // Final result - slightly weighted for occasional wins
+        const finalReels = [
+          symbols[Math.floor(Math.random() * symbols.length)],
+          symbols[Math.floor(Math.random() * symbols.length)],
+          symbols[Math.floor(Math.random() * symbols.length)],
+        ];
+        
+        // 15% chance to force a small win for engagement
+        if (Math.random() < 0.15) {
+          const winSymbol = symbols[Math.floor(Math.random() * 6)]; // Lower value symbols
+          finalReels[0] = winSymbol;
+          finalReels[1] = winSymbol;
+          finalReels[2] = winSymbol;
+        }
+        
+        setReels(finalReels);
+        
+        // Check for win
+        const resultKey = finalReels.join('');
+        const win = payTable[resultKey];
+        
+        let finalScore = newScore;
+        if (win) {
+          const winnings = betAmount * win.multiplier;
+          finalScore = newScore + winnings;
+          setWinAmount(winnings);
+          setMessage(`${win.name} +${winnings} POINTS!`);
+          setShowWin(true);
+        } else if (finalReels[0] === finalReels[1] || finalReels[1] === finalReels[2]) {
+          // Partial match - small consolation
+          const consolation = Math.floor(betAmount * 0.5);
+          finalScore = newScore + consolation;
+          setWinAmount(consolation);
+          setMessage(`Two match! +${consolation} points`);
+        } else {
+          setMessage('No luck this time! Spin again!');
+        }
+        
+        // Update user score
+        const updatedUser = { ...user, reputation_score: finalScore };
+        setUser(updatedUser);
+        localStorage.setItem('assapp_user', JSON.stringify(updatedUser));
+        
+        // Update backend
+        updateBackendScore(user.id, finalScore);
+        
+        setSpinning(false);
+      }
+    }, 100);
+  };
+
+  const updateBackendScore = async (userId, newScore) => {
+    try {
+      await axios.patch(`${API}/users/${userId}/profile`, {
+        reputation_score: newScore
+      });
+    } catch (err) {
+      console.error('Failed to update score:', err);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-[#1a0a2e] via-[#16082a] to-[#0d0015] p-4 pb-32">
+      <div className="max-w-md mx-auto">
+        {/* Header */}
+        <div className="text-center mb-6">
+          <h1 className="text-4xl font-bold mb-2">
+            <span className="text-[#D4AF37]">🎰</span>
+            <span className="bg-gradient-to-r from-[#FF0055] via-[#D4AF37] to-[#FF0055] bg-clip-text text-transparent"> BOOTY SLOTS </span>
+            <span className="text-[#D4AF37]">🎰</span>
+          </h1>
+          <p className="text-[#00F0FF] text-sm">Win Reputation Points!</p>
+        </div>
+
+        {/* Balance Display */}
+        <div className="bg-black/40 rounded-2xl p-4 mb-6 border border-[#D4AF37]/30">
+          <div className="flex justify-between items-center">
+            <span className="text-white/60">Your Balance:</span>
+            <span className="text-[#D4AF37] font-bold text-2xl">
+              {user?.reputation_score?.toFixed(0) || 0} <span className="text-sm">PTS</span>
+            </span>
+          </div>
+        </div>
+
+        {/* Slot Machine */}
+        <div className="bg-gradient-to-b from-[#2a1a3a] to-[#1a0a2a] rounded-3xl p-6 border-4 border-[#D4AF37] shadow-[0_0_30px_rgba(212,175,55,0.3)]">
+          {/* Top decoration */}
+          <div className="flex justify-center mb-4">
+            <div className="bg-[#D4AF37] text-black font-bold px-6 py-1 rounded-full text-sm">
+              🍑 BOOTY SLOTS 🍑
+            </div>
+          </div>
+
+          {/* Reels */}
+          <div className="bg-black/60 rounded-2xl p-4 mb-4 border-2 border-[#D4AF37]/50">
+            <div className="flex justify-center gap-2">
+              {reels.map((symbol, i) => (
+                <motion.div
+                  key={i}
+                  animate={spinning ? { y: [0, -10, 0] } : {}}
+                  transition={{ repeat: spinning ? Infinity : 0, duration: 0.1 }}
+                  className="w-20 h-24 bg-white rounded-xl flex items-center justify-center text-5xl shadow-inner border-2 border-gray-300"
+                >
+                  {symbol}
+                </motion.div>
+              ))}
+            </div>
+          </div>
+
+          {/* Win Message */}
+          <AnimatePresence>
+            {showWin && (
+              <motion.div
+                initial={{ scale: 0, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0, opacity: 0 }}
+                className="text-center mb-4"
+              >
+                <div className="text-[#D4AF37] font-bold text-2xl animate-pulse">
+                  🎉 WINNER! 🎉
+                </div>
+                <div className="text-[#00FF00] font-bold text-xl">
+                  +{winAmount} POINTS!
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {message && !showWin && (
+            <div className="text-center text-white/80 mb-4 text-sm">
+              {message}
+            </div>
+          )}
+
+          {/* Bet Controls */}
+          <div className="flex items-center justify-center gap-4 mb-4">
+            <button
+              onClick={() => setBetAmount(Math.max(1, betAmount - 5))}
+              disabled={spinning}
+              className="w-10 h-10 bg-[#FF0055] text-white font-bold rounded-full disabled:opacity-50"
+            >
+              -
+            </button>
+            <div className="bg-black/40 px-6 py-2 rounded-xl border border-[#D4AF37]/50">
+              <span className="text-white/60 text-sm">BET: </span>
+              <span className="text-[#D4AF37] font-bold text-xl">{betAmount}</span>
+            </div>
+            <button
+              onClick={() => setBetAmount(Math.min(100, betAmount + 5))}
+              disabled={spinning}
+              className="w-10 h-10 bg-[#00FF00] text-black font-bold rounded-full disabled:opacity-50"
+            >
+              +
+            </button>
+          </div>
+
+          {/* Spin Button */}
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={spinReels}
+            disabled={spinning || !user}
+            className={`w-full py-4 rounded-2xl font-bold text-xl tracking-wider transition-all ${
+              spinning 
+                ? 'bg-gray-500 cursor-not-allowed' 
+                : 'bg-gradient-to-r from-[#FF0055] via-[#D4AF37] to-[#FF0055] hover:shadow-[0_0_20px_rgba(255,0,85,0.5)]'
+            } text-white`}
+          >
+            {spinning ? '🎰 SPINNING... 🎰' : '🎰 SPIN TO WIN! 🎰'}
+          </motion.button>
+
+          {!user && (
+            <p className="text-center text-[#FF0055] text-sm mt-3">
+              <button onClick={() => navigate('/login')} className="underline">Login</button> to play!
+            </p>
+          )}
+        </div>
+
+        {/* Pay Table */}
+        <div className="mt-6 bg-black/40 rounded-2xl p-4 border border-white/10">
+          <h3 className="text-[#D4AF37] font-bold text-center mb-3">💰 PAY TABLE 💰</h3>
+          <div className="grid grid-cols-2 gap-2 text-sm">
+            {Object.entries(payTable).map(([combo, data]) => {
+              const symbols = combo.match(/.{1,2}/g) || [];
+              return (
+                <div key={combo} className="flex justify-between items-center bg-white/5 rounded-lg px-3 py-2">
+                  <span>{symbols.join(' ')}</span>
+                  <span className="text-[#00FF00] font-bold">x{data.multiplier}</span>
+                </div>
+              );
+            })}
+          </div>
+          <p className="text-center text-white/40 text-xs mt-3">Two matching symbols = 0.5x bet back</p>
+        </div>
+
+        {/* Quick bet buttons */}
+        <div className="mt-4 flex justify-center gap-2">
+          {[5, 10, 25, 50].map((amount) => (
+            <button
+              key={amount}
+              onClick={() => setBetAmount(amount)}
+              disabled={spinning}
+              className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${
+                betAmount === amount 
+                  ? 'bg-[#D4AF37] text-black' 
+                  : 'bg-white/10 text-white/60 hover:bg-white/20'
+              }`}
+            >
+              {amount}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
 function App() {
   const location = useLocation();
 
@@ -3703,6 +3990,7 @@ function App() {
         <Route path="/admin" element={<AdminDashboard />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/slots" element={<SlotMachinePage />} />
       </Routes>
       <BottomToolbar currentPage={location.pathname} />
     </div>
