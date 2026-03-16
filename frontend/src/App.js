@@ -841,26 +841,36 @@ const HomePage = () => {
         {/* DarkStar Founders Counter */}
         <DarkStarFoundersCounter />
 
-        {/* CTA Buttons - transparent, lower, rounded */}
-        <div className="flex flex-col sm:flex-row gap-4 mt-8">
+        {/* CTA Buttons - three options */}
+        <div className="flex flex-col gap-3 mt-8 w-full max-w-xs mx-auto">
+          <motion.button
+            data-testid="signup-pride-btn"
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => navigate('/portal')}
+            className="w-full px-6 py-3 bg-gradient-to-r from-[#FF0055]/20 to-[#BD00FF]/20 backdrop-blur-sm border border-[#BD00FF]/60 text-[#BD00FF] font-bold tracking-widest rounded-full hover:from-[#FF0055]/30 hover:to-[#BD00FF]/30 transition-all flex items-center justify-center gap-2"
+          >
+            <span>🏳️‍🌈</span> SIGN UP PRIDE PORTAL
+          </motion.button>
+          
           <motion.button
             data-testid="signup-btn"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             onClick={() => navigate('/signup')}
-            className="px-8 py-3 bg-transparent backdrop-blur-sm border border-[#FF0055]/60 text-[#FF0055] font-bold tracking-widest rounded-full hover:bg-[#FF0055]/10 transition-all"
+            className="w-full px-6 py-3 bg-transparent backdrop-blur-sm border border-[#FF0055]/60 text-[#FF0055] font-bold tracking-widest rounded-full hover:bg-[#FF0055]/10 transition-all"
           >
-            SIGN UP FREE
+            SIGN UP
           </motion.button>
           
           <motion.button
-            data-testid="enter-portal-btn"
+            data-testid="member-signin-btn"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            onClick={() => navigate('/portal')}
-            className="px-8 py-3 bg-transparent backdrop-blur-sm border border-[#BD00FF]/60 text-[#BD00FF] font-bold tracking-widest rounded-full hover:bg-[#BD00FF]/10 transition-all"
+            onClick={() => navigate('/login')}
+            className="w-full px-6 py-3 bg-transparent backdrop-blur-sm border border-[#00F0FF]/60 text-[#00F0FF] font-bold tracking-widest rounded-full hover:bg-[#00F0FF]/10 transition-all"
           >
-            PRIDE PORTAL
+            MEMBER SIGN IN
           </motion.button>
         </div>
 
