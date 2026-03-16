@@ -1,157 +1,157 @@
-const CACHE_NAME = 'assapp-v2';
-const STATIC_CACHE = 'assapp-static-v2';
-const DYNAMIC_CACHE = 'assapp-dynamic-v2';
+// ASS APP LIVE - Service Worker v3
+const CACHE_VERSION = 'v3';
+const CACHE_NAME = `assapp-${CACHE_VERSION}`;
 
-// Core app shell files to cache
-const CORE_ASSETS = [
-  '/',
-  '/index.html',
-  '/manifest.json',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png'
-];
+// Files to cache for offline use
+const OFFLINE_URL = '/offline.html';
 
-// Install service worker and cache core assets
+// Install - cache the offline page
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(STATIC_CACHE)
-      .then((cache) => {
-        console.log('[SW] Caching core assets');
-        return cache.addAll(CORE_ASSETS);
-      })
-      .catch((err) => {
-        console.log('[SW] Cache error:', err);
-      })
-  );
+  console.log('[SW] Installing Service Worker v3');
   self.skipWaiting();
 });
 
-// Activate and clean up old caches
+// Activate - clean up old caches
 self.addEventListener('activate', (event) => {
+  console.log('[SW] Activating Service Worker v3');
   event.waitUntil(
     caches.keys().then((cacheNames) => {
       return Promise.all(
         cacheNames
-          .filter((name) => name !== STATIC_CACHE && name !== DYNAMIC_CACHE)
+          .filter((name) => name.startsWith('assapp-') && name !== CACHE_NAME)
           .map((name) => {
             console.log('[SW] Deleting old cache:', name);
             return caches.delete(name);
           })
       );
+    }).then(() => {
+      console.log('[SW] Claiming clients');
+      return self.clients.claim();
     })
   );
-  self.clients.claim();
 });
 
-// Network-first strategy for API calls, cache-first for assets
+// Fetch - network first, fallback to cache
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  const url = new URL(request.url);
-
-  // Skip cross-origin requests
-  if (url.origin !== location.origin) {
+  
+  // Only handle same-origin requests
+  if (!request.url.startsWith(self.location.origin)) {
     return;
   }
 
-  // API requests - network first
-  if (url.pathname.startsWith('/api')) {
+  // Skip API requests - always go to network
+  if (request.url.includes('/api/')) {
+    return;
+  }
+
+  // For navigation requests (HTML pages), use network-first
+  if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
         .then((response) => {
+          // Cache successful responses
+          if (response.ok) {
+            const responseClone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(request, responseClone);
+            });
+          }
           return response;
         })
         .catch(() => {
-          // Return offline response for API failures
-          return new Response(
-            JSON.stringify({ error: 'You are offline' }),
-            { 
-              status: 503,
-              headers: { 'Content-Type': 'application/json' }
+          // If offline, try to return cached version
+          return caches.match(request).then((cachedResponse) => {
+            if (cachedResponse) {
+              return cachedResponse;
             }
-          );
+            // Return a basic offline page
+            return new Response(
+              `<!DOCTYPE html>
+              <html>
+              <head>
+                <meta charset="utf-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1">
+                <title>ASS APP LIVE - Offline</title>
+                <style>
+                  body { 
+                    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+                    background: #050505; 
+                    color: white; 
+                    display: flex; 
+                    align-items: center; 
+                    justify-content: center; 
+                    min-height: 100vh; 
+                    margin: 0;
+                    text-align: center;
+                  }
+                  h1 { color: #FF0055; }
+                  p { color: #888; }
+                  button {
+                    background: #FF0055;
+                    color: white;
+                    border: none;
+                    padding: 12px 24px;
+                    border-radius: 8px;
+                    cursor: pointer;
+                    font-size: 16px;
+                    margin-top: 20px;
+                  }
+                </style>
+              </head>
+              <body>
+                <div>
+                  <h1>You're Offline</h1>
+                  <p>Please check your internet connection</p>
+                  <button onclick="location.reload()">Try Again</button>
+                </div>
+              </body>
+              </html>`,
+              { 
+                status: 200, 
+                headers: { 'Content-Type': 'text/html' } 
+              }
+            );
+          });
         })
     );
     return;
   }
 
-  // Static assets - cache first, then network
+  // For other requests (assets), use cache-first
   event.respondWith(
-    caches.match(request)
-      .then((cachedResponse) => {
-        if (cachedResponse) {
-          // Update cache in background
-          fetch(request)
-            .then((networkResponse) => {
-              if (networkResponse.ok) {
-                caches.open(DYNAMIC_CACHE)
-                  .then((cache) => cache.put(request, networkResponse));
-              }
-            })
-            .catch(() => {});
-          return cachedResponse;
-        }
-
-        // Not in cache, fetch from network
-        return fetch(request)
-          .then((networkResponse) => {
-            // Cache successful responses
-            if (networkResponse.ok) {
-              const responseClone = networkResponse.clone();
-              caches.open(DYNAMIC_CACHE)
-                .then((cache) => cache.put(request, responseClone));
-            }
-            return networkResponse;
-          })
-          .catch(() => {
-            // Offline fallback for navigation requests
-            if (request.mode === 'navigate') {
-              return caches.match('/');
-            }
-            return new Response('Offline', { status: 503 });
-          });
-      })
-  );
-});
-
-// Handle push notifications (for future use)
-self.addEventListener('push', (event) => {
-  const data = event.data?.json() || {};
-  const title = data.title || 'ASS APP LIVE';
-  const options = {
-    body: data.body || 'You have a new notification',
-    icon: '/icons/icon-192.png',
-    badge: '/icons/icon-96.png',
-    vibrate: [100, 50, 100],
-    data: {
-      url: data.url || '/'
-    }
-  };
-
-  event.waitUntil(
-    self.registration.showNotification(title, options)
-  );
-});
-
-// Handle notification clicks
-self.addEventListener('notificationclick', (event) => {
-  event.notification.close();
-  const url = event.notification.data?.url || '/';
-  
-  event.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true })
-      .then((windowClients) => {
-        // Focus existing window if available
-        for (const client of windowClients) {
-          if (client.url === url && 'focus' in client) {
-            return client.focus();
+    caches.match(request).then((cachedResponse) => {
+      if (cachedResponse) {
+        // Update cache in background
+        fetch(request).then((networkResponse) => {
+          if (networkResponse.ok) {
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(request, networkResponse);
+            });
           }
+        }).catch(() => {});
+        return cachedResponse;
+      }
+      
+      // Not cached, fetch from network
+      return fetch(request).then((networkResponse) => {
+        if (networkResponse.ok) {
+          const responseClone = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(request, responseClone);
+          });
         }
-        // Otherwise open new window
-        if (clients.openWindow) {
-          return clients.openWindow(url);
-        }
-      })
+        return networkResponse;
+      });
+    })
   );
 });
 
-console.log('[SW] Service Worker loaded - ASS APP LIVE v2');
+// Handle messages from the main thread
+self.addEventListener('message', (event) => {
+  if (event.data === 'skipWaiting') {
+    self.skipWaiting();
+  }
+});
+
+console.log('[SW] ASS APP LIVE Service Worker v3 loaded');
