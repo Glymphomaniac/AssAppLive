@@ -682,6 +682,8 @@ const HamburgerMenu = () => {
 const HomePage = () => {
   const navigate = useNavigate();
   const [bgIndex, setBgIndex] = useState(0);
+  const [prevBgIndex, setPrevBgIndex] = useState(0);
+  const [isTransitioning, setIsTransitioning] = useState(false);
   
   // Reliable cityscape images - all verified to load
   const backgrounds = [
@@ -706,23 +708,44 @@ const HomePage = () => {
 
   useEffect(() => {
     const interval = setInterval(() => {
+      setIsTransitioning(true);
+      setPrevBgIndex(bgIndex);
       setBgIndex((prev) => (prev + 1) % backgrounds.length);
+      
+      // Reset transition state after animation completes
+      setTimeout(() => setIsTransitioning(false), 1500);
     }, 5000); // Rotate every 5 seconds
     return () => clearInterval(interval);
-  }, []);
+  }, [bgIndex, backgrounds.length]);
 
   return (
-    <div 
-      className="min-h-screen relative transition-all duration-1000 bg-[#050505]"
-      style={{
-        backgroundImage: `url(${backgrounds[bgIndex]})`,
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-        backgroundRepeat: 'no-repeat',
-      }}
-    >
+    <div className="min-h-screen relative bg-[#050505] overflow-hidden">
+      {/* Previous background (fading out) */}
+      <div 
+        className="absolute inset-0 transition-opacity duration-[1500ms] ease-in-out"
+        style={{
+          backgroundImage: `url(${backgrounds[prevBgIndex]})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat',
+          opacity: isTransitioning ? 0 : 1,
+        }}
+      />
+      
+      {/* Current background (fading in) */}
+      <div 
+        className="absolute inset-0 transition-opacity duration-[1500ms] ease-in-out"
+        style={{
+          backgroundImage: `url(${backgrounds[bgIndex]})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat',
+          opacity: 1,
+        }}
+      />
+      
       {/* Dark overlay for better text visibility */}
-      <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/70" />
+      <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/70 z-[1]" />
 
       {/* Header */}
       <header className="relative z-20 flex items-center justify-between p-4">

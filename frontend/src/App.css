@@ -4,17 +4,46 @@
   background-color: #050505;
 }
 
-/* Hide Made with Emergent badge */
+/* REMOVE Emergent badge - AGGRESSIVE REMOVAL */
+#emergent-badge,
 [data-testid="emergent-badge"],
 .emergent-badge,
-a[href*="emergent"],
+a[href*="emergent"]:not([href*="emergentagent.com/auth"]),
 div[class*="emergent"],
 [class*="made-with"],
-iframe[src*="emergent"] {
+iframe[src*="emergent"],
+div[style*="emergent"],
+[id*="emergent"],
+div[style*="position: fixed"][style*="bottom"],
+a[style*="position: fixed"][style*="bottom"] {
   display: none !important;
   visibility: hidden !important;
   opacity: 0 !important;
   pointer-events: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  position: absolute !important;
+  left: -9999px !important;
+  z-index: -9999 !important;
+}
+
+/* Crossfade animation for background images */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.bg-crossfade-enter {
+  animation: fadeIn 1.5s ease-in-out forwards;
+}
+
+.bg-crossfade-exit {
+  animation: fadeOut 1.5s ease-in-out forwards;
 }
 
 /* Custom animations */
