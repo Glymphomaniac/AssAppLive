@@ -730,13 +730,18 @@ const HomePage = () => {
   const [nextIndex, setNextIndex] = useState(1);
   const [fadeIn, setFadeIn] = useState(false);
   
-  // Major US Cities + Chain Link Fence Aesthetic
+  // Major US Cities + Chain Link & Barbed Wire Fence Aesthetic
   const backgrounds = [
     // Chain link fence shots (the aesthetic you love)
     'https://images.unsplash.com/photo-1770160160624-191a74853ebd?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City through broken chain fence
     'https://images.unsplash.com/photo-1630682441656-01597f98b41e?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Lights through fence
     'https://images.unsplash.com/photo-1765300013328-cebd3a2411f4?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Car lights through fence
     'https://images.unsplash.com/photo-1767439168651-3671de8a6f97?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // String lights through fence
+    
+    // Barbed wire fence shots
+    'https://images.unsplash.com/photo-1645273092588-a669adb1c954?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City through fence at dusk
+    'https://images.unsplash.com/photo-1548380394-6a234e6e9622?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Fence with clouds
+    'https://images.unsplash.com/photo-1509322990637-85444ed8518f?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Grayscale fence city
     
     // New York City
     'https://images.unsplash.com/photo-1500632907344-a073709b2448?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Brooklyn Bridge night
