@@ -730,44 +730,32 @@ const HomePage = () => {
   const [nextIndex, setNextIndex] = useState(1);
   const [fadeIn, setFadeIn] = useState(false);
   
-  // Major US Cities + Chain Link & Barbed Wire Fence Aesthetic
+  // Cityscapes THROUGH fences - city is the focus, fence is foreground
   const backgrounds = [
-    // Chain link fence shots (the aesthetic you love)
+    // City skylines through chain link/wire fences
+    'https://images.unsplash.com/photo-1763351759077-b5a50c283a1f?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Skyline at sunset through fence - PERFECT
+    'https://images.unsplash.com/photo-1725192205534-1e5871e98385?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City from behind chain link fence
+    'https://images.unsplash.com/photo-1656301434314-2a88c22c2015?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City lights through fence at night
     'https://images.unsplash.com/photo-1770160160624-191a74853ebd?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City through broken chain fence
-    'https://images.unsplash.com/photo-1630682441656-01597f98b41e?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Lights through fence
-    'https://images.unsplash.com/photo-1765300013328-cebd3a2411f4?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Car lights through fence
-    'https://images.unsplash.com/photo-1767439168651-3671de8a6f97?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // String lights through fence
-    
-    // Barbed wire fence shots
     'https://images.unsplash.com/photo-1645273092588-a669adb1c954?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City through fence at dusk
-    'https://images.unsplash.com/photo-1548380394-6a234e6e9622?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Fence with clouds
-    'https://images.unsplash.com/photo-1509322990637-85444ed8518f?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Grayscale fence city
     
-    // New York City
+    // NYC through various foreground elements
     'https://images.unsplash.com/photo-1500632907344-a073709b2448?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Brooklyn Bridge night
-    'https://images.unsplash.com/photo-1664353655151-9d94a9170eb0?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // NYC skyline
+    'https://images.unsplash.com/photo-1767342977014-099feae4ac0e?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // NYC skyline night
+    'https://images.unsplash.com/photo-1767342976060-fe75388c36dc?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Manhattan skyline night
     
-    // Los Angeles
+    // LA skyline
     'https://images.unsplash.com/photo-1638204997506-6dd11dd187de?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // LA night
-    'https://images.unsplash.com/photo-1676532313088-d45b06248d16?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // LA with mountains
     
-    // Chicago
+    // Chicago skyline
     'https://images.unsplash.com/photo-1513563326940-e76e4641069e?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Chicago high-rises
-    'https://images.unsplash.com/photo-1611706830355-761c514e66bc?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Chicago night
     
-    // Miami
+    // Miami skyline
     'https://images.unsplash.com/photo-1690398388394-6a57f7f4fff1?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Miami skyline lit up
-    'https://images.unsplash.com/photo-1590477330634-ba4fb18090f8?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Miami night
     
-    // Las Vegas
-    'https://images.unsplash.com/photo-1671573576055-b6ac57f8ec51?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Vegas strip
-    
-    // San Francisco
-    'https://images.unsplash.com/photo-1656716705147-7ab83f50e956?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // SF sunset
-    'https://images.unsplash.com/photo-1656717209031-002a7090e0af?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // SF bridge
-    
-    // Seattle
-    'https://images.unsplash.com/photo-1688048481392-c425462ac4f1?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Seattle skyline
+    // More fence shots with city visible
+    'https://images.unsplash.com/photo-1509322990637-85444ed8518f?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City through mesh fence
+    'https://images.unsplash.com/photo-1633094706646-9d453ba115df?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City from rooftop with fence
   ];
 
   useEffect(() => {
