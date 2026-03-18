@@ -726,32 +726,28 @@ const HamburgerMenu = () => {
 // ============== HOME PAGE - MATCHING YOUR ORIGINAL DESIGN ==============
 const HomePage = () => {
   const navigate = useNavigate();
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [nextIndex, setNextIndex] = useState(1);
-  const [fadeIn, setFadeIn] = useState(false);
+  const [imageIndex, setImageIndex] = useState(0);
   
   // Polished cityscapes - Dusk, Day & Night mix
   const backgrounds = [
     // DUSK / SUNSET
-    'https://images.unsplash.com/photo-1761344980955-c187a571a18c?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City skyline sunset
-    'https://images.unsplash.com/photo-1761344980941-740735f93ac0?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City dusk illuminated
-    'https://images.unsplash.com/photo-1617997439673-6d4389ff0468?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // LA golden hour
-    'https://images.unsplash.com/photo-1763351759077-b5a50c283a1f?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Skyline through fence sunset
-    
+    'https://images.unsplash.com/photo-1761344980955-c187a571a18c?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    'https://images.unsplash.com/photo-1761344980941-740735f93ac0?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    'https://images.unsplash.com/photo-1617997439673-6d4389ff0468?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    'https://images.unsplash.com/photo-1763351759077-b5a50c283a1f?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
     // DAYTIME  
-    'https://images.unsplash.com/photo-1613968317130-e6565f71b9d3?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // NYC daytime water reflection
-    'https://images.unsplash.com/photo-1707905729981-c89310889b03?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Manhattan rooftop view
-    'https://images.unsplash.com/photo-1558299550-68ac24a4fa52?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Chicago daytime
-    'https://images.unsplash.com/photo-1770827510711-0fdc4f44c490?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Modern city daytime
-    
+    'https://images.unsplash.com/photo-1613968317130-e6565f71b9d3?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    'https://images.unsplash.com/photo-1707905729981-c89310889b03?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    'https://images.unsplash.com/photo-1558299550-68ac24a4fa52?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    'https://images.unsplash.com/photo-1770827510711-0fdc4f44c490?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
     // NIGHT
-    'https://images.unsplash.com/photo-1552594364-1489ef942d3c?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Chicago night lights
-    'https://images.unsplash.com/photo-1607505154912-59432ff1f615?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // LA night
-    'https://images.unsplash.com/photo-1762805080887-197519ba20ab?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City night illuminated
-    'https://images.unsplash.com/photo-1500632907344-a073709b2448?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Brooklyn Bridge night
+    'https://images.unsplash.com/photo-1552594364-1489ef942d3c?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    'https://images.unsplash.com/photo-1607505154912-59432ff1f615?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    'https://images.unsplash.com/photo-1762805080887-197519ba20ab?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    'https://images.unsplash.com/photo-1500632907344-a073709b2448?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
   ];
 
-  // Preload images for smooth transitions
+  // Preload all images on mount
   useEffect(() => {
     backgrounds.forEach(url => {
       const img = new Image();
@@ -759,46 +755,31 @@ const HomePage = () => {
     });
   }, []);
 
-  // Smooth crossfade transition
+  // Simple index rotation
   useEffect(() => {
-    const interval = setInterval(() => {
-      setFadeIn(true);
-      
-      setTimeout(() => {
-        setCurrentIndex(prev => (prev + 1) % backgrounds.length);
-        setNextIndex(prev => (prev + 1) % backgrounds.length);
-        setFadeIn(false);
-      }, 2000); // Match transition duration
-    }, 6000); // Time between transitions
-    
-    return () => clearInterval(interval);
+    const timer = setInterval(() => {
+      setImageIndex(prev => (prev + 1) % backgrounds.length);
+    }, 6000);
+    return () => clearInterval(timer);
   }, [backgrounds.length]);
 
   return (
     <div className="min-h-screen relative bg-[#050505] overflow-hidden">
-      {/* Background container with smooth transitions */}
+      {/* Crossfade background - all images stacked, only current one visible */}
       <div className="absolute inset-0">
-        {/* Current image */}
-        <div 
-          className="absolute inset-0 transition-opacity duration-[2000ms] ease-in-out"
-          style={{
-            backgroundImage: `url(${backgrounds[currentIndex]})`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-            opacity: fadeIn ? 0 : 1,
-          }}
-        />
-        
-        {/* Next image */}
-        <div 
-          className="absolute inset-0 transition-opacity duration-[2000ms] ease-in-out"
-          style={{
-            backgroundImage: `url(${backgrounds[nextIndex]})`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-            opacity: fadeIn ? 1 : 0,
-          }}
-        />
+        {backgrounds.map((url, index) => (
+          <div
+            key={index}
+            className="absolute inset-0"
+            style={{
+              backgroundImage: `url(${url})`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+              opacity: index === imageIndex ? 1 : 0,
+              transition: 'opacity 2s ease-in-out',
+            }}
+          />
+        ))}
       </div>
       
       {/* Dark overlay for better text visibility */}
