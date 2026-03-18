@@ -730,8 +730,9 @@ const HomePage = () => {
   
   // 25 Major US Cities - Dusk, Day & Night
   const backgrounds = [
-    // SAN FRANCISCO BAY AREA - FIRST
+    // SAN FRANCISCO BAY AREA - FIRST TWO
     'https://images.unsplash.com/photo-1768369521502-3e8550df2022?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Bay Bridge night with SF skyline
+    'https://images.unsplash.com/photo-1770172160821-d0abcbe6c0f7?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // SF skyline with Transamerica Pyramid
     
     // NEW YORK CITY
     'https://images.unsplash.com/photo-1500632907344-a073709b2448?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Brooklyn Bridge night
