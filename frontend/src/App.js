@@ -629,6 +629,7 @@ const HamburgerMenu = () => {
   const menuItems = [
     { label: "Home", path: "/" },
     { label: "😈 Slut Machine", path: "/slots", highlight: true },
+    { label: "🃏 Match Game", path: "/match", highlight: true },
     { label: "Ass Radar", path: "/radar" },
     { label: "Booty Vote", path: "/vote" },
     { label: "Dark Star Drift", path: "/drift" },
@@ -729,22 +730,39 @@ const HomePage = () => {
   const [nextIndex, setNextIndex] = useState(1);
   const [fadeIn, setFadeIn] = useState(false);
   
-  // Reliable cityscape images - all verified to load
+  // Major US Cities + Chain Link Fence Aesthetic
   const backgrounds = [
-    'https://images.unsplash.com/photo-1566262258598-53deb7089bf8?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
-    'https://images.unsplash.com/photo-1698513930001-ef732b84ba8f?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
-    'https://images.unsplash.com/photo-1696270804579-2611eab08bb5?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
-    'https://images.unsplash.com/photo-1585310952719-b76425d15a98?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
-    'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
-    'https://images.unsplash.com/photo-1514565131-fce0801e5785?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
-    'https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
-    'https://images.unsplash.com/photo-1470219556762-1771e7f9427d?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
-    'https://images.unsplash.com/photo-1444723121867-7a241cacace9?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
-    'https://images.unsplash.com/photo-1519501025264-65ba15a82390?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
-    'https://images.unsplash.com/photo-1502899576159-f224dc2349fa?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
-    'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
-    'https://images.unsplash.com/photo-1507090960745-b32f65d3113a?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
-    'https://images.unsplash.com/photo-1517935706615-2717063c2225?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    // Chain link fence shots (the aesthetic you love)
+    'https://images.unsplash.com/photo-1770160160624-191a74853ebd?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // City through broken chain fence
+    'https://images.unsplash.com/photo-1630682441656-01597f98b41e?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Lights through fence
+    'https://images.unsplash.com/photo-1765300013328-cebd3a2411f4?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Car lights through fence
+    'https://images.unsplash.com/photo-1767439168651-3671de8a6f97?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // String lights through fence
+    
+    // New York City
+    'https://images.unsplash.com/photo-1500632907344-a073709b2448?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Brooklyn Bridge night
+    'https://images.unsplash.com/photo-1664353655151-9d94a9170eb0?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // NYC skyline
+    
+    // Los Angeles
+    'https://images.unsplash.com/photo-1638204997506-6dd11dd187de?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // LA night
+    'https://images.unsplash.com/photo-1676532313088-d45b06248d16?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // LA with mountains
+    
+    // Chicago
+    'https://images.unsplash.com/photo-1513563326940-e76e4641069e?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Chicago high-rises
+    'https://images.unsplash.com/photo-1611706830355-761c514e66bc?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Chicago night
+    
+    // Miami
+    'https://images.unsplash.com/photo-1690398388394-6a57f7f4fff1?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Miami skyline lit up
+    'https://images.unsplash.com/photo-1590477330634-ba4fb18090f8?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Miami night
+    
+    // Las Vegas
+    'https://images.unsplash.com/photo-1671573576055-b6ac57f8ec51?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Vegas strip
+    
+    // San Francisco
+    'https://images.unsplash.com/photo-1656716705147-7ab83f50e956?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // SF sunset
+    'https://images.unsplash.com/photo-1656717209031-002a7090e0af?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // SF bridge
+    
+    // Seattle
+    'https://images.unsplash.com/photo-1688048481392-c425462ac4f1?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Seattle skyline
   ];
 
   useEffect(() => {
@@ -4040,6 +4058,215 @@ const SlotMachinePage = () => {
   );
 };
 
+// ============== MATCH GAME PAGE ==============
+const MatchGamePage = () => {
+  const navigate = useNavigate();
+  const [user, setUser] = useState(null);
+  const [cards, setCards] = useState([]);
+  const [flipped, setFlipped] = useState([]);
+  const [matched, setMatched] = useState([]);
+  const [moves, setMoves] = useState(0);
+  const [gameWon, setGameWon] = useState(false);
+  const [gameStarted, setGameStarted] = useState(false);
+  const [bestScore, setBestScore] = useState(null);
+
+  const symbols = ['🍑', '🍆', '💋', '🔥', '💦', '👙', '😈', '❤️‍🔥', '⭐', '🌙', '☀️', '✨'];
+
+  useEffect(() => {
+    const storedUser = localStorage.getItem('assapp_user');
+    if (storedUser) {
+      setUser(JSON.parse(storedUser));
+    }
+    const stored = localStorage.getItem('matchgame_best');
+    if (stored) setBestScore(parseInt(stored));
+  }, []);
+
+  const initializeGame = () => {
+    const selectedSymbols = symbols.slice(0, 8);
+    const cardPairs = [...selectedSymbols, ...selectedSymbols];
+    const shuffled = cardPairs.sort(() => Math.random() - 0.5).map((symbol, index) => ({
+      id: index,
+      symbol,
+      isFlipped: false,
+      isMatched: false
+    }));
+    setCards(shuffled);
+    setFlipped([]);
+    setMatched([]);
+    setMoves(0);
+    setGameWon(false);
+    setGameStarted(true);
+  };
+
+  const handleCardClick = (cardId) => {
+    if (flipped.length === 2) return;
+    if (flipped.includes(cardId)) return;
+    if (matched.includes(cardId)) return;
+
+    const newFlipped = [...flipped, cardId];
+    setFlipped(newFlipped);
+
+    if (newFlipped.length === 2) {
+      setMoves(m => m + 1);
+      const [first, second] = newFlipped;
+      const firstCard = cards.find(c => c.id === first);
+      const secondCard = cards.find(c => c.id === second);
+
+      if (firstCard.symbol === secondCard.symbol) {
+        const newMatched = [...matched, first, second];
+        setMatched(newMatched);
+        setFlipped([]);
+        
+        if (newMatched.length === cards.length) {
+          setGameWon(true);
+          const finalMoves = moves + 1;
+          if (!bestScore || finalMoves < bestScore) {
+            setBestScore(finalMoves);
+            localStorage.setItem('matchgame_best', finalMoves.toString());
+          }
+          // Award points
+          if (user) {
+            const bonus = Math.max(50 - (finalMoves - 8) * 2, 10);
+            const newScore = (user.reputation_score || 0) + bonus;
+            const updatedUser = { ...user, reputation_score: newScore };
+            setUser(updatedUser);
+            localStorage.setItem('assapp_user', JSON.stringify(updatedUser));
+            updateScore(user.id, newScore);
+          }
+        }
+      } else {
+        setTimeout(() => setFlipped([]), 1000);
+      }
+    }
+  };
+
+  const updateScore = async (userId, newScore) => {
+    try {
+      await axios.patch(`${API}/users/${userId}/profile`, { reputation_score: newScore });
+    } catch (err) {
+      console.error('Score update failed:', err);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-[#1a0a2e] via-[#16082a] to-[#0d0015] p-4 pb-32">
+      <div className="max-w-md mx-auto">
+        {/* Header */}
+        <div className="text-center mb-4">
+          <h1 className="text-3xl font-bold mb-1">
+            <span className="bg-gradient-to-r from-[#FF0055] via-[#FF69B4] to-[#00F0FF] bg-clip-text text-transparent">MATCH GAME</span>
+          </h1>
+          <p className="text-[#FF69B4] text-sm">Find the pairs & win points!</p>
+        </div>
+
+        {/* Stats Bar */}
+        <div className="flex justify-between items-center bg-black/40 rounded-xl p-3 mb-4 border border-white/10">
+          <div className="text-center">
+            <div className="text-white/50 text-xs">MOVES</div>
+            <div className="text-[#00F0FF] font-bold text-xl">{moves}</div>
+          </div>
+          <div className="text-center">
+            <div className="text-white/50 text-xs">MATCHED</div>
+            <div className="text-[#FF69B4] font-bold text-xl">{matched.length / 2}/8</div>
+          </div>
+          <div className="text-center">
+            <div className="text-white/50 text-xs">BEST</div>
+            <div className="text-[#D4AF37] font-bold text-xl">{bestScore || '-'}</div>
+          </div>
+        </div>
+
+        {!gameStarted ? (
+          <div className="text-center py-12">
+            <div className="text-6xl mb-6">🃏</div>
+            <p className="text-white/60 mb-6">Match pairs of cards to win reputation points!</p>
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={initializeGame}
+              className="px-8 py-4 bg-gradient-to-r from-[#FF0055] to-[#FF69B4] text-white font-bold text-xl rounded-2xl"
+            >
+              🎮 START GAME
+            </motion.button>
+          </div>
+        ) : (
+          <>
+            {/* Game Board */}
+            <div className="grid grid-cols-4 gap-2 mb-4">
+              {cards.map((card) => {
+                const isFlipped = flipped.includes(card.id) || matched.includes(card.id);
+                return (
+                  <motion.div
+                    key={card.id}
+                    whileHover={{ scale: isFlipped ? 1 : 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    onClick={() => !isFlipped && handleCardClick(card.id)}
+                    className={`aspect-square rounded-xl flex items-center justify-center text-3xl cursor-pointer transition-all duration-300 ${
+                      matched.includes(card.id)
+                        ? 'bg-gradient-to-br from-[#00FF00]/30 to-[#00FF00]/10 border-2 border-[#00FF00]/50'
+                        : isFlipped
+                        ? 'bg-white/90 border-2 border-[#FF69B4]'
+                        : 'bg-gradient-to-br from-[#FF0055]/30 to-[#BD00FF]/30 border-2 border-[#FF0055]/50'
+                    }`}
+                  >
+                    {isFlipped ? (
+                      <span className={matched.includes(card.id) ? 'opacity-60' : ''}>{card.symbol}</span>
+                    ) : (
+                      <span className="text-2xl">❓</span>
+                    )}
+                  </motion.div>
+                );
+              })}
+            </div>
+
+            {/* Win Message */}
+            <AnimatePresence>
+              {gameWon && (
+                <motion.div
+                  initial={{ scale: 0, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  className="text-center bg-gradient-to-r from-[#D4AF37]/20 to-[#FF0055]/20 rounded-2xl p-6 border border-[#D4AF37]/50 mb-4"
+                >
+                  <div className="text-4xl mb-2">🎉🏆🎉</div>
+                  <div className="text-[#D4AF37] font-bold text-2xl mb-1">YOU WON!</div>
+                  <div className="text-white/80">Completed in {moves} moves</div>
+                  <div className="text-[#00FF00] font-bold mt-2">+{Math.max(50 - (moves - 8) * 2, 10)} POINTS!</div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* Buttons */}
+            <div className="flex gap-3">
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={initializeGame}
+                className="flex-1 py-3 bg-gradient-to-r from-[#FF0055] to-[#FF69B4] text-white font-bold rounded-xl"
+              >
+                {gameWon ? '🎮 PLAY AGAIN' : '🔄 RESTART'}
+              </motion.button>
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => navigate('/slots')}
+                className="flex-1 py-3 bg-white/10 text-white font-bold rounded-xl border border-white/20"
+              >
+                😈 SLUT MACHINE
+              </motion.button>
+            </div>
+          </>
+        )}
+
+        {/* Points Display */}
+        {user && (
+          <div className="mt-4 text-center text-white/50 text-sm">
+            Your Points: <span className="text-[#D4AF37] font-bold">{user.reputation_score?.toFixed(0) || 0}</span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
 function App() {
   const location = useLocation();
 
@@ -4068,6 +4295,7 @@ function App() {
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/slots" element={<SlotMachinePage />} />
+        <Route path="/match" element={<MatchGamePage />} />
       </Routes>
       <BottomToolbar currentPage={location.pathname} />
     </div>
