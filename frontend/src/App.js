@@ -728,14 +728,15 @@ const HomePage = () => {
   const navigate = useNavigate();
   const [imageIndex, setImageIndex] = useState(0);
   
-  // 26 Major US Cities - Vivid Dusk, Day & Sunset (HD Quality)
+  // 25 Major US Cities - Vivid Dusk, Day & Sunset (HD Quality)
   const backgrounds = [
     // SAN FRANCISCO - VIVID DUSK (FIRST)
     'https://images.unsplash.com/photo-1770172160576-26b07a6509d3?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // SF skyline vibrant orange sunset
     'https://images.unsplash.com/photo-1770172160821-d0abcbe6c0f7?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // SF skyline with Transamerica Pyramid
     
-    // CITYSCAPE THROUGH FENCE (city is the focus)
-    'https://images.unsplash.com/photo-1763351759077-b5a50c283a1f?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // City skyline sunset through fence - city clearly visible
+    // CITYSCAPE THROUGH FENCE - city is the focus, fence is frame
+    'https://images.unsplash.com/photo-1681007023447-452b716d5fc7?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // NYC skyline through chain link fence purple dusk - city clearly visible
+    'https://images.unsplash.com/photo-1763351759077-b5a50c283a1f?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // City skyline sunset through fence - orange sky
     
     // NEW YORK CITY
     'https://images.unsplash.com/photo-1500632907344-a073709b2448?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Brooklyn Bridge dusk
@@ -793,9 +794,6 @@ const HomePage = () => {
     
     // DETROIT
     'https://images.unsplash.com/photo-1652700841019-69605b0211d3?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Detroit waterfront
-    
-    // MINNEAPOLIS
-    'https://images.unsplash.com/photo-1633094706584-1daad4f99784?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Minneapolis daytime clear
   ];
 
   // Preload all images on mount
