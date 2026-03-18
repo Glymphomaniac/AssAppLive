@@ -628,7 +628,7 @@ const HamburgerMenu = () => {
 
   const menuItems = [
     { label: "Home", path: "/" },
-    { label: "🎰 Booty Slots", path: "/slots", highlight: true },
+    { label: "😈 Slut Machine", path: "/slots", highlight: true },
     { label: "Ass Radar", path: "/radar" },
     { label: "Booty Vote", path: "/vote" },
     { label: "Dark Star Drift", path: "/drift" },
@@ -3741,26 +3741,26 @@ const PrivacyPage = () => {
 const SlotMachinePage = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
-  const [reels, setReels] = useState(['🍒', '🍒', '🍒']);
+  const [reels, setReels] = useState(['🍑', '🍑', '🍑']);
   const [spinning, setSpinning] = useState(false);
   const [betAmount, setBetAmount] = useState(5);
   const [message, setMessage] = useState('');
   const [winAmount, setWinAmount] = useState(0);
   const [showWin, setShowWin] = useState(false);
 
-  const symbols = ['🍒', '🍋', '🍊', '🍇', '💎', '7️⃣', '🍑', '⭐', '🔔', '💰'];
+  const symbols = ['🍑', '🍆', '💋', '🔥', '💦', '👙', '🩲', '💄', '❤️‍🔥', '😈'];
   
   const payTable = {
-    '🍑🍑🍑': { multiplier: 50, name: 'JACKPOT! TRIPLE PEACH!' },
-    '💰💰💰': { multiplier: 25, name: 'MONEY BAGS!' },
-    '7️⃣7️⃣7️⃣': { multiplier: 20, name: 'LUCKY SEVENS!' },
-    '💎💎💎': { multiplier: 15, name: 'DIAMONDS!' },
-    '⭐⭐⭐': { multiplier: 10, name: 'STARS!' },
-    '🔔🔔🔔': { multiplier: 8, name: 'BELLS!' },
-    '🍇🍇🍇': { multiplier: 5, name: 'GRAPES!' },
-    '🍊🍊🍊': { multiplier: 4, name: 'ORANGES!' },
-    '🍋🍋🍋': { multiplier: 3, name: 'LEMONS!' },
-    '🍒🍒🍒': { multiplier: 2, name: 'CHERRIES!' },
+    '🍑🍑🍑': { multiplier: 50, name: 'TRIPLE PEACH! JACKPOT!' },
+    '😈😈😈': { multiplier: 25, name: 'DEVIL TRIO!' },
+    '💦💦💦': { multiplier: 20, name: 'SPLASH ZONE!' },
+    '🍆🍆🍆': { multiplier: 15, name: 'EGGPLANT PARTY!' },
+    '❤️‍🔥❤️‍🔥❤️‍🔥': { multiplier: 12, name: 'ON FIRE!' },
+    '🔥🔥🔥': { multiplier: 10, name: 'HOT STUFF!' },
+    '👙👙👙': { multiplier: 8, name: 'BIKINI BABES!' },
+    '🩲🩲🩲': { multiplier: 6, name: 'UNDIES!' },
+    '💋💋💋': { multiplier: 4, name: 'KISS KISS!' },
+    '💄💄💄': { multiplier: 3, name: 'LIPSTICK LOVERS!' },
   };
 
   useEffect(() => {
@@ -3890,11 +3890,11 @@ const SlotMachinePage = () => {
         {/* Header */}
         <div className="text-center mb-6">
           <h1 className="text-4xl font-bold mb-2">
-            <span className="text-[#D4AF37]">🎰</span>
-            <span className="bg-gradient-to-r from-[#FF0055] via-[#D4AF37] to-[#FF0055] bg-clip-text text-transparent"> BOOTY SLOTS </span>
-            <span className="text-[#D4AF37]">🎰</span>
+            <span className="text-[#FF0055]">😈</span>
+            <span className="bg-gradient-to-r from-[#FF0055] via-[#FF69B4] to-[#FF0055] bg-clip-text text-transparent"> SLUT MACHINE </span>
+            <span className="text-[#FF0055]">😈</span>
           </h1>
-          <p className="text-[#00F0FF] text-sm">Win Reputation Points!</p>
+          <p className="text-[#FF69B4] text-sm">Get Lucky & Win Points!</p>
         </div>
 
         {/* Balance Display */}
@@ -3911,8 +3911,8 @@ const SlotMachinePage = () => {
         <div className="bg-gradient-to-b from-[#2a1a3a] to-[#1a0a2a] rounded-3xl p-6 border-4 border-[#D4AF37] shadow-[0_0_30px_rgba(212,175,55,0.3)]">
           {/* Top decoration */}
           <div className="flex justify-center mb-4">
-            <div className="bg-[#D4AF37] text-black font-bold px-6 py-1 rounded-full text-sm">
-              🍑 BOOTY SLOTS 🍑
+            <div className="bg-gradient-to-r from-[#FF0055] to-[#FF69B4] text-white font-bold px-6 py-1 rounded-full text-sm">
+              🍑 SLUT MACHINE 🍆
             </div>
           </div>
 
@@ -3991,7 +3991,7 @@ const SlotMachinePage = () => {
                 : 'bg-gradient-to-r from-[#FF0055] via-[#D4AF37] to-[#FF0055] hover:shadow-[0_0_20px_rgba(255,0,85,0.5)]'
             } text-white`}
           >
-            {spinning ? '🎰 SPINNING... 🎰' : '🎰 SPIN TO WIN! 🎰'}
+            {spinning ? '😈 SPINNING... 😈' : '🔥 SPIN TO GET LUCKY! 🔥'}
           </motion.button>
 
           {!user && (
