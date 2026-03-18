@@ -734,9 +734,10 @@ const HomePage = () => {
     'https://images.unsplash.com/photo-1770172160576-26b07a6509d3?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // SF skyline vibrant orange sunset
     'https://images.unsplash.com/photo-1770172160821-d0abcbe6c0f7?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // SF skyline with Transamerica Pyramid
     
-    // CITYSCAPE THROUGH FENCE - city is the focus, fence is frame
-    'https://images.unsplash.com/photo-1681007023447-452b716d5fc7?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // NYC skyline through chain link fence purple dusk - city clearly visible
-    'https://images.unsplash.com/photo-1763351759077-b5a50c283a1f?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // City skyline sunset through fence - orange sky
+    // CITYSCAPE THROUGH FENCE - city visible, zoomed in
+    'https://images.unsplash.com/photo-1681007023447-452b716d5fc7?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // NYC through chain link fence purple/pink dusk - city clear
+    'https://images.unsplash.com/photo-1763351759077-b5a50c283a1f?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // City skyline sunset through fence orange sky
+    'https://images.unsplash.com/photo-1591222957933-91508731dbe1?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // City skyline dusk through fence
     
     // NEW YORK CITY
     'https://images.unsplash.com/photo-1500632907344-a073709b2448?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Brooklyn Bridge dusk
@@ -787,13 +788,10 @@ const HomePage = () => {
     'https://images.unsplash.com/photo-1656387481399-421f9192893d?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Austin dusk
     
     // WASHINGTON DC
-    'https://images.unsplash.com/photo-1743438134739-cfccb911e2fc?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Washington Monument cherry blossoms dusk
+    'https://images.unsplash.com/photo-1743438134739-cfccb911e2fc?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Washington Monument dusk
     
     // PORTLAND
     'https://images.unsplash.com/photo-1628347422534-3cdff90dee42?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Portland sunset
-    
-    // DETROIT
-    'https://images.unsplash.com/photo-1652700841019-69605b0211d3?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Detroit waterfront
   ];
 
   // Preload all images on mount
