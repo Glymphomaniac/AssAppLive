@@ -728,70 +728,70 @@ const HomePage = () => {
   const navigate = useNavigate();
   const [imageIndex, setImageIndex] = useState(0);
   
-  // 25 Major US Cities - Vivid Dusk, Day & Sunset (HD Quality)
+  // 25 Major US Cities - ZOOMED IN, Vivid (HD Quality)
   const backgrounds = [
-    // SAN FRANCISCO - VIVID DUSK (FIRST)
-    'https://images.unsplash.com/photo-1770172160576-26b07a6509d3?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // SF skyline vibrant orange sunset
-    'https://images.unsplash.com/photo-1770172160821-d0abcbe6c0f7?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // SF skyline with Transamerica Pyramid
+    // SAN FRANCISCO - CLOSE UP SUNSET (FIRST)
+    'https://images.unsplash.com/photo-1614967886214-edf31f16adb9?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // SF skyline close up sunset - buildings big
+    'https://images.unsplash.com/photo-1701294003480-90d479c6e120?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // SF through Golden Gate cables - close
     
     // CITYSCAPE THROUGH FENCE - city visible, zoomed in
-    'https://images.unsplash.com/photo-1681007023447-452b716d5fc7?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // NYC through chain link fence purple/pink dusk - city clear
-    'https://images.unsplash.com/photo-1763351759077-b5a50c283a1f?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // City skyline sunset through fence orange sky
-    'https://images.unsplash.com/photo-1591222957933-91508731dbe1?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // City skyline dusk through fence
+    'https://images.unsplash.com/photo-1681007023447-452b716d5fc7?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // NYC through chain link fence - city clear
+    'https://images.unsplash.com/photo-1763351759077-b5a50c283a1f?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // City through fence sunset
     
-    // NEW YORK CITY
-    'https://images.unsplash.com/photo-1500632907344-a073709b2448?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Brooklyn Bridge dusk
-    'https://images.unsplash.com/photo-1613968317130-e6565f71b9d3?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // NYC daytime water
+    // CLOSE UP CITY SHOTS
+    'https://images.unsplash.com/photo-1766642793330-5279b893b3b2?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Skyscrapers close up sunset - buildings fill frame
+    'https://images.unsplash.com/photo-1642504447080-ca95df2d73a2?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Tall buildings water sunset close
+    
+    // NEW YORK - ZOOMED IN
+    'https://images.unsplash.com/photo-1500632907344-a073709b2448?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Brooklyn Bridge close
+    'https://images.unsplash.com/photo-1613968317130-e6565f71b9d3?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // NYC close water
     
     // LOS ANGELES
     'https://images.unsplash.com/photo-1617997439673-6d4389ff0468?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // LA golden hour
-    'https://images.unsplash.com/photo-1684252569089-2dd18848e4bd?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // City skyline sunset vivid
+    'https://images.unsplash.com/photo-1684252569089-2dd18848e4bd?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // City sunset vivid
     
     // CHICAGO
-    'https://images.unsplash.com/photo-1558299550-68ac24a4fa52?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Chicago daytime clear
-    'https://images.unsplash.com/photo-1766792226308-74ff431a1434?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // City skyline dusk vibrant orange
+    'https://images.unsplash.com/photo-1558299550-68ac24a4fa52?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Chicago clear
+    'https://images.unsplash.com/photo-1766792226308-74ff431a1434?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // City dusk orange
     
     // HOUSTON
-    'https://images.unsplash.com/photo-1667754248024-e1e03e60eb72?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Houston skyline
+    'https://images.unsplash.com/photo-1667754248024-e1e03e60eb72?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Houston
     
     // MIAMI
-    'https://images.unsplash.com/photo-1690398388394-6a57f7f4fff1?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Miami skyline lit
+    'https://images.unsplash.com/photo-1690398388394-6a57f7f4fff1?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Miami lit
     
     // ATLANTA  
-    'https://images.unsplash.com/photo-1621692117848-98c3bf55013a?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Atlanta daytime
+    'https://images.unsplash.com/photo-1621692117848-98c3bf55013a?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Atlanta
     
     // DENVER
-    'https://images.unsplash.com/photo-1648441095877-90406e6ba04d?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Denver with mountains
+    'https://images.unsplash.com/photo-1648441095877-90406e6ba04d?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Denver mountains
     
     // BOSTON
-    'https://images.unsplash.com/photo-1708202064149-a3492d525c84?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Boston harbor
-    
-    // PHILADELPHIA
-    'https://images.unsplash.com/photo-1741711333479-72849315b098?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Philadelphia dusk
+    'https://images.unsplash.com/photo-1708202064149-a3492d525c84?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Boston
     
     // SEATTLE
-    'https://images.unsplash.com/photo-1622830255566-cec637dac172?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Seattle daytime clear
+    'https://images.unsplash.com/photo-1622830255566-cec637dac172?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Seattle
     
     // DALLAS
-    'https://images.unsplash.com/photo-1664335137234-d32bbd94c4bc?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Dallas dusk highway
+    'https://images.unsplash.com/photo-1664335137234-d32bbd94c4bc?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Dallas
     
     // PHOENIX
     'https://images.unsplash.com/photo-1729041534038-fdc1f9cf3d3a?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Phoenix sunset
     
     // NASHVILLE
-    'https://images.unsplash.com/photo-1606762903097-713bf356b8c2?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Nashville sunset water
+    'https://images.unsplash.com/photo-1606762903097-713bf356b8c2?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Nashville
     
     // LAS VEGAS
-    'https://images.unsplash.com/photo-1771505578885-96cf52cda0ea?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Vegas strip lights
+    'https://images.unsplash.com/photo-1771505578885-96cf52cda0ea?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Vegas
     
     // AUSTIN
-    'https://images.unsplash.com/photo-1656387481399-421f9192893d?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Austin dusk
+    'https://images.unsplash.com/photo-1656387481399-421f9192893d?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Austin
     
     // WASHINGTON DC
-    'https://images.unsplash.com/photo-1743438134739-cfccb911e2fc?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Washington Monument dusk
+    'https://images.unsplash.com/photo-1743438134739-cfccb911e2fc?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // DC
     
     // PORTLAND
-    'https://images.unsplash.com/photo-1628347422534-3cdff90dee42?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Portland sunset
+    'https://images.unsplash.com/photo-1628347422534-3cdff90dee42?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Portland
   ];
 
   // Preload all images on mount
