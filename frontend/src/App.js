@@ -751,47 +751,55 @@ const HomePage = () => {
     'https://images.unsplash.com/photo-1500632907344-a073709b2448?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920', // Brooklyn Bridge night
   ];
 
+  // Preload images for smooth transitions
+  useEffect(() => {
+    backgrounds.forEach(url => {
+      const img = new Image();
+      img.src = url;
+    });
+  }, []);
+
+  // Smooth crossfade transition
   useEffect(() => {
     const interval = setInterval(() => {
-      // Start fade in of next image
       setFadeIn(true);
       
-      // After fade completes, swap images
       setTimeout(() => {
-        setCurrentIndex(nextIndex);
-        setNextIndex((nextIndex + 1) % backgrounds.length);
+        setCurrentIndex(prev => (prev + 1) % backgrounds.length);
+        setNextIndex(prev => (prev + 1) % backgrounds.length);
         setFadeIn(false);
-      }, 1500);
-    }, 5000);
+      }, 2000); // Match transition duration
+    }, 6000); // Time between transitions
     
     return () => clearInterval(interval);
-  }, [nextIndex, backgrounds.length]);
+  }, [backgrounds.length]);
 
   return (
     <div className="min-h-screen relative bg-[#050505] overflow-hidden">
-      {/* Base layer - current image (always visible) */}
-      <div 
-        className="absolute inset-0"
-        style={{
-          backgroundImage: `url(${backgrounds[currentIndex]})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          backgroundRepeat: 'no-repeat',
-        }}
-      />
-      
-      {/* Top layer - next image (fades in on top) */}
-      <div 
-        className="absolute inset-0"
-        style={{
-          backgroundImage: `url(${backgrounds[nextIndex]})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          backgroundRepeat: 'no-repeat',
-          opacity: fadeIn ? 1 : 0,
-          transition: 'opacity 1.5s ease-in-out',
-        }}
-      />
+      {/* Background container with smooth transitions */}
+      <div className="absolute inset-0">
+        {/* Current image */}
+        <div 
+          className="absolute inset-0 transition-opacity duration-[2000ms] ease-in-out"
+          style={{
+            backgroundImage: `url(${backgrounds[currentIndex]})`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            opacity: fadeIn ? 0 : 1,
+          }}
+        />
+        
+        {/* Next image */}
+        <div 
+          className="absolute inset-0 transition-opacity duration-[2000ms] ease-in-out"
+          style={{
+            backgroundImage: `url(${backgrounds[nextIndex]})`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            opacity: fadeIn ? 1 : 0,
+          }}
+        />
+      </div>
       
       {/* Dark overlay for better text visibility */}
       <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/70 z-[1]" />
