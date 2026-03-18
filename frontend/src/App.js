@@ -3800,20 +3800,42 @@ const SlotMachinePage = () => {
       if (spins >= 20) {
         clearInterval(spinInterval);
         
-        // Final result - slightly weighted for occasional wins
-        const finalReels = [
+        // Final result with better odds for more fun!
+        let finalReels = [
           symbols[Math.floor(Math.random() * symbols.length)],
           symbols[Math.floor(Math.random() * symbols.length)],
           symbols[Math.floor(Math.random() * symbols.length)],
         ];
         
-        // 15% chance to force a small win for engagement
-        if (Math.random() < 0.15) {
-          const winSymbol = symbols[Math.floor(Math.random() * 6)]; // Lower value symbols
-          finalReels[0] = winSymbol;
-          finalReels[1] = winSymbol;
-          finalReels[2] = winSymbol;
+        const luck = Math.random();
+        
+        // 35% chance for triple match (jackpot!)
+        if (luck < 0.35) {
+          const jackpotChance = Math.random();
+          let winSymbol;
+          if (jackpotChance < 0.05) {
+            // 5% of wins = peach jackpot
+            winSymbol = '🍑';
+          } else if (jackpotChance < 0.15) {
+            // 10% of wins = high value
+            winSymbol = ['💰', '7️⃣', '💎'][Math.floor(Math.random() * 3)];
+          } else if (jackpotChance < 0.40) {
+            // 25% of wins = medium value
+            winSymbol = ['⭐', '🔔', '🍇'][Math.floor(Math.random() * 3)];
+          } else {
+            // 60% of wins = lower value (still a win!)
+            winSymbol = ['🍊', '🍋', '🍒'][Math.floor(Math.random() * 3)];
+          }
+          finalReels = [winSymbol, winSymbol, winSymbol];
         }
+        // 25% chance for two-match (partial win)
+        else if (luck < 0.60) {
+          const matchSymbol = symbols[Math.floor(Math.random() * symbols.length)];
+          const positions = Math.random() < 0.5 ? [0, 1] : [1, 2];
+          finalReels[positions[0]] = matchSymbol;
+          finalReels[positions[1]] = matchSymbol;
+        }
+        // 40% = random (usually no win, but keeps it exciting)
         
         setReels(finalReels);
         
@@ -3826,16 +3848,17 @@ const SlotMachinePage = () => {
           const winnings = betAmount * win.multiplier;
           finalScore = newScore + winnings;
           setWinAmount(winnings);
-          setMessage(`${win.name} +${winnings} POINTS!`);
+          setMessage(`🎉 ${win.name} +${winnings} POINTS! 🎉`);
           setShowWin(true);
         } else if (finalReels[0] === finalReels[1] || finalReels[1] === finalReels[2]) {
-          // Partial match - small consolation
-          const consolation = Math.floor(betAmount * 0.5);
+          // Partial match - return bet + small bonus
+          const consolation = Math.floor(betAmount * 1.2);
           finalScore = newScore + consolation;
           setWinAmount(consolation);
-          setMessage(`Two match! +${consolation} points`);
+          setMessage(`✨ Two match! +${consolation} points ✨`);
+          setShowWin(true);
         } else {
-          setMessage('No luck this time! Spin again!');
+          setMessage('Almost! Spin again! 🎰');
         }
         
         // Update user score
@@ -3992,7 +4015,7 @@ const SlotMachinePage = () => {
               );
             })}
           </div>
-          <p className="text-center text-white/40 text-xs mt-3">Two matching symbols = 0.5x bet back</p>
+          <p className="text-center text-[#00F0FF]/60 text-xs mt-3">✨ Two matching symbols = 1.2x your bet back! ✨</p>
         </div>
 
         {/* Quick bet buttons */}
