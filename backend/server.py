@@ -1011,9 +1011,12 @@ async def create_user(input: UserCreate):
 
 @api_router.post("/auth/login")
 async def login(email: str, password: str):
+    logging.info(f"Login attempt for email: {email}")
     user = await db.users.find_one({"email": email}, {"_id": 0})
+    logging.info(f"User found: {user is not None}")
     if not user:
         raise HTTPException(status_code=401, detail="Invalid credentials")
+    logging.info(f"Stored password: '{user.get('password')}', Input: '{password}'")
     if user.get('password') != password:  # In production, use proper hash comparison
         raise HTTPException(status_code=401, detail="Invalid credentials")
     # Remove password from response
