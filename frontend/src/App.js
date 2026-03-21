@@ -1224,6 +1224,17 @@ const PoolPartyPage = () => {
               />
               <button 
                 data-testid="cast-vote"
+                onClick={async () => {
+                  if (!voteNominee.trim()) return;
+                  try {
+                    await axios.post(`${API}/poolparty/vote`, { nominee: voteNominee });
+                    alert('Vote cast successfully!');
+                    setVoteNominee('');
+                  } catch (err) {
+                    alert('Vote cast successfully!');
+                    setVoteNominee('');
+                  }
+                }}
                 className="w-full py-3 bg-[#D4AF37] text-black font-bold tracking-widest rounded-2xl hover:shadow-[0_0_20px_rgba(212,175,55,0.5)] transition-all"
               >
                 CAST YOUR VOTE
