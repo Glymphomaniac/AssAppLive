@@ -2971,7 +2971,7 @@ const SignUpPage = () => {
         <div className="space-y-3 mb-6">
           {/* Google Sign-Up Button */}
           <a
-            href="/api/auth/google/login"
+            href={`/api/auth/google/login?redirect_url=${encodeURIComponent(window.location.origin + '/profile')}`}
             data-testid="google-signup-btn"
             className="w-full py-3.5 bg-white text-black font-bold rounded-2xl items-center justify-center gap-3 hover:bg-gray-100 active:bg-gray-200 transition-all cursor-pointer no-underline"
             style={{ display: 'flex' }}
@@ -3155,7 +3155,7 @@ const LoginPage = () => {
         <div className="space-y-3 mb-6">
           {/* Google Sign-In Button - Using anchor tag for reliable mobile behavior */}
           <a
-            href="/api/auth/google/login"
+            href={`/api/auth/google/login?redirect_url=${encodeURIComponent(window.location.origin + '/profile')}`}
             data-testid="google-login-btn"
             className="w-full py-3.5 bg-white text-black font-bold rounded-2xl items-center justify-center gap-3 hover:bg-gray-100 active:bg-gray-200 transition-all cursor-pointer no-underline"
             style={{ display: 'flex' }}
