@@ -148,3 +148,12 @@ a[style*="position: fixed"][style*="bottom"] {
 .tier-couples { border-color: #BD00FF; }
 .tier-just-the-tip { border-color: #FF0055; }
 .tier-dark-star { border-color: #D4AF37; }
+
+/* Hide scrollbar for horizontal scroll */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}

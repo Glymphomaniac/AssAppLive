@@ -594,11 +594,11 @@ const BottomToolbar = ({ currentPage }) => {
     >
       <div className="h-3" />
       <div 
-        className={`bg-black/95 border border-white/20 rounded-full mx-auto max-w-2xl transition-transform duration-200 ${
+        className={`bg-black/95 border border-white/20 rounded-full mx-4 transition-transform duration-200 ${
           isVisible ? 'translate-y-0' : 'translate-y-[100px]'
         }`}
       >
-        <div className="flex items-center justify-center gap-1 py-2 px-4">
+        <div className="flex items-center gap-1 py-2 px-4 overflow-x-auto scrollbar-hide">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = currentPage === item.path;
@@ -606,12 +606,12 @@ const BottomToolbar = ({ currentPage }) => {
               <button
                 key={item.path}
                 onClick={() => navigate(item.path)}
-                className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg transition-colors ${
+                className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg transition-colors flex-shrink-0 ${
                   isActive ? 'text-[#00F0FF] bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5'
                 }`}
               >
                 <Icon size={16} />
-                <span className="text-[8px] tracking-wide">{item.label}</span>
+                <span className="text-[8px] tracking-wide whitespace-nowrap">{item.label}</span>
               </button>
             );
           })}
