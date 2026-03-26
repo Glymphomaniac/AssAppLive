@@ -1218,7 +1218,7 @@ const DarkStarVerifiedPage = () => {
                 <input
                   type="file"
                   accept="image/*"
-                  capture="environment"
+                  
                   onChange={handleFileChange}
                   className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
                   style={{ fontSize: '16px' }}
@@ -2182,29 +2182,36 @@ const BootyVotePage = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4"
+              className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4"
               onClick={() => setShowUpload(false)}
             >
               <motion.div
                 initial={{ scale: 0.9, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.9, opacity: 0 }}
-                className="bg-[#0a0a0a] border border-[#FF0055]/30 rounded-2xl p-6 w-full max-w-md"
+                className="bg-[#0c0c10] border border-white/10 rounded-2xl p-6 w-full max-w-md shadow-[0_8px_32px_rgba(0,0,0,0.5)]"
                 onClick={(e) => e.stopPropagation()}
               >
-                <h3 className="text-xl text-[#FF0055] font-bold mb-4">SUBMIT YOUR BOOTY</h3>
+                <h3 
+                  className="text-xl text-white font-normal mb-4"
+                  style={{ fontFamily: "'Playfair Display', serif" }}
+                >
+                  Submit Your Photo
+                </h3>
                 
                 <label 
                   htmlFor={bootyInputId}
-                  className="block border-2 border-dashed border-[#FF0055]/30 rounded-xl p-8 text-center cursor-pointer hover:border-[#FF0055] transition-colors mb-4"
+                  className="block border border-dashed border-white/20 rounded-xl p-8 text-center cursor-pointer hover:border-[#D4AF37]/50 hover:bg-white/5 transition-all mb-4"
                 >
                   {uploadPreview ? (
                     <img src={uploadPreview} alt="Preview" className="max-h-48 mx-auto rounded-lg" />
                   ) : (
                     <>
-                      <Upload className="mx-auto text-[#FF0055]/50 mb-4" size={48} />
-                      <p className="text-white/60">Click to upload your booty pic</p>
-                      <p className="text-sm text-white/30 mt-2">Show what you got!</p>
+                      <Upload className="mx-auto text-white/30 mb-4" size={40} />
+                      <p className="text-white/50 text-sm" style={{ fontFamily: "'Outfit', sans-serif" }}>
+                        Tap to select from your device
+                      </p>
+                      <p className="text-white/30 text-xs mt-2">JPG, PNG up to 5MB</p>
                     </>
                   )}
                 </label>
@@ -2219,16 +2226,18 @@ const BootyVotePage = () => {
                 <div className="flex gap-3">
                   <button
                     onClick={() => { setShowUpload(false); setUploadPreview(null); }}
-                    className="flex-1 py-3 border border-white/20 text-white rounded-xl hover:bg-white/5 transition-all"
+                    className="flex-1 py-3 border border-white/10 text-white/60 rounded-xl hover:bg-white/5 transition-all"
+                    style={{ fontFamily: "'Outfit', sans-serif" }}
                   >
-                    CANCEL
+                    Cancel
                   </button>
                   <button
                     onClick={handleSubmitBooty}
                     disabled={!uploadPreview || submitting}
-                    className="flex-1 py-3 bg-[#FF0055] text-white font-bold rounded-xl disabled:opacity-50 hover:shadow-[0_0_20px_rgba(255,0,85,0.5)] transition-all"
+                    className="flex-1 py-3 bg-gradient-to-r from-[#D4AF37] to-[#F3D568] text-black font-medium rounded-xl disabled:opacity-50 hover:shadow-[0_0_20px_rgba(212,175,55,0.3)] transition-all"
+                    style={{ fontFamily: "'Outfit', sans-serif" }}
                   >
-                    SUBMIT
+                    {submitting ? 'Submitting...' : 'Submit'}
                   </button>
                 </div>
               </motion.div>
@@ -2526,7 +2535,7 @@ const TheaterPage = () => {
               <input
                 type="file"
                 accept="video/*"
-                capture="environment"
+                
                 onChange={handleVideoSelect}
                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
                 style={{ fontSize: '16px' }}
@@ -3103,75 +3112,83 @@ const ProfilePage = () => {
         </div>
 
         {/* Photo Gallery */}
-        <div className="bg-black/40 border border-white/10 rounded-2xl p-6 mb-6">
+        <div className="bg-black/40 backdrop-blur-xl border border-white/10 rounded-2xl p-6 mb-6">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-xl text-white font-bold">MY PHOTOS</h3>
-            <div className="relative">
+            <h3 
+              className="text-lg text-white font-normal"
+              style={{ fontFamily: "'Playfair Display', serif" }}
+            >
+              Photo Gallery
+            </h3>
+            <label className="cursor-pointer">
               <input 
                 type="file" 
                 accept="image/*"
-                capture="environment"
                 onChange={handleGalleryUpload} 
                 disabled={uploading}
-                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-                style={{ fontSize: '16px' }}
+                className="hidden"
               />
-              <div className={`px-4 py-2 bg-[#FF0055] text-white rounded-full text-sm font-bold ${uploading ? 'opacity-50' : ''}`}>
-                <Upload size={14} className="inline mr-2" />
-                {uploading ? 'Uploading...' : 'Add Photo'}
+              <div className={`px-4 py-2.5 bg-gradient-to-r from-[#D4AF37] to-[#F3D568] text-black rounded-xl text-xs font-medium tracking-wide flex items-center gap-2 hover:shadow-[0_0_20px_rgba(212,175,55,0.3)] transition-all ${uploading ? 'opacity-50' : ''}`} style={{ fontFamily: "'Outfit', sans-serif" }}>
+                <Upload size={14} />
+                {uploading ? 'Uploading...' : 'Add from Device'}
               </div>
-            </div>
+            </label>
           </div>
           
           {user.gallery && user.gallery.length > 0 ? (
             <div className="grid grid-cols-3 md:grid-cols-4 gap-3">
               {user.gallery.map((img, i) => (
-                <div key={i} className="aspect-square rounded-xl overflow-hidden bg-white/10">
+                <div key={i} className="aspect-square rounded-xl overflow-hidden bg-white/5 border border-white/10">
                   <img src={img} alt={`Gallery ${i}`} className="w-full h-full object-cover" />
                 </div>
               ))}
             </div>
           ) : (
-            <div className="text-center py-8 text-white/40">
-              <Upload size={32} className="mx-auto mb-2 opacity-50" />
-              <p>No photos yet. Add some to your gallery!</p>
+            <div className="text-center py-10 border border-dashed border-white/10 rounded-xl">
+              <Upload size={28} className="mx-auto mb-3 text-white/30" />
+              <p className="text-white/40 text-sm" style={{ fontFamily: "'Outfit', sans-serif" }}>No photos yet</p>
+              <p className="text-white/30 text-xs mt-1">Tap "Add from Device" to upload</p>
             </div>
           )}
         </div>
 
         {/* Videos */}
-        <div className="bg-black/40 border border-white/10 rounded-2xl p-6 mb-6">
+        <div className="bg-black/40 backdrop-blur-xl border border-white/10 rounded-2xl p-6 mb-6">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-xl text-white font-bold">MY VIDEOS</h3>
-            <div className="relative">
+            <h3 
+              className="text-lg text-white font-normal"
+              style={{ fontFamily: "'Playfair Display', serif" }}
+            >
+              My Videos
+            </h3>
+            <label className="cursor-pointer">
               <input 
                 type="file" 
                 accept="video/*"
-                capture="environment"
                 onChange={handleVideoUpload} 
                 disabled={uploading}
-                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-                style={{ fontSize: '16px' }}
+                className="hidden"
               />
-              <div className={`px-4 py-2 bg-[#BD00FF] text-white rounded-full text-sm font-bold ${uploading ? 'opacity-50' : ''}`}>
-                <Film size={14} className="inline mr-2" />
-                {uploading ? 'Uploading...' : 'Add Video'}
+              <div className={`px-4 py-2.5 bg-gradient-to-r from-[#9D1B27] to-[#C42636] text-white rounded-xl text-xs font-medium tracking-wide flex items-center gap-2 hover:shadow-[0_0_20px_rgba(157,27,39,0.3)] transition-all ${uploading ? 'opacity-50' : ''}`} style={{ fontFamily: "'Outfit', sans-serif" }}>
+                <Film size={14} />
+                {uploading ? 'Uploading...' : 'Add from Device'}
               </div>
-            </div>
+            </label>
           </div>
           
           {user.videos && user.videos.length > 0 ? (
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
               {user.videos.map((vid, i) => (
-                <div key={i} className="aspect-video rounded-xl overflow-hidden bg-white/10">
+                <div key={i} className="aspect-video rounded-xl overflow-hidden bg-white/5 border border-white/10">
                   <video src={vid} controls className="w-full h-full object-cover" />
                 </div>
               ))}
             </div>
           ) : (
-            <div className="text-center py-8 text-white/40">
-              <Film size={32} className="mx-auto mb-2 opacity-50" />
-              <p>No videos yet. Share some content!</p>
+            <div className="text-center py-10 border border-dashed border-white/10 rounded-xl">
+              <Film size={28} className="mx-auto mb-3 text-white/30" />
+              <p className="text-white/40 text-sm" style={{ fontFamily: "'Outfit', sans-serif" }}>No videos yet</p>
+              <p className="text-white/30 text-xs mt-1">Tap "Add from Device" to upload</p>
             </div>
           )}
         </div>
