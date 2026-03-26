@@ -2657,11 +2657,10 @@ const TheaterPage = () => {
 
 const ChatPage = () => {
   const [activeRoom, setActiveRoom] = useState('threesomes');
-  const [messages, setMessages] = useState([
-    { id: '1', user: 'User1', msg: 'Welcome to the room!', video: null },
-    { id: '2', user: 'User2', msg: null, video: 'video_thumbnail.jpg' },
-  ]);
+  const [messages, setMessages] = useState([]);
   const [newMsg, setNewMsg] = useState('');
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   const rooms = [
     { id: 'threesomes', name: 'Threesomes, Foursomes & Moresomes' },
@@ -2669,15 +2668,74 @@ const ChatPage = () => {
     { id: 'singles', name: 'Single Ready to Mingle' },
   ];
 
+  // Load user from localStorage
+  useEffect(() => {
+    const storedUser = localStorage.getItem('assapp_user');
+    if (storedUser) {
+      setUser(JSON.parse(storedUser));
+    }
+  }, []);
+
+  // Load messages for current room
+  useEffect(() => {
+    const fetchMessages = async () => {
+      setLoading(true);
+      try {
+        const res = await axios.get(`${API}/chat/messages/${activeRoom}`);
+        setMessages(res.data || []);
+      } catch (err) {
+        console.error('Failed to load messages:', err);
+        // Set some placeholder messages
+        setMessages([
+          { id: '1', username: 'User1', text: 'Welcome to the room!', created_at: new Date().toISOString() },
+        ]);
+      }
+      setLoading(false);
+    };
+    fetchMessages();
+    
+    // Poll for new messages every 5 seconds
+    const interval = setInterval(fetchMessages, 5000);
+    return () => clearInterval(interval);
+  }, [activeRoom]);
+
+  const handleSendMessage = async () => {
+    if (!newMsg.trim() || !user) return;
+    
+    try {
+      await axios.post(`${API}/chat/message`, {
+        username: user.username,
+        user_id: user.id,
+        text: newMsg,
+        room: activeRoom
+      });
+      setNewMsg('');
+      // Immediately fetch new messages
+      const res = await axios.get(`${API}/chat/messages/${activeRoom}`);
+      setMessages(res.data || []);
+    } catch (err) {
+      console.error('Failed to send message:', err);
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-[#050505] p-6 pb-32">
+    <div className="min-h-screen bg-[#060608] p-6 pb-40">
       <div className="max-w-5xl mx-auto">
-        <div className="flex items-center gap-3 mb-6">
-          <MessageCircle className="text-[#BD00FF]" size={36} />
-          <h1 className="text-3xl font-bold text-white">
-            <span className="text-[#BD00FF]">PRIVATE</span> VIDEO CHAT
-          </h1>
-          <span className="ml-auto text-xs text-[#D4AF37] border border-[#D4AF37] px-2 py-1 rounded-full">JUST THE TIP ONLY</span>
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-[#9D1B27]/10 rounded-xl flex items-center justify-center">
+              <MessageCircle className="text-[#BD00FF]" size={22} />
+            </div>
+            <h1 
+              className="text-2xl font-normal text-white"
+              style={{ fontFamily: "'Playfair Display', serif" }}
+            >
+              <span className="text-[#BD00FF]">Private</span> Chat
+            </h1>
+          </div>
+          <span className="text-xs text-[#D4AF37] border border-[#D4AF37]/30 px-3 py-1.5 rounded-xl" style={{ fontFamily: "'Outfit', sans-serif" }}>
+            {user ? user.tier?.toUpperCase() : 'GUEST'}
+          </span>
         </div>
 
         <div className="grid lg:grid-cols-4 gap-6">
@@ -2689,9 +2747,10 @@ const ChatPage = () => {
                 onClick={() => setActiveRoom(room.id)}
                 className={`w-full text-left p-4 rounded-xl transition-all text-sm ${
                   activeRoom === room.id 
-                    ? 'bg-[#BD00FF]/20 border border-[#BD00FF] text-[#BD00FF]' 
-                    : 'bg-white/5 text-white/60 hover:bg-white/10'
+                    ? 'bg-[#BD00FF]/20 border border-[#BD00FF]/50 text-[#BD00FF]' 
+                    : 'bg-white/5 text-white/60 hover:bg-white/10 border border-transparent'
                 }`}
+                style={{ fontFamily: "'Outfit', sans-serif" }}
               >
                 {room.name}
               </button>
@@ -2699,45 +2758,57 @@ const ChatPage = () => {
           </div>
 
           {/* Chat Area */}
-          <div className="lg:col-span-3 bg-white/5 rounded-2xl p-4 flex flex-col h-[500px]">
+          <div className="lg:col-span-3 bg-black/40 backdrop-blur-xl border border-white/10 rounded-2xl p-4 flex flex-col h-[500px]">
             <div className="flex-1 overflow-y-auto space-y-4 mb-4">
-              {messages.map((msg) => (
-                <div key={msg.id} className="flex gap-3">
-                  <div className="w-8 h-8 rounded-full bg-[#BD00FF] flex items-center justify-center text-white text-sm font-bold">
-                    {msg.user[0]}
+              {loading ? (
+                <div className="text-center text-white/40 py-8">Loading messages...</div>
+              ) : messages.length === 0 ? (
+                <div className="text-center text-white/40 py-8">No messages yet. Be the first!</div>
+              ) : (
+                messages.map((msg, idx) => (
+                  <div key={msg.id || idx} className="flex gap-3">
+                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#BD00FF] to-[#9D1B27] flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
+                      {(msg.username || 'U')[0].toUpperCase()}
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-[#BD00FF] text-sm font-medium" style={{ fontFamily: "'Outfit', sans-serif" }}>{msg.username || 'Anonymous'}</p>
+                      <p className="text-white/80 text-sm" style={{ fontFamily: "'Outfit', sans-serif" }}>{msg.text}</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-[#BD00FF] text-sm">{msg.user}</p>
-                    {msg.msg && <p className="text-white/80">{msg.msg}</p>}
-                    {msg.video && (
-                      <div className="mt-2 w-48 h-32 bg-black/50 rounded-lg flex items-center justify-center border border-white/10">
-                        <Play className="text-white/50" size={24} />
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
             
-            <div className="flex gap-2">
-              <input
-                type="text"
-                placeholder="Type a message or drop a video..."
-                value={newMsg}
-                onChange={(e) => setNewMsg(e.target.value)}
-                className="flex-1 bg-white/10 border border-white/20 rounded-full px-4 py-2 text-white placeholder:text-white/40"
-              />
-              <button className="px-3 py-2 bg-white/10 rounded-full hover:bg-white/20 transition-colors">
-                <Upload size={18} className="text-white/60" />
-              </button>
-              <button className="px-4 py-2 bg-[#BD00FF] rounded-full">
-                <Send size={16} />
-              </button>
-            </div>
-            <p className="text-white/40 text-xs mt-2">Submit videos privately - no regulation</p>
+            {user ? (
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="Type a message..."
+                  value={newMsg}
+                  onChange={(e) => setNewMsg(e.target.value)}
+                  onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
+                  className="flex-1 bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-white/30 focus:border-[#BD00FF] focus:ring-1 focus:ring-[#BD00FF] outline-none transition-all"
+                  style={{ fontFamily: "'Outfit', sans-serif" }}
+                />
+                <button 
+                  onClick={handleSendMessage}
+                  className="px-4 py-3 bg-gradient-to-r from-[#BD00FF] to-[#9D1B27] rounded-xl hover:shadow-[0_0_20px_rgba(189,0,255,0.3)] transition-all"
+                >
+                  <Send size={18} className="text-white" />
+                </button>
+              </div>
+            ) : (
+              <div className="text-center py-3 bg-black/30 rounded-xl border border-white/10">
+                <p className="text-white/50 text-sm" style={{ fontFamily: "'Outfit', sans-serif" }}>
+                  <a href="/login" className="text-[#D4AF37] hover:underline">Sign in</a> to join the conversation
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </div>
+      
+      <BottomToolbar currentPage="/chat" />
     </div>
   );
 };
