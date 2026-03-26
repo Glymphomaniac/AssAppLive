@@ -1,176 +1,121 @@
 {
-  "identity": {
-    "persona": "E1",
-    "mission": "Create a 'Midnight Luxury' experience. Reject generic SaaS aesthetics. Embrace darkness, mystery, and high-end tactility.",
-    "principles": [
-      "Fusion over Imitation: Mix 'Nightclub VIP' with 'High-Tech Spy Tool'.",
-      "Emotion First: Every screen must feel like a secret invitation.",
-      "Content is King: The 'Ass' is the hero, but treat it with artistic reverence (silhouettes, lighting), not vulgarity.",
-      "Zoom In: Use bold close-ups of textures (water, skin, fabric).",
-      "Negative Space: Value the void. Deep black space creates luxury."
-    ]
-  },
-  "theme": {
-    "mode": "dark",
-    "strategy": "The 'Vampire' Protocol. 100% Dark Mode. No light mode toggle. The app lives in the night."
+  "theme": "dark",
+  "archetype": "5 (Jewel & Luxury)",
+  "vibe": "Premium, exclusive, cinematic, adult, sophisticated, addictive, professional.",
+  "typography": {
+    "heading_font": "Playfair Display",
+    "body_font": "Outfit",
+    "hierarchy": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl tracking-tighter font-serif",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl tracking-tight font-serif",
+      "h3": "text-xl sm:text-2xl font-serif",
+      "body": "text-base font-sans leading-relaxed text-zinc-300",
+      "small": "text-sm font-sans tracking-wide uppercase text-zinc-500"
+    }
   },
   "colors": {
-    "palette_name": "Midnight Gold & Neon",
-    "base": {
-      "background": "#050505",
-      "surface": "#121212",
-      "surface_highlight": "#1E1E1E",
-      "border": "rgba(255, 255, 255, 0.08)"
-    },
-    "primary": {
-      "gold": "#D4AF37",
-      "gold_dim": "#AA8C2C",
-      "gold_glow": "rgba(212, 175, 55, 0.4)"
-    },
-    "secondary": {
-      "neon_blue": "#00F0FF",
-      "neon_pink": "#FF0055",
-      "neon_purple": "#BD00FF"
-    },
-    "text": {
-      "primary": "#EDEDED",
-      "secondary": "#A1A1AA",
-      "muted": "#52525B"
-    },
-    "functional": {
-      "success": "#10B981",
-      "error": "#FF3B30",
-      "warning": "#F59E0B"
-    }
+    "background": "#060608",
+    "surface": "rgba(255, 255, 255, 0.03)",
+    "surface_glass": "backdrop-blur-2xl bg-black/60",
+    "border": "rgba(255, 255, 255, 0.1)",
+    "primary": "#D4AF37",
+    "primary_hover": "#F3D568",
+    "secondary": "#9D1B27",
+    "text_primary": "#FFFFFF",
+    "text_secondary": "#A0A0A8"
   },
-  "typography": {
-    "headings": {
-      "family": "Playfair Display, serif",
-      "weights": ["400", "700", "900"],
-      "usage": "Use for all major section headers, tier names, and dramatic statements.",
-      "tracking": "tracking-tight"
-    },
-    "body": {
-      "family": "Manrope, sans-serif",
-      "weights": ["300", "400", "600"],
-      "usage": "Use for UI elements, chat, descriptions, and functional text.",
-      "tracking": "tracking-normal"
-    },
-    "mono": {
-      "family": "JetBrains Mono, monospace",
-      "usage": "Use for 'Radar' coordinates, 'Pool Party' ticker, and 'Verified' codes."
-    }
-  },
-  "spacing_layout": {
-    "scale": "Generous. Use p-6, p-8, p-12 for containers.",
-    "grid_strategy": "The 'Bento' Grid for dashboard/profile views. Asymmetric 'Tetris' grid for the Landing page.",
-    "container_padding": "Always add p-6 or p-8 to bordered containers.",
-    "mobile_first": "Stack everything on mobile. Max width images 80vh."
-  },
-  "visual_enhancers": {
-    "glassmorphism": {
-      "style": "Crystal Glass",
-      "classes": "bg-black/60 backdrop-blur-xl border border-white/10 shadow-2xl"
-    },
-    "tracing_beam": {
-      "description": "Moving gradient border for 'Dark Star' cards.",
-      "implementation": "Use a mask-image with a rotating gradient or Framer Motion SVG path tracing."
-    },
-    "noise_texture": {
-      "description": "Subtle grain overlay on the background to kill digital flatness.",
-      "css": "background-image: url('data:image/svg+xml,...'); opacity: 0.03;"
-    },
-    "neon_glow": {
-      "description": "Drop shadows that act as light sources.",
-      "classes": "drop-shadow-[0_0_10px_rgba(0,240,255,0.5)]"
-    }
+  "spacing_and_layout": {
+    "container_padding": "p-6 md:p-12",
+    "gap": "gap-6 md:gap-8",
+    "border_radius": "rounded-2xl",
+    "grid_strategy": "MODE A: THE 'TETRIS' GRID for marketing/landing. Dense glass panels for dashboards/app UI.",
+    "alignment": "Left-aligned for text density. Center-aligned for exclusive profile moments."
   },
   "components": {
-    "navigation": {
-      "type": "Floating Dock",
-      "behavior": "Auto-hide on scroll down, reveal on scroll up.",
-      "style": "Glassmorphism capsule, centered bottom, icon-only with tooltips.",
-      "library": "Framer Motion"
-    },
     "buttons": {
-      "primary": "Solid Gold (#D4AF37) text-black font-bold uppercase tracking-widest rounded-full hover:shadow-[0_0_20px_rgba(212,175,55,0.6)] transition-all",
-      "secondary": "Border-only (Neon Blue) text-neon-blue rounded-full hover:bg-cyan-500/10",
-      "ghost": "Text-zinc-400 hover:text-white hover:bg-white/5"
+      "primary": "bg-[#D4AF37] text-black font-semibold tracking-wide hover:bg-[#F3D568] transition-all shadow-[0_0_20px_rgba(212,175,55,0.3)]",
+      "secondary": "bg-black/50 border border-white/10 text-white backdrop-blur-md hover:border-[#D4AF37]/50 transition-colors"
     },
     "cards": {
-      "tier_card": "Matte Black surface, 1px border (color based on tier), heavy padding.",
-      "profile_card": "Image-heavy, gradient overlay at bottom for text, no visible border."
+      "default": "bg-black/40 backdrop-blur-2xl border border-white/10 rounded-2xl p-6 shadow-2xl",
+      "premium": "bg-gradient-to-br from-[#1A0A0A] to-black border border-[#9D1B27]/30 rounded-2xl p-6 shadow-[0_8px_32px_rgba(157,27,39,0.15)]"
+    },
+    "navigation": {
+      "bottom_bar": "fixed bottom-0 w-full bg-black/80 backdrop-blur-2xl border-t border-white/10 px-6 py-4 flex justify-between items-center z-50",
+      "hamburger_menu": "bg-[#060608]/95 backdrop-blur-3xl border-l border-white/10 text-white"
     },
     "inputs": {
-      "style": "Underline only or minimal matte box. No default browser styles.",
-      "classes": "bg-white/5 border-white/10 focus:border-gold focus:ring-0 text-white placeholder:text-white/20"
+      "default": "bg-black/50 border border-white/10 rounded-xl text-white focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37] transition-all"
     }
   },
-  "features_implementation": {
-    "pool_party": {
-      "visuals": "3D Water Splash Animation.",
-      "library": "@react-three/fiber, @react-three/drei (MeshDistortMaterial)",
-      "interaction": "Clicking 'Splash' triggers a wave effect.",
-      "assets": "Use 'luxury night pool party' images for background context."
-    },
-    "ass_radar": {
-      "visuals": "Neon grid map, pulsing blips.",
-      "library": "Mapbox GL JS (Dark Theme) or Custom Canvas/SVG implementation if simplified.",
-      "style": "High-tech spy aesthetics. Cyan and Pink blips."
-    },
-    "dark_star_verified": {
-      "visuals": "Exclusive 'Velvet Rope' feel. Gold and Black.",
-      "interaction": "72hr countdown timer (Flip Clock style).",
-      "upload": "Custom file upload zone with 'Scanning' animation."
-    },
-    "community_theater": {
-      "visuals": "Cinema layout. Dark room, spotlight on content.",
-      "queue": "Visual queue list on side (desktop) or bottom sheet (mobile)."
-    }
+  "visual_effects": {
+    "glassmorphism": "Heavy use of backdrop-blur-xl or 2xl. Essential for the UI to float elegantly over the rotating cityscape backgrounds.",
+    "glow": "Subtle ambient shadows. Gold drop-shadows on premium features, crimson glow on notifications/likes.",
+    "gradients": "Avoid flat gradients. Use noise/grain textures overlaying radial dark gradients (e.g., center black to edge dark crimson)."
   },
-  "image_urls": {
-    "hero_backgrounds": [
+  "media": {
+    "cityscape_backgrounds": [
       {
-        "url": "https://images.unsplash.com/photo-1533030265665-8a0445a83c61?crop=entropy&cs=srgb&fm=jpg&q=85",
-        "category": "pool_party",
-        "description": "Blue pool night with ripples."
+        "url": "https://static.prod-images.emergentagent.com/jobs/631cbd79-2d9c-4fbe-8fb5-39253bd84e98/images/ff6a64cbf67488f880dba506fcea10bd63171553271f81b51a013a6488d63c11.png",
+        "description": "Generated cinematic neon cityscape, moody atmosphere."
       },
       {
-        "url": "https://images.unsplash.com/photo-1566567638858-b35b987e405f?crop=entropy&cs=srgb&fm=jpg&q=85",
-        "category": "radar_bg",
-        "description": "Blue lighted circle abstract."
+        "url": "https://images.unsplash.com/photo-1769184614322-493b1eeaf760?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxNzV8MHwxfHNlYXJjaHw0fHxuaWdodCUyMGNpdHlzY2FwZSUyMG1ldHJvcG9saXN8ZW58MHx8fHwxNzc0NTE5NjcyfDA&ixlib=rb-4.1.0&q=85",
+        "description": "Skyscrapers illuminated at night."
       },
       {
-        "url": "https://images.unsplash.com/photo-1673512703111-c38c42a1f1a3?crop=entropy&cs=srgb&fm=jpg&q=85",
-        "category": "vip_lounge",
-        "description": "Dimly lit gold room."
+        "url": "https://images.unsplash.com/photo-1760142603090-39b09f395617?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxNzV8MHwxfHNlYXJjaHwyfHxuaWdodCUyMGNpdHlzY2FwZSUyMG1ldHJvcG9saXN8ZW58MHx8fHwxNzc0NTE5NjcyfDA&ixlib=rb-4.1.0&q=85",
+        "description": "Cityscape glowing dusk."
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1770297345811-cf836703fb3c?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxNzV8MHwxfHNlYXJjaHwzfHxuaWdodCUyMGNpdHlzY2FwZSUyMG1ldHJvcG9saXN8ZW58MHx8fHwxNzc0NTE5NjcyfDA&ixlib=rb-4.1.0&q=85",
+        "description": "City skyline dark illuminated."
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1760421131154-f884a2e26b7e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxNzV8MHwxfHNlYXJjaHwxfHxuaWdodCUyMGNpdHlzY2FwZSUyMG1ldHJvcG9saXN8ZW58MHx8fHwxNzc0NTE5NjcyfDA&ixlib=rb-4.1.0&q=85",
+        "description": "Blue lights night skyline."
       }
     ],
-    "placeholders": [
+    "app_features": [
       {
-        "url": "https://images.pexels.com/photos/33026407/pexels-photo-33026407.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
-        "category": "user_avatar",
-        "description": "Dramatic silhouette woman."
+        "category": "Slut Machine Game",
+        "url": "https://static.prod-images.emergentagent.com/jobs/631cbd79-2d9c-4fbe-8fb5-39253bd84e98/images/4a274979a36ccb413155cadeb7862211fe85acf505f98a559d34b0c691488e96.png",
+        "description": "Sleek glowing slot machine interface in a dark cinematic high-end casino."
       },
       {
-        "url": "https://images.unsplash.com/photo-1707589338014-cb60c7e74471?crop=entropy&cs=srgb&fm=jpg&q=85",
-        "category": "event_banner",
-        "description": "Swimming pool with bar."
+        "category": "Dark Star Verified",
+        "url": "https://static.prod-images.emergentagent.com/jobs/631cbd79-2d9c-4fbe-8fb5-39253bd84e98/images/401fef15ac77e725ff245ad39c1537791af01574f079f8ad770b5fcd9f73e286.png",
+        "description": "Abstract luxury background, dark velvet texture with gold dust. Use for elite membership background."
+      },
+      {
+        "category": "Club/Events",
+        "url": "https://images.pexels.com/photos/1860668/pexels-photo-1860668.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Moody nightclub interior with vibrant neon lights."
+      },
+      {
+        "category": "Profiles/VIP",
+        "url": "https://images.pexels.com/photos/4723743/pexels-photo-4723743.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Mysterious figure in glamorous dress on staircase under neon lights."
       }
     ]
   },
-  "universal_guidelines": {
-    "animation": "Use Framer Motion for all UI transitions. No 'transition: all'.",
-    "accessibility": "Ensure text contrast is > 4.5:1. Use ARIA labels for icon-only buttons.",
-    "interaction": "Hover states must be obvious (color change + scale or glow).",
-    "testing": "All interactive elements must have 'data-testid' attributes."
+  "feature_specific_instructions": {
+    "Ass Radar": "Map-based discovery. Use a dark-mode styled map (e.g., Mapbox dark theme) with glowing crimson/gold radar pings. Map controls should be glassy.",
+    "Booty Vote": "Photo leaderboard. Use dense 'bento' grid mode (MODE B). Rank numbers should be in large elegant Serif font.",
+    "Pool Party & Theater": "Live video queue and exclusive events. Use the club/events images. Chat UI should have translucent black backgrounds to let video/images show through.",
+    "Dark Star Verified": "Elite membership form. Must look incredibly expensive. Use the velvet/gold background with high-end glassmorphism and gold call-to-actions.",
+    "Matches": "Show mutual likes. Glowing subtle gold border on matched profile cards.",
+    "Rotating Cityscape Background": "The main wrapper of the app should have an absolute positioned background image that crossfades through the 'cityscape_backgrounds' array. All UI on top MUST use heavy glassmorphism to remain readable.",
+    "Founding Members Counter": "Sticky or prominently placed glass pill showing '357 Spots Left'. Use a monospace or elegant number font, color it gold."
   },
+  "testing_rules": "All interactive elements MUST include data-testid (e.g., data-testid='signup-button', data-testid='slut-machine-spin').",
   "instructions_to_main_agent": [
-    "1. Install dependencies: `yarn add framer-motion @react-three/fiber @react-three/drei lucide-react clsx tailwind-merge`.",
-    "2. Configure Tailwind with the 'Midnight Gold' palette.",
-    "3. Set up the 'Floating Dock' navigation immediately as it persists across pages.",
-    "4. Build the 'Pool Party' 3D splash component early to verify WebGL setup.",
-    "5. Use the provided image URLs for backgrounds; do not leave gray boxes.",
-    "6. Prioritize the 'Dark Star' application flow logic (72hr cooldown UI)."
+    "Build a mobile-first, luxury, dark-themed dating/lifestyle app.",
+    "CRITICAL: Use ONLY Playfair Display for headers and Outfit for body. Do not use generic fonts.",
+    "CRITICAL: Implement a rotating background mechanism using the cityscape_backgrounds array provided in this JSON.",
+    "CRITICAL: Avoid standard card components from Shadcn. Customize them to be deeply transparent (bg-black/40 or bg-black/60) with backdrop-blur-2xl so the cityscapes are visible underneath.",
+    "Use solid gold (#D4AF37) for the primary conversion buttons to pop against the dark UI.",
+    "Do NOT use 'cheap' colors like bright teal, lime green, or standard primary blue. Stick to obsidian, gold, and deep velvet crimson.",
+    "Build the bottom navigation toolbar using glassmorphism, ensuring it stays fixed at the bottom."
   ]
 }
