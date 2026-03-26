@@ -615,7 +615,7 @@ const AdminDashboard = () => {
   );
 };
 
-// ============== FOUNDING MEMBERS COUNTER ==============
+// ============== FOUNDING MEMBERS COUNTER - PREMIUM ==============
 const FoundingMembersCounter = () => {
   const [spotsRemaining, setSpotsRemaining] = useState(357);
   const [loading, setLoading] = useState(true);
@@ -637,34 +637,38 @@ const FoundingMembersCounter = () => {
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.5 }}
-      className="mt-8 mb-4"
+      transition={{ delay: 0.5, duration: 0.8 }}
+      className="mt-10 mb-6"
     >
-      <div className="bg-black/60 backdrop-blur-md border border-[#D4AF37]/50 rounded-2xl px-6 py-4 text-center">
-        <div className="flex items-center justify-center gap-2 mb-2">
-          <Crown className="text-[#FF0055]" size={20} />
-          <span className="text-[#FF0055] font-bold tracking-wider text-sm animate-pulse">FOUNDING MEMBER SPOTS!</span>
-          <Crown className="text-[#FF0055]" size={20} />
+      <div className="bg-black/60 backdrop-blur-2xl border border-[#D4AF37]/30 rounded-2xl px-8 py-6 text-center shadow-[0_8px_32px_rgba(212,175,55,0.15)]">
+        <div className="flex items-center justify-center gap-3 mb-3">
+          <div className="w-8 h-[1px] bg-gradient-to-r from-transparent to-[#D4AF37]" />
+          <span className="text-[#D4AF37] font-medium tracking-[0.2em] text-xs uppercase" style={{ fontFamily: "'Outfit', sans-serif" }}>
+            Founding Members
+          </span>
+          <div className="w-8 h-[1px] bg-gradient-to-l from-transparent to-[#D4AF37]" />
         </div>
-        <p className="text-white text-sm mb-3">
-          BECOME A FOUNDING MEMBER AND ENJOY THE SURPRISE PERKS THAT NO OTHER APP WOULD DARE OFFER!
+        <p className="text-white/70 text-sm mb-4 leading-relaxed" style={{ fontFamily: "'Outfit', sans-serif" }}>
+          Exclusive perks that no other platform would dare offer.
         </p>
-        <div className="text-white text-lg mb-1">
+        <div className="flex items-center justify-center gap-2">
           {spotsRemaining > 0 ? (
             <>
-              <span className="text-white/60">ONLY </span>
               <motion.span 
                 key={spotsRemaining}
-                initial={{ scale: 1.2 }}
+                initial={{ scale: 1.1 }}
                 animate={{ scale: 1 }}
-                className="text-[#D4AF37] font-bold text-3xl"
+                className="text-[#D4AF37] font-semibold text-4xl tracking-tight"
+                style={{ fontFamily: "'Playfair Display', serif" }}
               >
-                {loading ? '...' : spotsRemaining}
+                {loading ? '—' : spotsRemaining}
               </motion.span>
-              <span className="text-white/60"> SPOTS LEFT!</span>
+              <span className="text-white/50 text-sm tracking-wide" style={{ fontFamily: "'Outfit', sans-serif" }}>
+                spots remaining
+              </span>
             </>
           ) : (
-            <span className="text-red-500 font-bold">ALL SPOTS CLAIMED!</span>
+            <span className="text-[#9D1B27] font-semibold text-lg">All Spots Claimed</span>
           )}
         </div>
       </div>
@@ -786,8 +790,7 @@ const BottomToolbar = ({ currentPage }) => {
   const [isVisible, setIsVisible] = useState(true);
 
   useEffect(() => {
-    // Hide after 4 seconds
-    const timer = setTimeout(() => setIsVisible(false), 4000);
+    const timer = setTimeout(() => setIsVisible(false), 5000);
     return () => clearTimeout(timer);
   }, []);
 
@@ -795,29 +798,30 @@ const BottomToolbar = ({ currentPage }) => {
     { icon: HomeIcon, label: "HOME", path: "/" },
     { icon: Radio, label: "RADAR", path: "/radar" },
     { icon: Vote, label: "VOTE", path: "/vote" },
-    { icon: Crown, label: "DARK STAR", path: "/verified" },
-    { icon: Waves, label: "POOL PARTY", path: "/poolparty" },
+    { icon: Crown, label: "ELITE", path: "/verified" },
+    { icon: Waves, label: "PARTY", path: "/poolparty" },
     { icon: Sparkles, label: "SLOTS", path: "/slots" },
-    { icon: Film, label: "THEATRE", path: "/theater" },
+    { icon: Film, label: "THEATER", path: "/theater" },
     { icon: MessageCircle, label: "CHAT", path: "/chat" },
-    { icon: User, label: "PROFILE", path: "/profile" },
+    { icon: User, label: "YOU", path: "/profile" },
   ];
 
   return (
     <div
       data-testid="bottom-toolbar"
-      className="fixed bottom-10 left-0 right-0 z-[9999]"
+      className="fixed bottom-0 left-0 right-0 z-[9999] px-3 pb-3"
       onMouseEnter={() => setIsVisible(true)}
       onMouseLeave={() => setIsVisible(false)}
       onTouchStart={() => setIsVisible(true)}
+      style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}
     >
-      <div className="h-3" />
-      <div 
-        className={`bg-black/95 border border-white/20 rounded-full mx-4 transition-transform duration-200 ${
-          isVisible ? 'translate-y-0' : 'translate-y-[100px]'
-        }`}
+      <motion.div 
+        initial={{ y: 0 }}
+        animate={{ y: isVisible ? 0 : 100 }}
+        transition={{ duration: 0.3, ease: 'easeInOut' }}
+        className="bg-[#060608]/90 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-[0_-8px_32px_rgba(0,0,0,0.5)]"
       >
-        <div className="flex items-center gap-1 py-2 px-4 overflow-x-auto scrollbar-hide">
+        <div className="flex items-center justify-between py-3 px-2 overflow-x-auto scrollbar-hide">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = currentPage === item.path;
@@ -825,17 +829,25 @@ const BottomToolbar = ({ currentPage }) => {
               <button
                 key={item.path}
                 onClick={() => navigate(item.path)}
-                className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg transition-colors flex-shrink-0 ${
-                  isActive ? 'text-[#00F0FF] bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5'
+                data-testid={`nav-${item.label.toLowerCase()}`}
+                className={`flex flex-col items-center gap-1 px-3 py-2 rounded-xl transition-all duration-300 flex-shrink-0 min-w-[52px] ${
+                  isActive 
+                    ? 'text-[#D4AF37] bg-[#D4AF37]/10' 
+                    : 'text-white/40 hover:text-white/80 hover:bg-white/5'
                 }`}
               >
-                <Icon size={16} />
-                <span className="text-[8px] tracking-wide whitespace-nowrap">{item.label}</span>
+                <Icon size={18} strokeWidth={isActive ? 2 : 1.5} />
+                <span 
+                  className="text-[9px] tracking-wider whitespace-nowrap font-medium"
+                  style={{ fontFamily: "'Outfit', sans-serif" }}
+                >
+                  {item.label}
+                </span>
               </button>
             );
           })}
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 };
@@ -942,78 +954,22 @@ const HamburgerMenu = () => {
   );
 };
 
-// ============== HOME PAGE - MATCHING YOUR ORIGINAL DESIGN ==============
+// ============== HOME PAGE - PREMIUM LUXURY DESIGN ==============
 const HomePage = () => {
   const navigate = useNavigate();
   const [imageIndex, setImageIndex] = useState(0);
   
-  // 25 Major US Cities - ZOOMED IN, Vivid (HD Quality)
+  // Premium Night Cityscapes - Cinematic, Moody, Luxurious
   const backgrounds = [
-    // SAN FRANCISCO - CLOSE UP SUNSET (FIRST)
-    'https://images.unsplash.com/photo-1614967886214-edf31f16adb9?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // SF skyline close up sunset - buildings big
-    'https://images.unsplash.com/photo-1701294003480-90d479c6e120?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // SF through Golden Gate cables - close
-    
-    // CITYSCAPE THROUGH FENCE - city visible, zoomed in
-    'https://images.unsplash.com/photo-1681007023447-452b716d5fc7?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // NYC through chain link fence - city clear
-    'https://images.unsplash.com/photo-1763351759077-b5a50c283a1f?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // City through fence sunset
-    
-    // CLOSE UP CITY SHOTS
-    'https://images.unsplash.com/photo-1766642793330-5279b893b3b2?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Skyscrapers close up sunset - buildings fill frame
-    'https://images.unsplash.com/photo-1642504447080-ca95df2d73a2?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Tall buildings water sunset close
-    
-    // NEW YORK - ZOOMED IN
-    'https://images.unsplash.com/photo-1500632907344-a073709b2448?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Brooklyn Bridge close
-    'https://images.unsplash.com/photo-1613968317130-e6565f71b9d3?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // NYC close water
-    
-    // LOS ANGELES
-    'https://images.unsplash.com/photo-1617997439673-6d4389ff0468?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // LA golden hour
-    'https://images.unsplash.com/photo-1684252569089-2dd18848e4bd?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // City sunset vivid
-    
-    // CHICAGO
-    'https://images.unsplash.com/photo-1558299550-68ac24a4fa52?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Chicago clear
-    'https://images.unsplash.com/photo-1766792226308-74ff431a1434?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // City dusk orange
-    
-    // HOUSTON
-    'https://images.unsplash.com/photo-1667754248024-e1e03e60eb72?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Houston
-    
-    // MIAMI
-    'https://images.unsplash.com/photo-1690398388394-6a57f7f4fff1?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Miami lit
-    
-    // ATLANTA  
-    'https://images.unsplash.com/photo-1621692117848-98c3bf55013a?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Atlanta
-    
-    // DENVER
-    'https://images.unsplash.com/photo-1648441095877-90406e6ba04d?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Denver mountains
-    
-    // BOSTON
-    'https://images.unsplash.com/photo-1708202064149-a3492d525c84?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Boston
-    
-    // SEATTLE
-    'https://images.unsplash.com/photo-1622830255566-cec637dac172?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Seattle
-    
-    // DALLAS
-    'https://images.unsplash.com/photo-1664335137234-d32bbd94c4bc?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Dallas
-    
-    // PHOENIX
-    'https://images.unsplash.com/photo-1729041534038-fdc1f9cf3d3a?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Phoenix sunset
-    
-    // NASHVILLE
-    'https://images.unsplash.com/photo-1606762903097-713bf356b8c2?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Nashville
-    
-    // LAS VEGAS
-    'https://images.unsplash.com/photo-1771505578885-96cf52cda0ea?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Vegas
-    
-    // AUSTIN
-    'https://images.unsplash.com/photo-1656387481399-421f9192893d?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Austin
-    
-    // WASHINGTON DC
-    'https://images.unsplash.com/photo-1743438134739-cfccb911e2fc?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // DC
-    
-    // PORTLAND
-    'https://images.unsplash.com/photo-1628347422534-3cdff90dee42?crop=entropy&cs=srgb&fm=jpg&q=100&w=1920&fit=crop&sharp=10', // Portland
+    'https://static.prod-images.emergentagent.com/jobs/631cbd79-2d9c-4fbe-8fb5-39253bd84e98/images/ff6a64cbf67488f880dba506fcea10bd63171553271f81b51a013a6488d63c11.png',
+    'https://images.unsplash.com/photo-1769184614322-493b1eeaf760?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    'https://images.unsplash.com/photo-1534430480872-3498386e7856?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    'https://images.unsplash.com/photo-1536599018102-9f803c140fc1?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
+    'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?crop=entropy&cs=srgb&fm=jpg&q=85&w=1920',
   ];
 
-  // Preload all images on mount
   useEffect(() => {
     backgrounds.forEach(url => {
       const img = new Image();
@@ -1021,17 +977,16 @@ const HomePage = () => {
     });
   }, []);
 
-  // Simple index rotation
   useEffect(() => {
     const timer = setInterval(() => {
       setImageIndex(prev => (prev + 1) % backgrounds.length);
-    }, 6000);
+    }, 8000);
     return () => clearInterval(timer);
   }, [backgrounds.length]);
 
   return (
-    <div className="min-h-screen relative bg-[#050505] overflow-hidden">
-      {/* Crossfade background - all images stacked, only current one visible */}
+    <div className="min-h-screen relative bg-[#060608] overflow-hidden">
+      {/* Cinematic Background with Crossfade */}
       <div className="absolute inset-0">
         {backgrounds.map((url, index) => (
           <div
@@ -1042,98 +997,141 @@ const HomePage = () => {
               backgroundSize: 'cover',
               backgroundPosition: 'center',
               opacity: index === imageIndex ? 1 : 0,
-              transition: 'opacity 2s ease-in-out',
+              transition: 'opacity 2.5s ease-in-out',
             }}
           />
         ))}
+        {/* Gradient Overlay */}
+        <div className="absolute inset-0 bg-gradient-to-b from-[#060608]/40 via-[#060608]/50 to-[#060608]/95" />
       </div>
-      
-      {/* Dark overlay for better text visibility */}
-      <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/70 z-[1]" />
 
       {/* Header */}
-      <header className="relative z-20 flex items-center justify-between p-4">
-        <div className="flex items-center gap-2">
-          <span className="text-[#FF0055] font-bold text-xl tracking-wider" style={{ fontFamily: 'monospace' }}>ASS</span>
-          <span className="text-white font-bold text-xl tracking-wider" style={{ fontFamily: 'monospace' }}>APP</span>
-          <span className="text-[#00F0FF] font-bold text-xl tracking-wider" style={{ fontFamily: 'monospace' }}>LIVE</span>
+      <header className="relative z-20 flex items-center justify-between p-5">
+        <div className="flex items-center gap-1">
+          <span 
+            className="text-[#D4AF37] font-medium text-xl tracking-[0.15em]" 
+            style={{ fontFamily: "'Playfair Display', serif" }}
+          >
+            ASS
+          </span>
+          <span 
+            className="text-white/90 font-light text-xl tracking-[0.15em]" 
+            style={{ fontFamily: "'Playfair Display', serif" }}
+          >
+            APP
+          </span>
+          <span 
+            className="text-white/50 font-light text-xl tracking-[0.15em]" 
+            style={{ fontFamily: "'Playfair Display', serif" }}
+          >
+            LIVE
+          </span>
         </div>
         <HamburgerMenu />
       </header>
 
       {/* Main Content */}
-      <main className="relative z-10 flex flex-col items-center justify-center px-4 pt-8 pb-32">
-        {/* Beta Banner */}
+      <main className="relative z-10 flex flex-col items-center justify-center px-6 pt-12 pb-40">
+        {/* Premium Badge */}
         <motion.div 
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
-          data-testid="beta-banner"
-          className="mb-4 px-6 py-2 rounded-full border-2 border-[#00F0FF] bg-black/40 backdrop-blur-sm"
+          transition={{ duration: 0.8 }}
+          data-testid="premium-badge"
+          className="mb-8 px-6 py-2.5 rounded-full border border-[#D4AF37]/40 bg-black/40 backdrop-blur-xl"
         >
-          <span className="text-[#00F0FF] font-mono text-sm tracking-widest">
-            ALL TIERS FREE FOR 2 MONTHS!
+          <span 
+            className="text-[#D4AF37] text-xs tracking-[0.25em] uppercase font-medium"
+            style={{ fontFamily: "'Outfit', sans-serif" }}
+          >
+            All Tiers Free for 2 Months
           </span>
         </motion.div>
 
-        {/* Main Title */}
+        {/* Main Title - Elegant Serif */}
         <motion.div 
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.2 }}
-          className="text-center mb-6"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2, duration: 0.8 }}
+          className="text-center mb-4"
         >
           <h1 
             data-testid="app-title"
-            className="text-6xl md:text-7xl font-light tracking-[0.2em] mb-2"
-            style={{ fontFamily: 'serif' }}
+            className="text-5xl sm:text-6xl md:text-7xl font-normal tracking-[-0.02em] leading-[1.1]"
+            style={{ fontFamily: "'Playfair Display', serif" }}
           >
-            <span className="text-white">ASS APP </span>
-            <span className="text-[#00F0FF]">LIVE</span>
+            <span className="text-white">Ass App</span>
+            <br />
+            <span className="text-[#D4AF37]">Live</span>
           </h1>
         </motion.div>
 
         {/* Tagline */}
-        <p className="text-white/70 text-lg mb-8 tracking-wide italic">
-          All-inclusive. Everyone welcome.
-        </p>
+        <motion.p 
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.4, duration: 0.8 }}
+          className="text-white/50 text-base mb-6 tracking-wide"
+          style={{ fontFamily: "'Outfit', sans-serif" }}
+        >
+          Where desire meets sophistication
+        </motion.p>
 
-        {/* DarkStar Founders Counter */}
+        {/* Founding Members Counter */}
         <FoundingMembersCounter />
 
-        {/* CTA Buttons - three options */}
-        <div className="flex flex-col gap-3 mt-8 w-full max-w-xs mx-auto">
-          <motion.button
+        {/* Premium CTA Buttons */}
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.6, duration: 0.8 }}
+          className="flex flex-col gap-4 mt-6 w-full max-w-sm mx-auto"
+        >
+          {/* Primary CTA - Gold */}
+          <button
             data-testid="signup-btn"
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
             onClick={() => navigate('/signup')}
-            className="w-full px-6 py-3 bg-transparent backdrop-blur-sm border border-[#FF0055]/60 text-[#FF0055] font-bold tracking-widest rounded-full hover:bg-[#FF0055]/10 transition-all"
+            className="w-full py-4 bg-gradient-to-r from-[#D4AF37] to-[#F3D568] text-black font-semibold tracking-[0.1em] text-sm rounded-xl transition-all duration-300 hover:shadow-[0_0_30px_rgba(212,175,55,0.4)] active:scale-[0.98]"
+            style={{ fontFamily: "'Outfit', sans-serif" }}
           >
-            SIGN UP
-          </motion.button>
+            CREATE ACCOUNT
+          </button>
           
-          <motion.button
+          {/* Pride Portal */}
+          <button
             data-testid="signup-pride-btn"
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
             onClick={() => navigate('/portal')}
-            className="w-full px-6 py-3 bg-gradient-to-r from-[#FF0055]/20 to-[#BD00FF]/20 backdrop-blur-sm border border-[#BD00FF]/60 text-[#BD00FF] font-bold tracking-widest rounded-full hover:from-[#FF0055]/30 hover:to-[#BD00FF]/30 transition-all flex items-center justify-center gap-2"
+            className="w-full py-4 bg-black/50 backdrop-blur-xl border border-white/10 text-white/90 font-medium tracking-[0.1em] text-sm rounded-xl transition-all duration-300 hover:border-[#D4AF37]/50 hover:bg-black/60 active:scale-[0.98] flex items-center justify-center gap-3"
+            style={{ fontFamily: "'Outfit', sans-serif" }}
           >
-            <span>🏳️‍🌈</span> SIGN UP PRIDE PORTAL
-          </motion.button>
+            <span className="text-lg">🏳️‍🌈</span>
+            <span>PRIDE PORTAL</span>
+          </button>
           
-          <motion.button
+          {/* Sign In */}
+          <button
             data-testid="member-signin-btn"
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
             onClick={() => navigate('/login')}
-            className="w-full px-6 py-3 bg-transparent backdrop-blur-sm border border-[#00F0FF]/60 text-[#00F0FF] font-bold tracking-widest rounded-full hover:bg-[#00F0FF]/10 transition-all"
+            className="w-full py-4 bg-transparent text-white/60 font-medium tracking-[0.1em] text-sm rounded-xl transition-all duration-300 hover:text-white active:scale-[0.98]"
+            style={{ fontFamily: "'Outfit', sans-serif" }}
           >
-            MEMBER SIGN IN
-          </motion.button>
-        </div>
+            SIGN IN
+          </button>
+        </motion.div>
 
-</main>
+        {/* 21+ Notice */}
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.8, duration: 0.8 }}
+          className="mt-8 text-white/30 text-xs tracking-wider"
+          style={{ fontFamily: "'Outfit', sans-serif" }}
+        >
+          Adults 21+ only. By continuing you agree to our Terms.
+        </motion.p>
+      </main>
+      
+      <BottomToolbar currentPage="/" />
     </div>
   );
 };
@@ -1300,7 +1298,6 @@ const PoolPartyPage = () => {
       setTimeout(() => setSuggestionSubmitted(false), 3000);
     } catch (err) {
       console.error('Failed to submit suggestion:', err);
-      // Still show success for user experience
       setSuggestionSubmitted(true);
       setSuggestion('');
       setTimeout(() => setSuggestionSubmitted(false), 3000);
@@ -1313,21 +1310,21 @@ const PoolPartyPage = () => {
   }, []);
 
   return (
-    <div className="min-h-screen relative overflow-hidden">
-      {/* Water Splash Intro - drips down then reveals content */}
+    <div className="min-h-screen relative overflow-hidden bg-[#060608]">
+      {/* Luxurious Water Splash Intro */}
       <AnimatePresence>
         {showSplash && (
           <motion.div
             initial={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.8 }}
-            className="fixed inset-0 z-50 bg-[#001520] flex items-center justify-center"
+            className="fixed inset-0 z-50 bg-gradient-to-b from-[#060608] to-[#0a1520] flex items-center justify-center"
           >
-            {/* Water ripples */}
+            {/* Elegant ripples */}
             {[...Array(4)].map((_, i) => (
               <motion.div
                 key={i}
-                className="absolute rounded-full border-2 border-[#00F0FF]"
+                className="absolute rounded-full border border-[#D4AF37]/30"
                 style={{ left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }}
                 initial={{ width: 50, height: 50, opacity: 1 }}
                 animate={{ width: 400, height: 400, opacity: 0 }}
@@ -1335,13 +1332,13 @@ const PoolPartyPage = () => {
               />
             ))}
             
-            {/* Water drips falling down */}
+            {/* Gold water drips */}
             <div className="absolute inset-0 pointer-events-none overflow-hidden">
-              {[...Array(25)].map((_, i) => (
+              {[...Array(20)].map((_, i) => (
                 <motion.div
                   key={i}
-                  className="absolute w-1 bg-gradient-to-b from-[#00F0FF] to-transparent rounded-full"
-                  style={{ left: `${5 + Math.random() * 90}%`, height: `${40 + Math.random() * 80}px` }}
+                  className="absolute w-0.5 bg-gradient-to-b from-[#D4AF37]/60 to-transparent rounded-full"
+                  style={{ left: `${5 + Math.random() * 90}%`, height: `${40 + Math.random() * 60}px` }}
                   initial={{ y: '-100%', opacity: 0 }}
                   animate={{ y: '100vh', opacity: [0, 1, 1, 0] }}
                   transition={{ duration: 1.5 + Math.random(), delay: Math.random() * 1.5, ease: 'easeIn' }}
@@ -1349,34 +1346,36 @@ const PoolPartyPage = () => {
               ))}
             </div>
             
-            <Droplets className="text-[#00F0FF] relative z-10" size={64} />
-            <h1 className="absolute text-5xl font-bold text-[#00F0FF] tracking-widest mt-24" style={{ fontFamily: 'serif' }}>
-              POOL PARTY
+            <Droplets className="text-[#D4AF37] relative z-10" size={48} />
+            <h1 
+              className="absolute text-4xl font-normal text-white tracking-[0.2em] mt-24" 
+              style={{ fontFamily: "'Playfair Display', serif" }}
+            >
+              Pool Party
             </h1>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Water droplets on screen effect - persistent */}
+      {/* Subtle water droplets effect */}
       <div className="fixed inset-0 pointer-events-none z-30">
-        {[...Array(15)].map((_, i) => (
+        {[...Array(10)].map((_, i) => (
           <div
             key={i}
-            className="absolute rounded-full bg-white/5 backdrop-blur-[1px]"
+            className="absolute rounded-full bg-white/3"
             style={{
-              width: `${10 + Math.random() * 30}px`,
-              height: `${15 + Math.random() * 40}px`,
+              width: `${8 + Math.random() * 20}px`,
+              height: `${12 + Math.random() * 30}px`,
               left: `${Math.random() * 100}%`,
               top: `${Math.random() * 100}%`,
               borderRadius: '50% 50% 50% 50% / 60% 60% 40% 40%',
-              boxShadow: 'inset 0 -2px 4px rgba(255,255,255,0.1), inset 0 2px 4px rgba(0,240,255,0.1)'
             }}
           />
         ))}
       </div>
 
-      {/* Ticker */}
-      <div data-testid="ticker" className="fixed top-0 left-0 right-0 z-40 bg-black/80 backdrop-blur py-2 border-b border-[#00F0FF]/20 overflow-hidden">
+      {/* Premium Ticker */}
+      <div data-testid="ticker" className="fixed top-0 left-0 right-0 z-40 bg-[#060608]/90 backdrop-blur-xl py-3 border-b border-white/5 overflow-hidden">
         <motion.div
           animate={{ x: [0, -1000] }}
           transition={{ duration: 20, repeat: Infinity, ease: 'linear' }}
@@ -1625,7 +1624,7 @@ const AssRadarPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#020208] p-6 pb-32">
+    <div className="min-h-screen bg-[#060608] p-6 pb-40">
       {/* Match Share Modal */}
       <MatchShareModal 
         isOpen={showMatchModal} 
@@ -1634,19 +1633,30 @@ const AssRadarPage = () => {
       />
       
       <div className="max-w-5xl mx-auto">
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-3">
-            <Radio className="text-[#00F0FF]" size={36} />
-            <h1 data-testid="radar-title" className="text-3xl font-bold text-white" style={{ fontFamily: 'serif' }}>
-              <span className="text-[#00F0FF]">ASS</span> RADAR
-            </h1>
+            <div className="w-10 h-10 bg-[#D4AF37]/10 rounded-xl flex items-center justify-center">
+              <Radio className="text-[#D4AF37]" size={22} />
+            </div>
+            <div>
+              <h1 
+                data-testid="radar-title" 
+                className="text-2xl font-normal text-white"
+                style={{ fontFamily: "'Playfair Display', serif" }}
+              >
+                Radar
+              </h1>
+              <p className="text-white/40 text-xs" style={{ fontFamily: "'Outfit', sans-serif" }}>
+                Discover nearby connections
+              </p>
+            </div>
           </div>
-          <div className={`px-3 py-1 rounded-full text-xs ${
-            isDarkStar ? 'bg-[#D4AF37]/20 text-[#D4AF37] border border-[#D4AF37]' :
-            isPremium ? 'bg-[#FF0055]/20 text-[#FF0055] border border-[#FF0055]' :
-            'bg-white/10 text-white/60'
-          }`}>
-            {isDarkStar ? 'DARK STAR VERIFIED' : isPremium ? 'JUST THE TIP' : 'BASIC'}
+          <div className={`px-4 py-2 rounded-xl text-xs font-medium ${
+            isDarkStar ? 'bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/30' :
+            isPremium ? 'bg-[#9D1B27]/10 text-[#9D1B27] border border-[#9D1B27]/30' :
+            'bg-white/5 text-white/40 border border-white/10'
+          }`} style={{ fontFamily: "'Outfit', sans-serif" }}>
+            {isDarkStar ? 'ELITE' : isPremium ? 'PREMIUM' : 'BASIC'}
           </div>
         </div>
 
@@ -2022,20 +2032,32 @@ const BootyVotePage = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#050505] p-6 pb-32">
+    <div className="min-h-screen bg-[#060608] p-6 pb-40">
       <div className="max-w-4xl mx-auto">
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-3">
-            <Vote className="text-[#FF0055]" size={36} />
-            <h1 data-testid="vote-title" className="text-3xl font-bold text-white" style={{ fontFamily: 'serif' }}>
-              <span className="text-[#FF0055]">BOOTY</span> VOTE
-            </h1>
+            <div className="w-10 h-10 bg-[#9D1B27]/10 rounded-xl flex items-center justify-center">
+              <Vote className="text-[#9D1B27]" size={22} />
+            </div>
+            <div>
+              <h1 
+                data-testid="vote-title" 
+                className="text-2xl font-normal text-white"
+                style={{ fontFamily: "'Playfair Display', serif" }}
+              >
+                Booty Vote
+              </h1>
+              <p className="text-white/40 text-xs" style={{ fontFamily: "'Outfit', sans-serif" }}>
+                Rate & be rated
+              </p>
+            </div>
           </div>
           <button 
             onClick={() => setShowUpload(true)}
-            className="px-4 py-2 bg-[#FF0055] text-white rounded-full text-sm font-bold hover:shadow-[0_0_20px_rgba(255,0,85,0.5)] transition-all"
+            className="px-5 py-2.5 bg-gradient-to-r from-[#9D1B27] to-[#C42636] text-white rounded-xl text-xs font-medium tracking-wider hover:shadow-[0_0_20px_rgba(157,27,39,0.4)] transition-all"
+            style={{ fontFamily: "'Outfit', sans-serif" }}
           >
-            SUBMIT YOUR BOOTY
+            SUBMIT
           </button>
         </div>
 
@@ -2488,14 +2510,19 @@ const TheaterPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#050505] p-6 pb-32">
-      {/* Upload Modal */}
+    <div className="min-h-screen bg-[#060608] p-6 pb-40">
+      {/* Upload Modal - Premium */}
       {showUploadModal && (
-        <div className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4">
-          <div className="bg-[#0a0505] border border-[#FF0055]/50 rounded-2xl p-6 w-full max-w-md">
-            <h3 className="text-xl text-[#FF0055] font-bold mb-4">SUBMIT YOUR VIDEO</h3>
+        <div className="fixed inset-0 bg-black/95 z-50 flex items-center justify-center p-4">
+          <div className="bg-[#0c0c10] border border-white/10 rounded-2xl p-6 w-full max-w-md shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
+            <h3 
+              className="text-xl text-white font-normal mb-4"
+              style={{ fontFamily: "'Playfair Display', serif" }}
+            >
+              Submit Your Video
+            </h3>
             
-            <div className="relative border-2 border-dashed border-[#FF0055]/30 rounded-xl p-6 text-center mb-4">
+            <div className="relative border border-dashed border-white/20 rounded-xl p-6 text-center mb-4 bg-black/30">
               <input
                 type="file"
                 accept="video/*"
@@ -2508,9 +2535,11 @@ const TheaterPage = () => {
                 <video src={videoPreview} className="max-h-48 mx-auto rounded-lg" controls />
               ) : (
                 <>
-                  <Film className="mx-auto text-[#FF0055]/50 mb-4" size={48} />
-                  <p className="text-white/60">Tap to select your video</p>
-                  <p className="text-sm text-white/30 mt-2">Max 50MB</p>
+                  <Film className="mx-auto text-white/30 mb-4" size={40} />
+                  <p className="text-white/50 text-sm" style={{ fontFamily: "'Outfit', sans-serif" }}>
+                    Tap to select your video
+                  </p>
+                  <p className="text-white/30 text-xs mt-2">Max 50MB</p>
                 </>
               )}
             </div>
@@ -2518,16 +2547,18 @@ const TheaterPage = () => {
             <div className="flex gap-3">
               <button
                 onClick={() => { setShowUploadModal(false); setVideoPreview(null); setVideoData(null); }}
-                className="flex-1 py-3 border border-white/20 text-white rounded-xl"
+                className="flex-1 py-3 border border-white/10 text-white/60 rounded-xl hover:bg-white/5 transition-all"
+                style={{ fontFamily: "'Outfit', sans-serif" }}
               >
-                CANCEL
+                Cancel
               </button>
               <button
                 onClick={handleJoinQueue}
                 disabled={!videoData || uploading}
-                className="flex-1 py-3 bg-[#FF0055] text-white font-bold rounded-xl disabled:opacity-50"
+                className="flex-1 py-3 bg-gradient-to-r from-[#D4AF37] to-[#F3D568] text-black font-medium rounded-xl disabled:opacity-50 transition-all"
+                style={{ fontFamily: "'Outfit', sans-serif" }}
               >
-                {uploading ? 'UPLOADING...' : 'JOIN QUEUE'}
+                {uploading ? 'Uploading...' : 'Join Queue'}
               </button>
             </div>
           </div>
@@ -3302,27 +3333,38 @@ const SignUpPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#050505] p-6 pb-32 flex items-center justify-center">
+    <div className="min-h-screen bg-[#060608] p-6 pb-40 flex items-center justify-center">
       <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-[#FF0055] mb-2">SIGN UP</h1>
-          <p className="text-white/60">Join ASS App Live - All Tiers Free for 2 Months!</p>
+        {/* Header */}
+        <div className="text-center mb-10">
+          <h1 
+            className="text-4xl font-normal text-white mb-3"
+            style={{ fontFamily: "'Playfair Display', serif" }}
+          >
+            Create Account
+          </h1>
+          <p 
+            className="text-white/50 text-sm"
+            style={{ fontFamily: "'Outfit', sans-serif" }}
+          >
+            Join the most exclusive adult community
+          </p>
         </div>
 
         {error && (
-          <div className="mb-4 p-3 bg-[#FF0055]/20 border border-[#FF0055] rounded-xl text-[#FF0055] text-sm">
+          <div className="mb-6 p-4 bg-[#9D1B27]/20 border border-[#9D1B27]/50 rounded-xl text-[#9D1B27] text-sm" style={{ fontFamily: "'Outfit', sans-serif" }}>
             {error}
           </div>
         )}
 
         {/* Social Sign-Up Buttons */}
-        <div className="space-y-3 mb-6">
+        <div className="space-y-3 mb-8">
           {/* Google Sign-Up Button */}
           <a
             href={`${BACKEND_URL}/api/auth/google/login?redirect_url=${encodeURIComponent(window.location.origin + '/profile')}`}
             data-testid="google-signup-btn"
-            style={{ display: 'flex' }}
-            className="w-full py-3.5 bg-white text-black font-bold rounded-2xl items-center justify-center gap-3 hover:bg-gray-100 active:bg-gray-200 transition-all cursor-pointer no-underline block"
+            style={{ display: 'flex', fontFamily: "'Outfit', sans-serif" }}
+            className="w-full py-4 bg-white text-black font-medium rounded-xl items-center justify-center gap-3 hover:bg-gray-100 active:bg-gray-200 transition-all cursor-pointer no-underline"
           >
             <svg className="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -3330,7 +3372,7 @@ const SignUpPage = () => {
               <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
               <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
             </svg>
-            <span>Sign up with Google</span>
+            <span>Continue with Google</span>
           </a>
           
           {/* Facebook Sign-Up Button */}
@@ -3338,12 +3380,13 @@ const SignUpPage = () => {
             href="#facebook"
             onClick={(e) => { e.preventDefault(); alert('Facebook signup coming soon! Please use Google or email for now.'); }}
             data-testid="facebook-signup-btn"
-            className="w-full py-3 bg-[#1877F2] text-white font-bold rounded-2xl flex items-center justify-center gap-3 hover:bg-[#166FE5] active:bg-[#1565C0] transition-all cursor-pointer no-underline block"
+            style={{ fontFamily: "'Outfit', sans-serif" }}
+            className="w-full py-4 bg-[#1877F2] text-white font-medium rounded-xl flex items-center justify-center gap-3 hover:bg-[#166FE5] active:bg-[#1565C0] transition-all cursor-pointer"
           >
             <svg className="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="currentColor">
               <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
             </svg>
-            <span>Sign up with Facebook</span>
+            <span>Continue with Facebook</span>
           </a>
           
           {/* Apple Sign-Up Button */}
@@ -3351,68 +3394,73 @@ const SignUpPage = () => {
             href="#apple"
             onClick={(e) => { e.preventDefault(); alert('Apple Sign In coming soon! Please use Google or email for now.'); }}
             data-testid="apple-signup-btn"
-            className="w-full py-3 bg-black text-white font-bold rounded-2xl flex items-center justify-center gap-3 border border-white/30 hover:bg-white/10 active:bg-white/20 transition-all cursor-pointer no-underline block"
+            style={{ fontFamily: "'Outfit', sans-serif" }}
+            className="w-full py-4 bg-black text-white font-medium rounded-xl flex items-center justify-center gap-3 border border-white/20 hover:bg-white/5 active:bg-white/10 transition-all cursor-pointer"
           >
             <svg className="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="currentColor">
               <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/>
             </svg>
-            <span>Sign up with Apple</span>
+            <span>Continue with Apple</span>
           </a>
         </div>
 
-        <div className="flex items-center gap-4 mb-6">
-          <div className="flex-1 h-px bg-white/20"></div>
-          <span className="text-white/40 text-sm">or use email</span>
-          <div className="flex-1 h-px bg-white/20"></div>
+        <div className="flex items-center gap-4 mb-8">
+          <div className="flex-1 h-px bg-white/10"></div>
+          <span className="text-white/30 text-xs tracking-wider" style={{ fontFamily: "'Outfit', sans-serif" }}>OR USE EMAIL</span>
+          <div className="flex-1 h-px bg-white/10"></div>
         </div>
 
-        <form onSubmit={handleSubmit} className="bg-white/5 border border-white/10 rounded-2xl p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="bg-black/40 backdrop-blur-xl border border-white/10 rounded-2xl p-6 space-y-5">
           <div>
-            <label className="text-white/60 text-sm">Username</label>
+            <label className="text-white/50 text-xs tracking-wider uppercase" style={{ fontFamily: "'Outfit', sans-serif" }}>Username</label>
             <input
               type="text"
               required
               value={formData.username}
               onChange={(e) => setFormData({...formData, username: e.target.value})}
-              className="w-full mt-1 bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder:text-white/40"
-              placeholder="Choose a username"
+              className="w-full mt-2 bg-black/50 border border-white/10 rounded-xl px-4 py-3.5 text-white placeholder:text-white/30 focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37] outline-none transition-all"
+              placeholder="Choose a unique username"
+              style={{ fontFamily: "'Outfit', sans-serif" }}
             />
           </div>
 
           <div>
-            <label className="text-white/60 text-sm">Email</label>
+            <label className="text-white/50 text-xs tracking-wider uppercase" style={{ fontFamily: "'Outfit', sans-serif" }}>Email</label>
             <input
               type="email"
               required
               value={formData.email}
               onChange={(e) => setFormData({...formData, email: e.target.value})}
-              className="w-full mt-1 bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder:text-white/40"
+              className="w-full mt-2 bg-black/50 border border-white/10 rounded-xl px-4 py-3.5 text-white placeholder:text-white/30 focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37] outline-none transition-all"
               placeholder="your@email.com"
+              style={{ fontFamily: "'Outfit', sans-serif" }}
             />
           </div>
 
           <div>
-            <label className="text-white/60 text-sm">Password</label>
+            <label className="text-white/50 text-xs tracking-wider uppercase" style={{ fontFamily: "'Outfit', sans-serif" }}>Password</label>
             <input
               type="password"
               required
               value={formData.password}
               onChange={(e) => setFormData({...formData, password: e.target.value})}
-              className="w-full mt-1 bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder:text-white/40"
-              placeholder="--------"
+              className="w-full mt-2 bg-black/50 border border-white/10 rounded-xl px-4 py-3.5 text-white placeholder:text-white/30 focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37] outline-none transition-all"
+              placeholder="Create a strong password"
+              style={{ fontFamily: "'Outfit', sans-serif" }}
             />
           </div>
 
           <div>
-            <label className="text-white/60 text-sm">Select Tier</label>
+            <label className="text-white/50 text-xs tracking-wider uppercase" style={{ fontFamily: "'Outfit', sans-serif" }}>Membership Tier</label>
             <select
               value={formData.tier}
               onChange={(e) => setFormData({...formData, tier: e.target.value})}
-              className="w-full mt-1 bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white"
+              className="w-full mt-2 bg-black/50 border border-white/10 rounded-xl px-4 py-3.5 text-white focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37] outline-none transition-all"
+              style={{ fontFamily: "'Outfit', sans-serif" }}
             >
-              <option value="taint">The Taint (FREE)</option>
-              <option value="couples">Taint a Couple (FREE)</option>
-              <option value="just_the_tip">Just the Tip (FREE)</option>
+              <option value="taint">The Taint (Free)</option>
+              <option value="couples">Taint a Couple (Free)</option>
+              <option value="just_the_tip">Just the Tip (Free)</option>
             </select>
           </div>
 
@@ -3423,31 +3471,34 @@ const SignUpPage = () => {
               id="terms"
               checked={formData.agreeToTerms}
               onChange={(e) => setFormData({...formData, agreeToTerms: e.target.checked})}
-              className="mt-1 w-4 h-4 rounded border-white/20 bg-white/10 text-[#FF0055] focus:ring-[#FF0055]"
+              className="mt-1 w-4 h-4 rounded border-white/20 bg-black/50 text-[#D4AF37] focus:ring-[#D4AF37] accent-[#D4AF37]"
             />
-            <label htmlFor="terms" className="text-white/60 text-sm">
-              I agree to the <button type="button" onClick={() => navigate('/terms')} className="text-[#00F0FF] underline">Terms & Conditions</button> and accept full liability for any activities, meetings, or events arising from my use of this service.
+            <label htmlFor="terms" className="text-white/50 text-sm" style={{ fontFamily: "'Outfit', sans-serif" }}>
+              I agree to the <button type="button" onClick={() => navigate('/terms')} className="text-[#D4AF37] underline">Terms & Conditions</button> and accept full liability for any activities, meetings, or events arising from my use of this service.
             </label>
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 bg-[#FF0055] text-white font-bold tracking-widest rounded-2xl hover:shadow-[0_0_20px_rgba(255,0,85,0.5)] transition-all disabled:opacity-50"
+            className="w-full py-4 bg-gradient-to-r from-[#D4AF37] to-[#F3D568] text-black font-semibold tracking-[0.1em] text-sm rounded-xl hover:shadow-[0_0_30px_rgba(212,175,55,0.4)] transition-all disabled:opacity-50"
+            style={{ fontFamily: "'Outfit', sans-serif" }}
           >
             {loading ? 'CREATING ACCOUNT...' : 'CREATE ACCOUNT'}
           </button>
 
-          <p className="text-center text-white/40 text-sm">
-            Already have an account? <button type="button" onClick={() => navigate('/login')} className="text-[#00F0FF]">Login</button>
+          <p className="text-center text-white/40 text-sm" style={{ fontFamily: "'Outfit', sans-serif" }}>
+            Already have an account? <button type="button" onClick={() => navigate('/login')} className="text-[#D4AF37]">Sign In</button>
           </p>
         </form>
         
         {/* Women Free Note */}
-        <p className="text-center text-[#D4AF37]/70 text-xs mt-4">
-          * Women are always free. See <button onClick={() => navigate('/terms')} className="underline">Terms & Conditions</button> for details.
+        <p className="text-center text-white/30 text-xs mt-6" style={{ fontFamily: "'Outfit', sans-serif" }}>
+          Women are always free. See <button onClick={() => navigate('/terms')} className="underline text-white/40">Terms</button> for details.
         </p>
       </div>
+      
+      <BottomToolbar currentPage="/signup" />
     </div>
   );
 };
@@ -3486,27 +3537,37 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#050505] p-6 pb-32 flex items-center justify-center">
+    <div className="min-h-screen bg-[#060608] p-6 pb-40 flex items-center justify-center">
       <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-[#00F0FF] mb-2">LOGIN</h1>
-          <p className="text-white/60">Welcome back!</p>
+        <div className="text-center mb-10">
+          <h1 
+            className="text-4xl font-normal text-white mb-3"
+            style={{ fontFamily: "'Playfair Display', serif" }}
+          >
+            Welcome Back
+          </h1>
+          <p 
+            className="text-white/50 text-sm"
+            style={{ fontFamily: "'Outfit', sans-serif" }}
+          >
+            Sign in to continue
+          </p>
         </div>
 
         {error && (
-          <div className="mb-4 p-3 bg-[#FF0055]/20 border border-[#FF0055] rounded-xl text-[#FF0055] text-sm">
+          <div className="mb-6 p-4 bg-[#9D1B27]/20 border border-[#9D1B27]/50 rounded-xl text-[#9D1B27] text-sm" style={{ fontFamily: "'Outfit', sans-serif" }}>
             {error}
           </div>
         )}
 
         {/* Social Login Buttons */}
-        <div className="space-y-3 mb-6">
-          {/* Google Sign-In Button - Using anchor tag for reliable mobile behavior */}
+        <div className="space-y-3 mb-8">
+          {/* Google Sign-In Button */}
           <a
             href={`${BACKEND_URL}/api/auth/google/login?redirect_url=${encodeURIComponent(window.location.origin + '/profile')}`}
             data-testid="google-login-btn"
-            style={{ display: 'flex' }}
-            className="w-full py-3.5 bg-white text-black font-bold rounded-2xl items-center justify-center gap-3 hover:bg-gray-100 active:bg-gray-200 transition-all cursor-pointer no-underline block"
+            style={{ display: 'flex', fontFamily: "'Outfit', sans-serif" }}
+            className="w-full py-4 bg-white text-black font-medium rounded-xl items-center justify-center gap-3 hover:bg-gray-100 active:bg-gray-200 transition-all cursor-pointer no-underline"
           >
             <svg className="w-5 h-5" viewBox="0 0 24 24">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -4161,20 +4222,23 @@ const SlotMachinePage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#1a0a2e] via-[#16082a] to-[#0d0015] p-4 pb-32">
+    <div className="min-h-screen bg-[#060608] p-6 pb-40">
       <div className="max-w-md mx-auto">
-        {/* Header */}
-        <div className="text-center mb-6">
-          <h1 className="text-4xl font-bold mb-2">
-            <span className="text-[#FF0055]">😈</span>
-            <span className="bg-gradient-to-r from-[#FF0055] via-[#FF69B4] to-[#FF0055] bg-clip-text text-transparent"> SLUT MACHINE </span>
-            <span className="text-[#FF0055]">😈</span>
+        {/* Premium Header */}
+        <div className="text-center mb-8">
+          <h1 
+            className="text-3xl font-normal text-white mb-2"
+            style={{ fontFamily: "'Playfair Display', serif" }}
+          >
+            <span className="text-[#D4AF37]">Slut</span> Machine
           </h1>
-          <p className="text-[#FF69B4] text-sm">Get Lucky & Win Points!</p>
+          <p className="text-white/40 text-sm" style={{ fontFamily: "'Outfit', sans-serif" }}>
+            Spin to win reputation points
+          </p>
         </div>
 
-        {/* Balance Display */}
-        <div className="bg-black/40 rounded-2xl p-4 mb-6 border border-[#D4AF37]/30">
+        {/* Balance Display - Premium Glass Card */}
+        <div className="bg-black/40 backdrop-blur-xl rounded-2xl p-5 mb-6 border border-[#D4AF37]/20 shadow-[0_8px_32px_rgba(212,175,55,0.1)]">
           <div className="flex justify-between items-center">
             <span className="text-white/60">Your Balance:</span>
             <span className="text-[#D4AF37] font-bold text-2xl">

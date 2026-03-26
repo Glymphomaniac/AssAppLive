@@ -6,149 +6,111 @@
 
 ## ORIGINAL PROBLEM STATEMENT
 
-ASS App Live is an adult social networking platform with distinct sections for general audience and an LGBTQ+ audience ("Pride Portal"). The application requires:
+ASS App Live is a PREMIUM adult lifestyle dating app for sophisticated adults 21+ that competes with Fetlife, Tinder, and Ashley Madison. The user demands:
+- POLISHED, professional quality
+- ATTRACTIVE, sexy design  
+- ADDICTIVE user experience
+- THE BEST fonts, colors, scenery, text boxes
+- Unparalleled quality and attractions
 
-- **User Profiles**: Profile pictures, galleries, videos, bio, reputation scores
-- **Tiered Memberships**: Free tier and invite-only "Dark Star Verified" tier
-- **Core Features**: Ass Radar (map), Booty Vote, Theater, Pool Party
-- **Admin Dashboard**: User management, application reviews, analytics
-- **User Engagement**: Welcome emails, social sharing, scarcity counters, social logins
-- **Mobile App**: Progressive Web App (PWA) for home screen installation
-- **UI/UX**: Modern interface with rotating backgrounds, transparent elements, auto-hiding nav
-- **Founding Members**: First 357 signups get special founding member status
+---
+
+## DESIGN SYSTEM - "JEWEL & LUXURY" THEME
+
+### Color Palette
+- **Obsidian Black**: #060608 (Primary background)
+- **Gold**: #D4AF37 (Primary accent, CTAs)
+- **Gold Light**: #F3D568 (Hover states)
+- **Crimson**: #9D1B27 (Secondary accent)
+- **Crimson Light**: #C42636 (Warnings)
+- **Text Primary**: #FFFFFF
+- **Text Secondary**: #A0A0A8
+- **Text Muted**: #6B6B73
+
+### Typography
+- **Headings**: Playfair Display (serif) - elegant, premium
+- **Body**: Outfit (sans-serif) - clean, modern
+
+### UI Components
+- Glass morphism cards with backdrop blur (24px)
+- Subtle gold border accents
+- Premium buttons with gradient backgrounds
+- Refined inputs with gold focus states
 
 ---
 
 ## IMPLEMENTED FEATURES (December 2026)
 
-### Authentication & User Management
-- [x] Email/password signup and login with unique username validation
-- [x] **Google Social Login** via Emergent OAuth ✅ 
-- [x] **Facebook Social Login** - Button present (full OAuth pending App ID)
-- [x] **Apple Sign In** - Button present (full OAuth pending Developer credentials)
-- [x] Welcome emails sent via Resend API
-- [x] User sessions stored in MongoDB
-- [x] **Complete Registration reminder emails** for incomplete profiles
-
-### User Profiles
-- [x] Profile picture upload
-- [x] Photo/video gallery
-- [x] Bio editing
-- [x] Reputation score display
-- [x] Tier badge display
-
-### Matching System
-- [x] **Like/Unlike Users** - Heart button on Radar page
-- [x] **Mutual Like Detection** - Two-way likes automatically create matches
-- [x] **Matches Page** (/matches) - View all your matches
-- [x] **Match Notifications** - Modal popup when match is made
-- [x] **Unmatch Functionality** - Remove matches if needed
-- [x] **Share Matches** - Social sharing for matches
-
-### Core Features
-- [x] **Ass Radar**: Map view with nearby users, LIKE and CHAT buttons
-- [x] **Booty Vote**: Leaderboard, photo submission, upvote/downvote
-- [x] **Theater**: Live chat, video queue
-- [x] **Pool Party**: Water splash intro, voting system
-- [x] **Dark Star Verified**: Application with photo upload
-
-### Admin Dashboard (/admin) ✅ COMPLETE
-- [x] Analytics overview (user counts, pending applications)
-- [x] **User Management**: View, Block/Unblock, Delete, Promote to tier
-- [x] **Dark Star Applications**: Approve/Deny with photo preview
-- [x] **Voting Management**: View submissions, promote winners, remove entries
-- [x] **Suggestions Viewer**: View and delete user suggestions
-- [x] Incomplete profiles viewer
-- [x] Bulk completion reminder emails
+### Authentication & User Management ✅
+- [x] Email/password signup and login
+- [x] **Google Social Login** via Emergent OAuth
+- [x] Facebook Social Login button (OAuth pending)
+- [x] Apple Sign In button (OAuth pending)
+- [x] Founding Members system (first 357 signups)
+- [x] Welcome emails via Resend
 
 ### Founding Members System ✅ NEW
-- [x] First 357 signups automatically become Founding Members
-- [x] `is_founding_member` and `founding_member_number` tracked per user
-- [x] Dynamic counter fetched from `/api/founding-members/count`
+- [x] First 357 signups auto-tagged as Founding Members
+- [x] `is_founding_member` and `founding_member_number` tracked
+- [x] Dynamic counter from `/api/founding-members/count`
 - [x] Auto-assignment on both email and Google OAuth signup
 
-### Legal & Compliance
-- [x] **Terms & Conditions page** (/terms)
-- [x] **Privacy Policy page** (/privacy)
-- [x] Terms checkbox required on signup
+### Core Features ✅
+- [x] **Radar**: Map-based user discovery with LIKE/CHAT
+- [x] **Booty Vote**: Photo leaderboard with voting
+- [x] **Pool Party**: Exclusive events with suggestion box
+- [x] **Slut Machine**: Slot game for reputation points
+- [x] **Match Game**: Memory card game
+- [x] **Theater**: Live video queue with chat
+- [x] **Dark Star Verified**: Elite membership applications
+- [x] **Matches**: View mutual likes
 
-### PWA & Mobile - APP STORE READY ✅
-- [x] Enhanced manifest.json with all icon sizes
-- [x] Maskable icons for Android adaptive icons
-- [x] Service Worker v5 with network-first strategy
+### Admin Dashboard ✅ COMPLETE
+- [x] Overview analytics
+- [x] User management (block/unblock/delete/promote)
+- [x] Dark Star application approvals
+- [x] Vote submission management
+- [x] Suggestion viewer
+
+### Premium UI/UX Overhaul ✅ NEW
+- [x] Playfair Display + Outfit typography
+- [x] Obsidian black (#060608) background
+- [x] Gold (#D4AF37) accent system
+- [x] Glass morphism cards
+- [x] Premium bottom navigation with 9 items
+- [x] Cinematic night cityscape backgrounds
+- [x] Refined form inputs and buttons
+- [x] "Where desire meets sophistication" tagline
+- [x] "Adults 21+ only" notice
+
+### PWA & Mobile ✅
 - [x] Installable on mobile home screens
-- [x] **Mobile-first centered layout**
+- [x] Service Worker v5 with cache clearing
 - [x] Safe area padding for notches
 - [x] Touch optimizations
-
-### UI/UX
-- [x] **25 rotating HD cityscape backgrounds** with CSS crossfade
-- [x] Auto-hiding bottom toolbar
-- [x] Dark/sexy aesthetic
-- [x] **Founding Members scarcity counter** (dynamic)
-- [x] Social sharing modal for matches
-- [x] **Everything centered for mobile**
 
 ---
 
 ## TECH STACK
 
-- **Frontend**: React, React Router, Tailwind CSS, Framer Motion, Lucide Icons
-- **Backend**: FastAPI (Python), Pydantic models
+- **Frontend**: React, Tailwind CSS, Framer Motion
+- **Backend**: FastAPI (Python)
 - **Database**: MongoDB
 - **Email**: Resend API
-- **Authentication**: Email/password + Emergent OAuth (Google)
-- **Architecture**: Monolithic frontend (App.js) + REST API backend
+- **Auth**: JWT + Emergent OAuth (Google)
 
 ---
 
 ## KEY API ENDPOINTS
 
-### Authentication
-- `POST /api/users` - Create user (auto Founding Member if < 357)
-- `POST /api/auth/login` - Email/password login
-- `POST /api/auth/google/session` - Exchange OAuth session_id for user
-- `GET /api/auth/me` - Get current user from session
-
 ### Founding Members
-- `GET /api/founding-members/count` - Get remaining spots (total: 357)
+- `GET /api/founding-members/count` - Remaining spots (357 total)
 
-### Admin Endpoints
-- `GET /api/admin/users` - All users
+### Admin
 - `POST /api/admin/users/{id}/block` - Block user
 - `POST /api/admin/users/{id}/unblock` - Unblock user
-- `DELETE /api/admin/users/{id}` - Delete user
-- `GET /api/admin/darkstar-applications` - Dark Star apps
-- `POST /api/admin/darkstar-applications/{id}/approve` - Approve
-- `POST /api/admin/darkstar-applications/{id}/deny` - Deny
-- `GET /api/booty-vote-submissions` - Vote submissions
-- `DELETE /api/booty-vote-submissions/{id}` - Remove submission
-- `GET /api/suggestions` - All suggestions
+- `GET /api/booty-vote-submissions` - All vote submissions
 - `DELETE /api/suggestions/{id}` - Delete suggestion
-
----
-
-## DATABASE COLLECTIONS
-
-- `users` - User accounts with `is_founding_member`, `founding_member_number`
-- `user_sessions` - OAuth sessions
-- `likes`, `matches` - Matching system
-- `darkstar_applications` - Dark Star applications
-- `booty_submissions` - Booty Vote submissions
-- `suggestions` - User suggestions
-
----
-
-## KNOWN ISSUES & TECHNICAL DEBT
-
-### P1 - Important
-- **Monolithic frontend**: App.js is 4500+ lines - needs refactoring
-- **Base64 storage**: Images stored as Base64 in MongoDB (should migrate to cloud storage)
-- **Facebook/Apple OAuth**: Buttons present, backend returns 501 (needs App credentials)
-
-### P2 - Future
-- **Dynamic reputation score**: Currently displayed but calculation not implemented
-- **Real-time features**: WebSocket for live updates instead of polling
 
 ---
 
@@ -156,13 +118,26 @@ ASS App Live is an adult social networking platform with distinct sections for g
 - URL: /admin
 - Password: 123
 
----
-
 ## TEST CREDENTIALS
 - Admin: marlon@assapp.world / 123
 
 ---
 
+## PENDING/FUTURE TASKS
+
+### P1 - Next
+- [ ] Refactor App.js into components (4600+ lines)
+- [ ] Facebook/Apple OAuth (waiting on credentials)
+- [ ] File upload verification on mobile
+
+### P2 - Backlog
+- [ ] Migrate images to cloud storage (AWS S3)
+- [ ] WebSocket for real-time updates
+- [ ] Dynamic reputation score calculation
+- [ ] Custom domain (assapp.world)
+
+---
+
 ## CONTACT
 - Legal: legal@assapp.world
-- Dark Star applications: darkstarverified@assapp.world
+- Dark Star: darkstarverified@assapp.world
