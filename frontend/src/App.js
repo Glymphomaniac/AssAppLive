@@ -3317,10 +3317,10 @@ const SignUpPage = () => {
         <div className="space-y-3 mb-6">
           {/* Google Sign-Up Button */}
           <a
-            href={`/api/auth/google/login?redirect_url=${encodeURIComponent(window.location.origin + '/profile')}`}
+            href={`${BACKEND_URL}/api/auth/google/login?redirect_url=${encodeURIComponent(window.location.origin + '/profile')}`}
             data-testid="google-signup-btn"
-            className="w-full py-3.5 bg-white text-black font-bold rounded-2xl items-center justify-center gap-3 hover:bg-gray-100 active:bg-gray-200 transition-all cursor-pointer no-underline"
             style={{ display: 'flex' }}
+            className="w-full py-3.5 bg-white text-black font-bold rounded-2xl items-center justify-center gap-3 hover:bg-gray-100 active:bg-gray-200 transition-all cursor-pointer no-underline block"
           >
             <svg className="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -3501,10 +3501,10 @@ const LoginPage = () => {
         <div className="space-y-3 mb-6">
           {/* Google Sign-In Button - Using anchor tag for reliable mobile behavior */}
           <a
-            href={`/api/auth/google/login?redirect_url=${encodeURIComponent(window.location.origin + '/profile')}`}
+            href={`${BACKEND_URL}/api/auth/google/login?redirect_url=${encodeURIComponent(window.location.origin + '/profile')}`}
             data-testid="google-login-btn"
-            className="w-full py-3.5 bg-white text-black font-bold rounded-2xl items-center justify-center gap-3 hover:bg-gray-100 active:bg-gray-200 transition-all cursor-pointer no-underline"
             style={{ display: 'flex' }}
+            className="w-full py-3.5 bg-white text-black font-bold rounded-2xl items-center justify-center gap-3 hover:bg-gray-100 active:bg-gray-200 transition-all cursor-pointer no-underline block"
           >
             <svg className="w-5 h-5" viewBox="0 0 24 24">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>

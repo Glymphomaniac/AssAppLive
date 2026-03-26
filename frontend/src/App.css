@@ -4,18 +4,102 @@
   background-color: #050505;
 }
 
+/* Mobile-first global centering */
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Center all main content - mobile app style */
+.mobile-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  width: 100%;
+  padding: 0 16px;
+}
+
+/* Mobile container max width */
+.mobile-container {
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* Force center everything on mobile */
+@media (max-width: 768px) {
+  main, section, article, div[class*="flex-col"] {
+    align-items: center !important;
+  }
+  
+  h1, h2, h3, h4, h5, h6, p, span, label {
+    text-align: center !important;
+  }
+  
+  button, a {
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+  
+  /* Fix input centering */
+  input, textarea, select {
+    width: 100% !important;
+    max-width: 320px !important;
+    margin: 0 auto !important;
+  }
+  
+  /* Center cards and containers */
+  .rounded-2xl, .rounded-3xl, .rounded-xl {
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+}
+
+/* Safe area padding for mobile notches */
+@supports (padding: max(0px)) {
+  body {
+    padding-left: max(0px, env(safe-area-inset-left));
+    padding-right: max(0px, env(safe-area-inset-right));
+    padding-bottom: max(0px, env(safe-area-inset-bottom));
+  }
+}
+
+/* Touch optimizations */
+button, a, input, select, textarea {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* Prevent zoom on iOS inputs */
+@media screen and (max-width: 768px) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+}
+
 /* REMOVE Emergent badge - AGGRESSIVE REMOVAL */
 #emergent-badge,
 [data-testid="emergent-badge"],
 .emergent-badge,
-a[href*="emergent"]:not([href*="emergentagent.com/auth"]),
-div[class*="emergent"],
-[class*="made-with"],
+a[href*="emergent.ai"],
+a[href*="emergent.com"]:not([href*="emergentagent.com"]),
+div[class*="emergent-badge"],
+[class*="made-with-emergent"],
 iframe[src*="emergent"],
-div[style*="emergent"],
-[id*="emergent"],
-div[style*="position: fixed"][style*="bottom"],
-a[style*="position: fixed"][style*="bottom"] {
+div[style*="emergent-badge"],
+[id*="emergent-badge"],
+div[style*="position: fixed"][style*="bottom"]:not([class]):not([id]),
+a[style*="position: fixed"][style*="bottom"]:not([class]):not([id]) {
   display: none !important;
   visibility: hidden !important;
   opacity: 0 !important;
