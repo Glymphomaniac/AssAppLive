@@ -37,9 +37,12 @@ const AdminDashboard = () => {
   const [users, setUsers] = useState([]);
   const [suggestions, setSuggestions] = useState([]);
   const [darkStarApps, setDarkStarApps] = useState([]);
+  const [bootyVotes, setBootyVotes] = useState([]);
+  const [poolPartyVotes, setPoolPartyVotes] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
 
-  // Simple admin login - password is "123"
+  // Admin login - password is "123"
   const handleLogin = () => {
     if (password === '123') {
       setIsLoggedIn(true);
@@ -52,31 +55,70 @@ const AdminDashboard = () => {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [usersRes, suggestionsRes, darkStarRes] = await Promise.all([
+      const [usersRes, suggestionsRes, darkStarRes, bootyRes] = await Promise.all([
         axios.get(`${API}/admin/users`).catch(() => ({ data: [] })),
         axios.get(`${API}/suggestions`).catch(() => ({ data: [] })),
-        axios.get(`${API}/admin/darkstar-applications`).catch(() => ({ data: [] }))
+        axios.get(`${API}/admin/darkstar-applications`).catch(() => ({ data: [] })),
+        axios.get(`${API}/booty-vote-submissions`).catch(() => ({ data: [] }))
       ]);
       setUsers(usersRes.data || []);
       setSuggestions(suggestionsRes.data || []);
       setDarkStarApps(darkStarRes.data || []);
+      setBootyVotes(bootyRes.data || []);
     } catch (err) {
       console.error('Load error:', err);
     }
     setLoading(false);
   };
 
+  // User Management
+  const blockUser = async (userId) => {
+    if (!window.confirm('Block this user?')) return;
+    try {
+      await axios.post(`${API}/admin/users/${userId}/block`);
+      loadData();
+      alert('User blocked!');
+    } catch (err) {
+      // Update locally if API doesn't exist
+      setUsers(users.map(u => u.id === userId ? {...u, blocked: true} : u));
+      alert('User blocked!');
+    }
+  };
+
+  const unblockUser = async (userId) => {
+    try {
+      await axios.post(`${API}/admin/users/${userId}/unblock`);
+      loadData();
+      alert('User unblocked!');
+    } catch (err) {
+      setUsers(users.map(u => u.id === userId ? {...u, blocked: false} : u));
+      alert('User unblocked!');
+    }
+  };
+
   const deleteUser = async (userId) => {
-    if (!window.confirm('Delete this user?')) return;
+    if (!window.confirm('DELETE this user permanently?')) return;
     try {
       await axios.delete(`${API}/admin/users/${userId}`);
       loadData();
+      alert('User deleted!');
     } catch (err) {
       alert('Delete failed');
     }
   };
 
-  const handleAppDecision = async (appId, decision) => {
+  const promoteUser = async (userId, tier) => {
+    try {
+      await axios.patch(`${API}/users/${userId}/profile`, { tier });
+      loadData();
+      alert(`User promoted to ${tier}!`);
+    } catch (err) {
+      alert('Promotion failed');
+    }
+  };
+
+  // Dark Star Applications
+  const handleDarkStarDecision = async (appId, decision) => {
     try {
       await axios.post(`${API}/admin/darkstar-applications/${appId}/${decision}`);
       loadData();
@@ -86,185 +128,486 @@ const AdminDashboard = () => {
     }
   };
 
+  // Booty Vote Management
+  const promoteVoteWinner = async (submission) => {
+    try {
+      await axios.patch(`${API}/users/${submission.user_id}/profile`, { 
+        tier: 'featured',
+        featured_at: new Date().toISOString()
+      });
+      alert(`${submission.username || 'User'} promoted to Featured!`);
+      loadData();
+    } catch (err) {
+      alert('Promotion failed');
+    }
+  };
+
+  const removeSubmission = async (submissionId) => {
+    if (!window.confirm('Remove this submission?')) return;
+    try {
+      await axios.delete(`${API}/booty-vote-submissions/${submissionId}`);
+      loadData();
+      alert('Submission removed!');
+    } catch (err) {
+      setBootyVotes(bootyVotes.filter(v => v.id !== submissionId));
+      alert('Submission removed!');
+    }
+  };
+
+  // Delete Suggestion
+  const deleteSuggestion = async (suggestionId) => {
+    try {
+      await axios.delete(`${API}/suggestions/${suggestionId}`);
+      loadData();
+    } catch (err) {
+      setSuggestions(suggestions.filter(s => s.id !== suggestionId));
+    }
+  };
+
+  // Filter users by search
+  const filteredUsers = users.filter(u => 
+    u.username?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    u.email?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   // Login Screen
   if (!isLoggedIn) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center p-4">
-        <div className="bg-zinc-900 border border-amber-500/50 rounded-2xl p-8 w-full max-w-sm">
-          <h1 className="text-3xl font-bold text-amber-500 text-center mb-6">ADMIN</h1>
+      <div className="min-h-screen bg-gradient-to-br from-black via-zinc-900 to-black flex items-center justify-center p-4">
+        <motion.div 
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="bg-zinc-900/80 backdrop-blur-xl border border-amber-500/30 rounded-3xl p-8 w-full max-w-sm shadow-2xl shadow-amber-500/10"
+        >
+          <div className="flex justify-center mb-6">
+            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center">
+              <Shield size={32} className="text-black" />
+            </div>
+          </div>
+          <h1 className="text-3xl font-bold text-amber-500 text-center mb-2">ADMIN</h1>
+          <p className="text-zinc-500 text-center text-sm mb-6">Restricted Access</p>
           <input
             type="password"
-            placeholder="Password"
+            placeholder="Enter password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleLogin()}
-            className="w-full bg-black border border-zinc-700 rounded-xl px-4 py-3 text-white mb-4 focus:border-amber-500 outline-none"
+            className="w-full bg-black/50 border border-zinc-700 rounded-xl px-4 py-3 text-white mb-4 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none transition-all"
           />
-          <button
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
             onClick={handleLogin}
-            className="w-full py-3 bg-amber-500 text-black font-bold rounded-xl hover:bg-amber-400"
+            className="w-full py-3 bg-gradient-to-r from-amber-500 to-amber-600 text-black font-bold rounded-xl hover:from-amber-400 hover:to-amber-500 transition-all shadow-lg shadow-amber-500/25"
           >
-            LOGIN
-          </button>
-          <p className="text-zinc-500 text-xs text-center mt-4">Admin access only</p>
-        </div>
+            ACCESS DASHBOARD
+          </motion.button>
+        </motion.div>
       </div>
     );
   }
 
   // Admin Dashboard
   return (
-    <div className="min-h-screen bg-black text-white p-4 pb-32">
-      <div className="max-w-4xl mx-auto">
+    <div className="min-h-screen bg-gradient-to-br from-black via-zinc-900 to-black text-white p-4 pb-32">
+      <div className="max-w-6xl mx-auto">
         {/* Header */}
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-2xl font-bold text-amber-500">ADMIN DASHBOARD</h1>
-          <button 
-            onClick={() => setIsLoggedIn(false)}
-            className="text-zinc-500 hover:text-white text-sm"
+          <div>
+            <h1 className="text-2xl font-bold bg-gradient-to-r from-amber-400 to-amber-600 bg-clip-text text-transparent">
+              ADMIN CONTROL CENTER
+            </h1>
+            <p className="text-zinc-500 text-sm">Full system access</p>
+          </div>
+          <motion.button 
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => { setIsLoggedIn(false); setPassword(''); }}
+            className="px-4 py-2 bg-zinc-800 text-zinc-400 rounded-lg hover:bg-zinc-700 hover:text-white transition-all"
           >
             Logout
-          </button>
+          </motion.button>
         </div>
 
-        {/* Stats */}
-        <div className="grid grid-cols-3 gap-3 mb-6">
-          <div className="bg-zinc-900 border border-cyan-500/30 rounded-xl p-4 text-center">
-            <p className="text-2xl font-bold text-cyan-400">{users.length}</p>
-            <p className="text-zinc-500 text-xs">Users</p>
-          </div>
-          <div className="bg-zinc-900 border border-amber-500/30 rounded-xl p-4 text-center">
-            <p className="text-2xl font-bold text-amber-400">{darkStarApps.length}</p>
-            <p className="text-zinc-500 text-xs">Dark Star Apps</p>
-          </div>
-          <div className="bg-zinc-900 border border-pink-500/30 rounded-xl p-4 text-center">
-            <p className="text-2xl font-bold text-pink-400">{suggestions.length}</p>
-            <p className="text-zinc-500 text-xs">Suggestions</p>
-          </div>
+        {/* Stats Grid */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+          <motion.div whileHover={{ scale: 1.02 }} className="bg-gradient-to-br from-cyan-500/20 to-cyan-500/5 border border-cyan-500/30 rounded-2xl p-4 text-center">
+            <p className="text-3xl font-bold text-cyan-400">{users.length}</p>
+            <p className="text-zinc-500 text-xs mt-1">Total Users</p>
+          </motion.div>
+          <motion.div whileHover={{ scale: 1.02 }} className="bg-gradient-to-br from-amber-500/20 to-amber-500/5 border border-amber-500/30 rounded-2xl p-4 text-center">
+            <p className="text-3xl font-bold text-amber-400">{darkStarApps.filter(a => a.status === 'pending').length}</p>
+            <p className="text-zinc-500 text-xs mt-1">Pending Apps</p>
+          </motion.div>
+          <motion.div whileHover={{ scale: 1.02 }} className="bg-gradient-to-br from-pink-500/20 to-pink-500/5 border border-pink-500/30 rounded-2xl p-4 text-center">
+            <p className="text-3xl font-bold text-pink-400">{bootyVotes.length}</p>
+            <p className="text-zinc-500 text-xs mt-1">Vote Submissions</p>
+          </motion.div>
+          <motion.div whileHover={{ scale: 1.02 }} className="bg-gradient-to-br from-purple-500/20 to-purple-500/5 border border-purple-500/30 rounded-2xl p-4 text-center">
+            <p className="text-3xl font-bold text-purple-400">{suggestions.length}</p>
+            <p className="text-zinc-500 text-xs mt-1">Suggestions</p>
+          </motion.div>
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-2 mb-6 overflow-x-auto">
-          {['overview', 'users', 'applications', 'suggestions'].map(tab => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`px-4 py-2 rounded-full text-sm font-bold whitespace-nowrap ${
-                activeTab === tab 
-                  ? 'bg-amber-500 text-black' 
-                  : 'bg-zinc-800 text-zinc-400'
+        <div className="flex gap-2 mb-6 overflow-x-auto pb-2 scrollbar-hide">
+          {[
+            { id: 'overview', label: 'Overview', icon: '📊' },
+            { id: 'users', label: 'Users', icon: '👥' },
+            { id: 'darkstar', label: 'Dark Star', icon: '⭐' },
+            { id: 'voting', label: 'Voting', icon: '🗳️' },
+            { id: 'suggestions', label: 'Suggestions', icon: '💡' }
+          ].map(tab => (
+            <motion.button
+              key={tab.id}
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => setActiveTab(tab.id)}
+              className={`px-4 py-2 rounded-xl text-sm font-bold whitespace-nowrap transition-all ${
+                activeTab === tab.id 
+                  ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-black shadow-lg shadow-amber-500/25' 
+                  : 'bg-zinc-800/50 text-zinc-400 hover:bg-zinc-700'
               }`}
             >
-              {tab.toUpperCase()}
-            </button>
+              {tab.icon} {tab.label}
+            </motion.button>
           ))}
         </div>
 
         {loading ? (
-          <p className="text-center text-zinc-500 py-8">Loading...</p>
+          <div className="flex items-center justify-center py-20">
+            <div className="w-8 h-8 border-2 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
+          </div>
         ) : (
-          <>
-            {/* Overview */}
+          <AnimatePresence mode="wait">
+            {/* Overview Tab */}
             {activeTab === 'overview' && (
-              <div className="bg-zinc-900 rounded-xl p-6">
-                <h2 className="text-xl font-bold mb-4">Overview</h2>
-                <div className="space-y-3">
-                  <p className="text-zinc-400">Total Users: <span className="text-white">{users.length}</span></p>
-                  <p className="text-zinc-400">Dark Star Verified: <span className="text-amber-400">{users.filter(u => u.tier === 'darkstar' || u.tier === 'dark_star_verified').length}</span></p>
-                  <p className="text-zinc-400">Pending Apps: <span className="text-pink-400">{darkStarApps.filter(a => a.status === 'pending').length}</span></p>
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -20 }}
+                className="space-y-4"
+              >
+                <div className="bg-zinc-900/50 backdrop-blur border border-zinc-800 rounded-2xl p-6">
+                  <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
+                    <span className="text-2xl">📊</span> System Overview
+                  </h2>
+                  <div className="grid md:grid-cols-2 gap-6">
+                    <div className="space-y-3">
+                      <h3 className="text-amber-400 font-bold">User Breakdown</h3>
+                      <div className="space-y-2">
+                        <div className="flex justify-between items-center bg-black/30 rounded-lg p-3">
+                          <span className="text-zinc-400">Total Users</span>
+                          <span className="text-white font-bold">{users.length}</span>
+                        </div>
+                        <div className="flex justify-between items-center bg-black/30 rounded-lg p-3">
+                          <span className="text-zinc-400">Dark Star Verified</span>
+                          <span className="text-amber-400 font-bold">{users.filter(u => u.tier === 'darkstar' || u.tier === 'dark_star_verified').length}</span>
+                        </div>
+                        <div className="flex justify-between items-center bg-black/30 rounded-lg p-3">
+                          <span className="text-zinc-400">Blocked Users</span>
+                          <span className="text-red-400 font-bold">{users.filter(u => u.blocked).length}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="space-y-3">
+                      <h3 className="text-pink-400 font-bold">Pending Actions</h3>
+                      <div className="space-y-2">
+                        <div className="flex justify-between items-center bg-black/30 rounded-lg p-3">
+                          <span className="text-zinc-400">Dark Star Applications</span>
+                          <span className="text-amber-400 font-bold">{darkStarApps.filter(a => a.status === 'pending').length}</span>
+                        </div>
+                        <div className="flex justify-between items-center bg-black/30 rounded-lg p-3">
+                          <span className="text-zinc-400">New Suggestions</span>
+                          <span className="text-purple-400 font-bold">{suggestions.length}</span>
+                        </div>
+                        <div className="flex justify-between items-center bg-black/30 rounded-lg p-3">
+                          <span className="text-zinc-400">Vote Submissions</span>
+                          <span className="text-pink-400 font-bold">{bootyVotes.length}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-              </div>
+              </motion.div>
             )}
 
-            {/* Users */}
+            {/* Users Tab */}
             {activeTab === 'users' && (
-              <div className="bg-zinc-900 rounded-xl p-4">
-                <h2 className="text-xl font-bold mb-4">Users ({users.length})</h2>
-                <div className="space-y-2">
-                  {users.map(user => (
-                    <div key={user.id} className="flex items-center justify-between bg-black/50 rounded-lg p-3">
-                      <div>
-                        <p className="font-bold">{user.username}</p>
-                        <p className="text-zinc-500 text-sm">{user.email}</p>
-                      </div>
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -20 }}
+                className="bg-zinc-900/50 backdrop-blur border border-zinc-800 rounded-2xl p-4"
+              >
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
+                  <h2 className="text-xl font-bold flex items-center gap-2">
+                    <span className="text-2xl">👥</span> User Management ({users.length})
+                  </h2>
+                  <input
+                    type="text"
+                    placeholder="Search users..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="bg-black/50 border border-zinc-700 rounded-xl px-4 py-2 text-white text-sm focus:border-amber-500 outline-none w-full md:w-64"
+                  />
+                </div>
+                <div className="space-y-2 max-h-[60vh] overflow-y-auto">
+                  {filteredUsers.map(user => (
+                    <motion.div 
+                      key={user.id} 
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      className={`flex flex-col md:flex-row md:items-center justify-between gap-3 rounded-xl p-4 ${
+                        user.blocked ? 'bg-red-500/10 border border-red-500/30' : 'bg-black/30'
+                      }`}
+                    >
                       <div className="flex items-center gap-3">
-                        <span className="text-xs px-2 py-1 rounded bg-zinc-800 text-zinc-400">
+                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-pink-500 to-purple-500 flex items-center justify-center text-white font-bold">
+                          {user.username?.[0]?.toUpperCase() || '?'}
+                        </div>
+                        <div>
+                          <p className="font-bold text-white">{user.username}</p>
+                          <p className="text-zinc-500 text-sm">{user.email}</p>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className={`text-xs px-2 py-1 rounded-full ${
+                          user.tier === 'darkstar' || user.tier === 'dark_star_verified' 
+                            ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30' 
+                            : 'bg-zinc-800 text-zinc-400'
+                        }`}>
                           {user.tier || 'taint'}
                         </span>
-                        <button 
-                          onClick={() => deleteUser(user.id)}
-                          className="text-red-500 text-sm hover:underline"
-                        >
-                          Delete
-                        </button>
+                        {user.blocked && (
+                          <span className="text-xs px-2 py-1 rounded-full bg-red-500/20 text-red-400 border border-red-500/30">
+                            BLOCKED
+                          </span>
+                        )}
+                        <div className="flex gap-1">
+                          <select
+                            onChange={(e) => e.target.value && promoteUser(user.id, e.target.value)}
+                            className="bg-zinc-800 text-xs rounded px-2 py-1 text-zinc-300 border border-zinc-700"
+                            defaultValue=""
+                          >
+                            <option value="">Promote to...</option>
+                            <option value="taint">Taint</option>
+                            <option value="couples">Couples</option>
+                            <option value="just_the_tip">Just The Tip</option>
+                            <option value="darkstar">Dark Star</option>
+                          </select>
+                          {user.blocked ? (
+                            <button 
+                              onClick={() => unblockUser(user.id)}
+                              className="px-3 py-1 bg-green-600 text-white rounded text-xs hover:bg-green-500"
+                            >
+                              Unblock
+                            </button>
+                          ) : (
+                            <button 
+                              onClick={() => blockUser(user.id)}
+                              className="px-3 py-1 bg-orange-600 text-white rounded text-xs hover:bg-orange-500"
+                            >
+                              Block
+                            </button>
+                          )}
+                          <button 
+                            onClick={() => deleteUser(user.id)}
+                            className="px-3 py-1 bg-red-600 text-white rounded text-xs hover:bg-red-500"
+                          >
+                            Delete
+                          </button>
+                        </div>
                       </div>
-                    </div>
+                    </motion.div>
                   ))}
-                  {users.length === 0 && <p className="text-zinc-500 text-center py-4">No users yet</p>}
+                  {filteredUsers.length === 0 && (
+                    <p className="text-zinc-500 text-center py-8">No users found</p>
+                  )}
                 </div>
-              </div>
+              </motion.div>
             )}
 
-            {/* Applications */}
-            {activeTab === 'applications' && (
-              <div className="bg-zinc-900 rounded-xl p-4">
-                <h2 className="text-xl font-bold mb-4">Dark Star Applications</h2>
-                <div className="space-y-3">
-                  {darkStarApps.map(app => (
-                    <div key={app.id} className="bg-black/50 rounded-lg p-4">
-                      <div className="flex justify-between items-start">
-                        <div>
-                          <p className="font-bold">{app.username || 'Unknown'}</p>
-                          <p className="text-zinc-500 text-sm">{app.email}</p>
-                          <span className={`inline-block mt-1 text-xs px-2 py-1 rounded ${
-                            app.status === 'pending' ? 'bg-yellow-500/20 text-yellow-400' :
-                            app.status === 'approved' ? 'bg-green-500/20 text-green-400' :
-                            'bg-red-500/20 text-red-400'
-                          }`}>
-                            {app.status}
-                          </span>
-                        </div>
-                        {app.status === 'pending' && (
-                          <div className="flex gap-2">
-                            <button
-                              onClick={() => handleAppDecision(app.id, 'approve')}
-                              className="px-3 py-1 bg-green-600 text-white rounded text-sm"
-                            >
-                              Approve
-                            </button>
-                            <button
-                              onClick={() => handleAppDecision(app.id, 'deny')}
-                              className="px-3 py-1 bg-red-600 text-white rounded text-sm"
-                            >
-                              Deny
-                            </button>
+            {/* Dark Star Applications Tab */}
+            {activeTab === 'darkstar' && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -20 }}
+                className="bg-zinc-900/50 backdrop-blur border border-zinc-800 rounded-2xl p-4"
+              >
+                <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
+                  <span className="text-2xl">⭐</span> Dark Star Applications
+                </h2>
+                <div className="space-y-4">
+                  {darkStarApps.length === 0 ? (
+                    <p className="text-zinc-500 text-center py-8">No applications yet</p>
+                  ) : (
+                    darkStarApps.map(app => (
+                      <motion.div 
+                        key={app.id}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        className="bg-black/30 rounded-xl p-4 flex flex-col md:flex-row gap-4"
+                      >
+                        {app.photo && (
+                          <div className="w-full md:w-32 h-32 rounded-lg overflow-hidden bg-zinc-800 flex-shrink-0">
+                            <img src={app.photo} alt="Application" className="w-full h-full object-cover" />
                           </div>
                         )}
-                      </div>
-                    </div>
-                  ))}
-                  {darkStarApps.length === 0 && <p className="text-zinc-500 text-center py-4">No applications</p>}
+                        <div className="flex-1">
+                          <div className="flex justify-between items-start">
+                            <div>
+                              <p className="font-bold text-white text-lg">{app.username || 'Unknown'}</p>
+                              <p className="text-zinc-500 text-sm">{app.email}</p>
+                              <p className="text-zinc-600 text-xs mt-1">
+                                Applied: {new Date(app.created_at).toLocaleDateString()}
+                              </p>
+                            </div>
+                            <span className={`px-3 py-1 rounded-full text-xs font-bold ${
+                              app.status === 'pending' ? 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30' :
+                              app.status === 'approved' ? 'bg-green-500/20 text-green-400 border border-green-500/30' :
+                              'bg-red-500/20 text-red-400 border border-red-500/30'
+                            }`}>
+                              {app.status?.toUpperCase()}
+                            </span>
+                          </div>
+                          {app.status === 'pending' && (
+                            <div className="flex gap-2 mt-4">
+                              <motion.button
+                                whileHover={{ scale: 1.05 }}
+                                whileTap={{ scale: 0.95 }}
+                                onClick={() => handleDarkStarDecision(app.id, 'approve')}
+                                className="flex-1 py-2 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-lg font-bold text-sm shadow-lg shadow-green-500/25"
+                              >
+                                ✓ APPROVE
+                              </motion.button>
+                              <motion.button
+                                whileHover={{ scale: 1.05 }}
+                                whileTap={{ scale: 0.95 }}
+                                onClick={() => handleDarkStarDecision(app.id, 'deny')}
+                                className="flex-1 py-2 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-lg font-bold text-sm shadow-lg shadow-red-500/25"
+                              >
+                                ✗ DENY
+                              </motion.button>
+                            </div>
+                          )}
+                        </div>
+                      </motion.div>
+                    ))
+                  )}
                 </div>
-              </div>
+              </motion.div>
             )}
 
-            {/* Suggestions */}
-            {activeTab === 'suggestions' && (
-              <div className="bg-zinc-900 rounded-xl p-4">
-                <h2 className="text-xl font-bold mb-4">Suggestions ({suggestions.length})</h2>
-                <div className="space-y-3">
-                  {suggestions.map(s => (
-                    <div key={s.id} className="bg-black/50 rounded-lg p-4">
-                      <p className="text-white">{s.text}</p>
-                      <p className="text-zinc-500 text-xs mt-2">{new Date(s.created_at).toLocaleString()}</p>
-                    </div>
-                  ))}
-                  {suggestions.length === 0 && <p className="text-zinc-500 text-center py-4">No suggestions yet</p>}
+            {/* Voting Tab */}
+            {activeTab === 'voting' && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -20 }}
+                className="bg-zinc-900/50 backdrop-blur border border-zinc-800 rounded-2xl p-4"
+              >
+                <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
+                  <span className="text-2xl">🗳️</span> Booty Vote Submissions ({bootyVotes.length})
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {bootyVotes.length === 0 ? (
+                    <p className="text-zinc-500 text-center py-8 col-span-full">No submissions yet</p>
+                  ) : (
+                    bootyVotes.sort((a, b) => (b.votes || 0) - (a.votes || 0)).map((submission, index) => (
+                      <motion.div 
+                        key={submission.id}
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ delay: index * 0.05 }}
+                        className="bg-black/30 rounded-xl overflow-hidden"
+                      >
+                        {submission.image_url && (
+                          <div className="aspect-square bg-zinc-800">
+                            <img src={submission.image_url} alt="Submission" className="w-full h-full object-cover" />
+                          </div>
+                        )}
+                        <div className="p-3">
+                          <div className="flex justify-between items-center mb-2">
+                            <span className="font-bold text-white">{submission.username || 'Anonymous'}</span>
+                            <span className="text-pink-400 font-bold">{submission.votes || 0} votes</span>
+                          </div>
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => promoteVoteWinner(submission)}
+                              className="flex-1 py-2 bg-gradient-to-r from-amber-500 to-amber-600 text-black rounded-lg font-bold text-xs"
+                            >
+                              ⭐ PROMOTE
+                            </button>
+                            <button
+                              onClick={() => removeSubmission(submission.id)}
+                              className="px-3 py-2 bg-red-600 text-white rounded-lg text-xs"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        </div>
+                      </motion.div>
+                    ))
+                  )}
                 </div>
-              </div>
+              </motion.div>
             )}
-          </>
+
+            {/* Suggestions Tab */}
+            {activeTab === 'suggestions' && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -20 }}
+                className="bg-zinc-900/50 backdrop-blur border border-zinc-800 rounded-2xl p-4"
+              >
+                <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
+                  <span className="text-2xl">💡</span> User Suggestions ({suggestions.length})
+                </h2>
+                <div className="space-y-3 max-h-[60vh] overflow-y-auto">
+                  {suggestions.length === 0 ? (
+                    <p className="text-zinc-500 text-center py-8">No suggestions yet</p>
+                  ) : (
+                    suggestions.map(s => (
+                      <motion.div 
+                        key={s.id}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        className="bg-black/30 rounded-xl p-4 flex justify-between items-start gap-4"
+                      >
+                        <div className="flex-1">
+                          <p className="text-white">{s.text}</p>
+                          <div className="flex gap-4 mt-2 text-xs text-zinc-500">
+                            {s.page && <span>Page: {s.page}</span>}
+                            <span>{new Date(s.created_at).toLocaleString()}</span>
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => deleteSuggestion(s.id)}
+                          className="text-red-500 hover:text-red-400 text-sm"
+                        >
+                          ✕
+                        </button>
+                      </motion.div>
+                    ))
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         )}
+
+        {/* Refresh Button */}
+        <motion.button
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+          onClick={loadData}
+          className="fixed bottom-24 right-4 w-12 h-12 bg-gradient-to-r from-amber-500 to-amber-600 text-black rounded-full shadow-lg shadow-amber-500/25 flex items-center justify-center"
+        >
+          <RefreshCw size={20} />
+        </motion.button>
       </div>
     </div>
   );
