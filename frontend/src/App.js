@@ -796,6 +796,8 @@ const BottomToolbar = ({ currentPage }) => {
     { icon: Radio, label: "RADAR", path: "/radar" },
     { icon: Vote, label: "VOTE", path: "/vote" },
     { icon: Crown, label: "DARK STAR", path: "/verified" },
+    { icon: Waves, label: "POOL PARTY", path: "/poolparty" },
+    { icon: Sparkles, label: "SLOTS", path: "/slots" },
     { icon: Film, label: "THEATRE", path: "/theater" },
     { icon: MessageCircle, label: "CHAT", path: "/chat" },
     { icon: User, label: "PROFILE", path: "/profile" },
@@ -4034,7 +4036,13 @@ const SlotMachinePage = () => {
   useEffect(() => {
     const storedUser = localStorage.getItem('assapp_user');
     if (storedUser) {
-      setUser(JSON.parse(storedUser));
+      const parsedUser = JSON.parse(storedUser);
+      // Ensure user has reputation_score (default 50 for new users)
+      if (!parsedUser.reputation_score && parsedUser.reputation_score !== 0) {
+        parsedUser.reputation_score = 50;
+        localStorage.setItem('assapp_user', JSON.stringify(parsedUser));
+      }
+      setUser(parsedUser);
     }
   }, []);
 
