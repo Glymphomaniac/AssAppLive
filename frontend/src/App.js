@@ -22,7 +22,9 @@ import {
   Film,
   Droplets,
   Share2,
-  Instagram
+  Instagram,
+  Shield,
+  RefreshCw
 } from "lucide-react";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
@@ -613,8 +615,24 @@ const AdminDashboard = () => {
   );
 };
 
-// ============== DARKSTAR FOUNDERS COUNTER ==============
-const DarkStarFoundersCounter = () => {
+// ============== FOUNDING MEMBERS COUNTER ==============
+const FoundingMembersCounter = () => {
+  const [spotsRemaining, setSpotsRemaining] = useState(357);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchCount = async () => {
+      try {
+        const res = await axios.get(`${API}/founding-members/count`);
+        setSpotsRemaining(res.data.remaining);
+      } catch (err) {
+        console.error('Failed to fetch founding member count');
+      }
+      setLoading(false);
+    };
+    fetchCount();
+  }, []);
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -625,22 +643,29 @@ const DarkStarFoundersCounter = () => {
       <div className="bg-black/60 backdrop-blur-md border border-[#D4AF37]/50 rounded-2xl px-6 py-4 text-center">
         <div className="flex items-center justify-center gap-2 mb-2">
           <Crown className="text-[#FF0055]" size={20} />
-          <span className="text-[#FF0055] font-bold tracking-wider text-sm animate-pulse">ONLY 1 MONTH LEFT!</span>
+          <span className="text-[#FF0055] font-bold tracking-wider text-sm animate-pulse">FOUNDING MEMBER SPOTS!</span>
           <Crown className="text-[#FF0055]" size={20} />
         </div>
         <p className="text-white text-sm mb-3">
           BECOME A FOUNDING MEMBER AND ENJOY THE SURPRISE PERKS THAT NO OTHER APP WOULD DARE OFFER!
         </p>
         <div className="text-white text-lg mb-1">
-          <span className="text-white/60">ONLY </span>
-          <motion.span 
-            initial={{ scale: 1.2 }}
-            animate={{ scale: 1 }}
-            className="text-[#D4AF37] font-bold text-3xl"
-          >
-            357
-          </motion.span>
-          <span className="text-white/60"> SPOTS AVAILABLE</span>
+          {spotsRemaining > 0 ? (
+            <>
+              <span className="text-white/60">ONLY </span>
+              <motion.span 
+                key={spotsRemaining}
+                initial={{ scale: 1.2 }}
+                animate={{ scale: 1 }}
+                className="text-[#D4AF37] font-bold text-3xl"
+              >
+                {loading ? '...' : spotsRemaining}
+              </motion.span>
+              <span className="text-white/60"> SPOTS LEFT!</span>
+            </>
+          ) : (
+            <span className="text-red-500 font-bold">ALL SPOTS CLAIMED!</span>
+          )}
         </div>
       </div>
     </motion.div>
@@ -1071,7 +1096,7 @@ const HomePage = () => {
         </p>
 
         {/* DarkStar Founders Counter */}
-        <DarkStarFoundersCounter />
+        <FoundingMembersCounter />
 
         {/* CTA Buttons - three options */}
         <div className="flex flex-col gap-3 mt-8 w-full max-w-xs mx-auto">
@@ -1171,7 +1196,7 @@ const DarkStarVerifiedPage = () => {
         </div>
 
         {/* Founders Counter - Urgency! */}
-        <DarkStarFoundersCounter />
+        <FoundingMembersCounter />
 
         {submitted ? (
           <div className="bg-black/40 border border-[#D4AF37]/30 rounded-xl p-8 text-center">

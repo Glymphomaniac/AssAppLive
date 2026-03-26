@@ -184,6 +184,10 @@ async def process_google_session(request: Request, response: Response):
             if username_exists:
                 username = f"{username}_{str(uuid.uuid4())[:6]}"
             
+            # Check if user qualifies as a Founding Member (first 357 signups)
+            founding_member_count = await db.users.count_documents({"is_founding_member": True})
+            is_founding_member = founding_member_count < TOTAL_FOUNDING_SPOTS
+            
             new_user = {
                 "id": user_id,
                 "username": username,
@@ -197,7 +201,9 @@ async def process_google_session(request: Request, response: Response):
                 "total_ratings": 0,
                 "location": None,
                 "oauth_provider": "google",
-                "created_at": datetime.now(timezone.utc).isoformat()
+                "created_at": datetime.now(timezone.utc).isoformat(),
+                "is_founding_member": is_founding_member,
+                "founding_member_number": founding_member_count + 1 if is_founding_member else None
             }
             await db.users.insert_one(new_user)
             existing_user = new_user
@@ -828,6 +834,21 @@ async def get_darkstar_founders_count():
     remaining = max(0, 1000 - count)
     return {"total_spots": 1000, "claimed": count, "remaining": remaining}
 
+# Founding Members Counter - First 357 signups get founding member status
+TOTAL_FOUNDING_SPOTS = 357
+
+@api_router.get("/founding-members/count")
+async def get_founding_members_count():
+    """Get the number of founding member spots remaining"""
+    count = await db.users.count_documents({"is_founding_member": True})
+    remaining = max(0, TOTAL_FOUNDING_SPOTS - count)
+    return {
+        "total_spots": TOTAL_FOUNDING_SPOTS, 
+        "claimed": count, 
+        "remaining": remaining,
+        "spots_available": remaining > 0
+    }
+
 # Suggestion Box
 class SuggestionCreate(BaseModel):
     text: str
@@ -865,6 +886,53 @@ async def admin_delete_user(user_id: str):
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="User not found")
     return {"message": "User deleted"}
+
+# User Block/Unblock
+@api_router.post("/admin/users/{user_id}/block")
+async def admin_block_user(user_id: str):
+    """Block a user"""
+    result = await db.users.update_one(
+        {"id": user_id},
+        {"$set": {"blocked": True, "blocked_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="User not found")
+    return {"message": "User blocked"}
+
+@api_router.post("/admin/users/{user_id}/unblock")
+async def admin_unblock_user(user_id: str):
+    """Unblock a user"""
+    result = await db.users.update_one(
+        {"id": user_id},
+        {"$set": {"blocked": False}, "$unset": {"blocked_at": ""}}
+    )
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="User not found")
+    return {"message": "User unblocked"}
+
+# Get Booty Vote Submissions for Admin
+@api_router.get("/booty-vote-submissions")
+async def get_booty_vote_submissions():
+    """Get all booty vote submissions for admin review"""
+    submissions = await db.booty_submissions.find({}, {"_id": 0}).sort("votes", -1).to_list(500)
+    return submissions
+
+@api_router.delete("/booty-vote-submissions/{submission_id}")
+async def delete_booty_submission(submission_id: str):
+    """Delete a booty vote submission"""
+    result = await db.booty_submissions.delete_one({"id": submission_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Submission not found")
+    return {"message": "Submission deleted"}
+
+# Delete Suggestion
+@api_router.delete("/suggestions/{suggestion_id}")
+async def delete_suggestion(suggestion_id: str):
+    """Delete a suggestion"""
+    result = await db.suggestions.delete_one({"id": suggestion_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Suggestion not found")
+    return {"message": "Suggestion deleted"}
 
 # Dark Star Applications (Admin version - simple endpoint for admin use)
 @api_router.post("/darkstar/apply-simple")
@@ -976,6 +1044,10 @@ async def create_user(input: UserCreate):
     if existing_username:
         raise HTTPException(status_code=400, detail="Username already taken. Please choose a different username.")
     
+    # Check if user qualifies as a Founding Member (first 357 signups)
+    founding_member_count = await db.users.count_documents({"is_founding_member": True})
+    is_founding_member = founding_member_count < TOTAL_FOUNDING_SPOTS
+    
     user = User(
         username=input.username,
         email=input.email,
@@ -989,6 +1061,8 @@ async def create_user(input: UserCreate):
     doc = user.model_dump()
     doc['password'] = input.password  # In production, hash this!
     doc['created_at'] = doc['created_at'].isoformat()
+    doc['is_founding_member'] = is_founding_member  # Mark as founding member if eligible
+    doc['founding_member_number'] = founding_member_count + 1 if is_founding_member else None
     await db.users.insert_one(doc)
     
     # Send welcome email (non-blocking)
