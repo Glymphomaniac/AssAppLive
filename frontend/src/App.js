@@ -680,7 +680,7 @@ const FoundingMembersCounter = () => {
 const MatchShareModal = ({ isOpen, onClose, matchedUser }) => {
   if (!isOpen) return null;
 
-  const shareMessage = encodeURIComponent(`🔥 You just matched on ASSAPP! Check it out at assapp.world`);
+  const shareMessage = encodeURIComponent(`🔥 You just matched on ASSAPP! Check it out at ${window.location.host}`);
   
   const shareToInstagram = () => {
     // Instagram doesn't have direct web share, open stories
@@ -699,14 +699,14 @@ const MatchShareModal = ({ isOpen, onClose, matchedUser }) => {
         await navigator.share({
           title: '🔥 New Match on ASSAPP!',
           text: `I just matched with ${matchedUser?.username || 'someone'} on ASSAPP!`,
-          url: 'https://assapp.world'
+          url: window.location.origin
         });
       } catch (err) {
         console.log('Share cancelled');
       }
     } else {
       // Fallback: copy to clipboard
-      navigator.clipboard.writeText(`🔥 I just matched on ASSAPP! Check it out at assapp.world`);
+      navigator.clipboard.writeText(`🔥 I just matched on ASSAPP! Check it out at ${window.location.host}`);
       alert('Link copied to clipboard!');
     }
   };

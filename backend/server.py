@@ -55,7 +55,7 @@ async def send_welcome_email(to_email: str, username: str):
             </div>
             
             <div style="text-align: center; margin-top: 30px;">
-                <a href="https://assapp.world" style="display: inline-block; background: #FF0055; color: white; padding: 15px 40px; text-decoration: none; border-radius: 30px; font-weight: bold;">ENTER THE APP</a>
+                <a href="{os.environ.get('APP_URL', 'https://assapp.world')}" style="display: inline-block; background: #FF0055; color: white; padding: 15px 40px; text-decoration: none; border-radius: 30px; font-weight: bold;">ENTER THE APP</a>
             </div>
             
             <p style="color: #666; font-size: 12px; text-align: center; margin-top: 30px;">
@@ -105,7 +105,7 @@ async def send_complete_registration_email(to_email: str, username: str):
             </div>
             
             <div style="text-align: center; margin-top: 30px;">
-                <a href="https://assapp.world/profile" style="display: inline-block; background: #FF0055; color: white; padding: 15px 40px; text-decoration: none; border-radius: 30px; font-weight: bold;">COMPLETE MY PROFILE</a>
+                <a href="{os.environ.get('APP_URL', 'https://assapp.world')}/profile" style="display: inline-block; background: #FF0055; color: white; padding: 15px 40px; text-decoration: none; border-radius: 30px; font-weight: bold;">COMPLETE MY PROFILE</a>
             </div>
             
             <p style="color: #666; font-size: 12px; text-align: center; margin-top: 30px;">
@@ -130,7 +130,7 @@ async def send_complete_registration_email(to_email: str, username: str):
 
 # ============== GOOGLE OAUTH ==============
 
-EMERGENT_AUTH_URL = "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data"
+EMERGENT_AUTH_URL = os.environ.get('EMERGENT_AUTH_URL', 'https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data')
 
 @api_router.post("/auth/google/session")
 async def process_google_session(request: Request, response: Response):
