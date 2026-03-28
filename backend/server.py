@@ -610,11 +610,25 @@ async def get_user_matches(user_id: str):
         ]
     }, {"_id": 0}).to_list(100)
     
-    # Get the other user's details for each match
+    # Bulk fetch all matched users to avoid N+1 query
+    other_user_ids = [
+        match["user2_id"] if match["user1_id"] == user_id else match["user1_id"]
+        for match in matches
+    ]
+    
+    users_dict = {}
+    if other_user_ids:
+        users = await db.users.find(
+            {"id": {"$in": other_user_ids}}, 
+            {"_id": 0, "password": 0}
+        ).to_list(100)
+        users_dict = {u["id"]: u for u in users}
+    
+    # Build result with matched user details
     result = []
     for match in matches:
         other_user_id = match["user2_id"] if match["user1_id"] == user_id else match["user1_id"]
-        other_user = await db.users.find_one({"id": other_user_id}, {"_id": 0, "password": 0})
+        other_user = users_dict.get(other_user_id)
         if other_user:
             result.append({
                 "match_id": match["id"],
