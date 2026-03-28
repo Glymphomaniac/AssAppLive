@@ -796,11 +796,11 @@ const BottomToolbar = ({ currentPage }) => {
 
   const navItems = [
     { icon: HomeIcon, label: "HOME", path: "/" },
+    { icon: Users, label: "FEED", path: "/feed" },
     { icon: Radio, label: "RADAR", path: "/radar" },
     { icon: Vote, label: "VOTE", path: "/vote" },
     { icon: Crown, label: "ELITE", path: "/verified" },
     { icon: Waves, label: "PARTY", path: "/poolparty" },
-    { icon: Sparkles, label: "SLOTS", path: "/slots" },
     { icon: Film, label: "THEATER", path: "/theater" },
     { icon: MessageCircle, label: "CHAT", path: "/chat" },
     { icon: User, label: "YOU", path: "/profile" },
@@ -951,6 +951,362 @@ const HamburgerMenu = () => {
         )}
       </AnimatePresence>
     </>
+  );
+};
+
+// ============== FACEFUCK - SOCIAL FEED (Facebook-style) ==============
+const FaceFuckPage = () => {
+  const navigate = useNavigate();
+  const [user, setUser] = useState(null);
+  const [posts, setPosts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [newPostContent, setNewPostContent] = useState('');
+  const [newPostImage, setNewPostImage] = useState(null);
+  const [imagePreview, setImagePreview] = useState(null);
+  const [posting, setPosting] = useState(false);
+  const [expandedComments, setExpandedComments] = useState({});
+  const [commentTexts, setCommentTexts] = useState({});
+
+  // Load user
+  useEffect(() => {
+    const storedUser = localStorage.getItem('assapp_user');
+    if (storedUser) {
+      setUser(JSON.parse(storedUser));
+    } else {
+      navigate('/login');
+    }
+  }, [navigate]);
+
+  // Load posts
+  useEffect(() => {
+    const fetchPosts = async () => {
+      try {
+        const res = await axios.get(`${API}/feed/posts`);
+        setPosts(res.data || []);
+      } catch (err) {
+        console.error('Failed to load feed:', err);
+      }
+      setLoading(false);
+    };
+    fetchPosts();
+  }, []);
+
+  const handleImageSelect = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      if (file.size > 10 * 1024 * 1024) {
+        alert('Image too large. Max 10MB.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setNewPostImage(e.target.result);
+        setImagePreview(e.target.result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleCreatePost = async () => {
+    if (!newPostContent.trim() && !newPostImage) return;
+    if (!user) return;
+
+    setPosting(true);
+    try {
+      await axios.post(`${API}/feed/posts`, {
+        user_id: user.id,
+        username: user.username,
+        user_avatar: user.profile_pic || null,
+        content: newPostContent,
+        image: newPostImage
+      });
+      
+      // Refresh feed
+      const res = await axios.get(`${API}/feed/posts`);
+      setPosts(res.data || []);
+      
+      // Clear form
+      setNewPostContent('');
+      setNewPostImage(null);
+      setImagePreview(null);
+    } catch (err) {
+      console.error('Failed to create post:', err);
+      alert('Failed to post. Please try again.');
+    }
+    setPosting(false);
+  };
+
+  const handleLike = async (postId) => {
+    if (!user) return;
+    try {
+      await axios.post(`${API}/feed/posts/${postId}/like?user_id=${user.id}`);
+      // Refresh feed
+      const res = await axios.get(`${API}/feed/posts`);
+      setPosts(res.data || []);
+    } catch (err) {
+      console.error('Failed to like:', err);
+    }
+  };
+
+  const handleComment = async (postId) => {
+    const text = commentTexts[postId];
+    if (!text?.trim() || !user) return;
+
+    try {
+      await axios.post(`${API}/feed/posts/${postId}/comment`, {
+        user_id: user.id,
+        username: user.username,
+        text: text
+      });
+      
+      // Refresh feed and clear comment
+      const res = await axios.get(`${API}/feed/posts`);
+      setPosts(res.data || []);
+      setCommentTexts({ ...commentTexts, [postId]: '' });
+    } catch (err) {
+      console.error('Failed to comment:', err);
+    }
+  };
+
+  const toggleComments = (postId) => {
+    setExpandedComments({ ...expandedComments, [postId]: !expandedComments[postId] });
+  };
+
+  const formatTime = (isoString) => {
+    const date = new Date(isoString);
+    const now = new Date();
+    const diff = (now - date) / 1000;
+    
+    if (diff < 60) return 'Just now';
+    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+    return `${Math.floor(diff / 86400)}d ago`;
+  };
+
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-[#060608] flex items-center justify-center">
+        <div className="text-white/50">Loading...</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#060608] pb-40">
+      {/* Header */}
+      <div className="sticky top-0 z-40 bg-[#060608]/95 backdrop-blur-xl border-b border-white/5">
+        <div className="max-w-2xl mx-auto px-4 py-4 flex items-center justify-between">
+          <h1 
+            className="text-2xl font-normal text-white"
+            style={{ fontFamily: "'Playfair Display', serif" }}
+          >
+            <span className="text-[#D4AF37]">Face</span>Fuck
+          </h1>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => navigate('/profile')}
+              className="w-9 h-9 rounded-full bg-gradient-to-br from-[#D4AF37] to-[#9D1B27] flex items-center justify-center text-white text-sm font-bold"
+            >
+              {user.username?.[0]?.toUpperCase() || 'U'}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-2xl mx-auto px-4 py-6">
+        {/* Create Post Card */}
+        <div className="bg-black/40 backdrop-blur-xl border border-white/10 rounded-2xl p-4 mb-6">
+          <div className="flex gap-3 mb-4">
+            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#D4AF37] to-[#9D1B27] flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
+              {user.username?.[0]?.toUpperCase() || 'U'}
+            </div>
+            <textarea
+              value={newPostContent}
+              onChange={(e) => setNewPostContent(e.target.value)}
+              placeholder="What's on your mind?"
+              className="flex-1 bg-transparent border-none outline-none text-white placeholder:text-white/30 resize-none min-h-[60px]"
+              style={{ fontFamily: "'Outfit', sans-serif" }}
+            />
+          </div>
+          
+          {imagePreview && (
+            <div className="relative mb-4">
+              <img src={imagePreview} alt="Preview" className="w-full max-h-80 object-cover rounded-xl" />
+              <button
+                onClick={() => { setImagePreview(null); setNewPostImage(null); }}
+                className="absolute top-2 right-2 w-8 h-8 bg-black/60 rounded-full flex items-center justify-center text-white hover:bg-black/80"
+              >
+                <X size={16} />
+              </button>
+            </div>
+          )}
+          
+          <div className="flex items-center justify-between pt-3 border-t border-white/10">
+            <label className="cursor-pointer flex items-center gap-2 text-white/50 hover:text-[#D4AF37] transition-colors">
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleImageSelect}
+                className="hidden"
+              />
+              <Upload size={18} />
+              <span className="text-sm" style={{ fontFamily: "'Outfit', sans-serif" }}>Photo</span>
+            </label>
+            
+            <button
+              onClick={handleCreatePost}
+              disabled={posting || (!newPostContent.trim() && !newPostImage)}
+              className="px-6 py-2 bg-gradient-to-r from-[#D4AF37] to-[#F3D568] text-black font-medium rounded-xl text-sm disabled:opacity-50 hover:shadow-[0_0_20px_rgba(212,175,55,0.3)] transition-all"
+              style={{ fontFamily: "'Outfit', sans-serif" }}
+            >
+              {posting ? 'Posting...' : 'Post'}
+            </button>
+          </div>
+        </div>
+
+        {/* Feed Posts */}
+        {loading ? (
+          <div className="text-center py-12">
+            <div className="text-white/50">Loading feed...</div>
+          </div>
+        ) : posts.length === 0 ? (
+          <div className="text-center py-12">
+            <div className="text-white/30 mb-2">No posts yet</div>
+            <div className="text-white/50 text-sm">Be the first to share something!</div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {posts.map((post) => (
+              <motion.div
+                key={post.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="bg-black/40 backdrop-blur-xl border border-white/10 rounded-2xl overflow-hidden"
+              >
+                {/* Post Header */}
+                <div className="p-4 flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#D4AF37] to-[#9D1B27] flex items-center justify-center text-white text-sm font-bold flex-shrink-0 overflow-hidden">
+                    {post.user_avatar ? (
+                      <img src={post.user_avatar} alt="" className="w-full h-full object-cover" />
+                    ) : (
+                      post.username?.[0]?.toUpperCase() || 'U'
+                    )}
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-white font-medium text-sm" style={{ fontFamily: "'Outfit', sans-serif" }}>{post.username}</p>
+                    <p className="text-white/40 text-xs">{formatTime(post.created_at)}</p>
+                  </div>
+                </div>
+
+                {/* Post Content */}
+                {post.content && (
+                  <div className="px-4 pb-3">
+                    <p className="text-white/90 text-sm leading-relaxed" style={{ fontFamily: "'Outfit', sans-serif" }}>{post.content}</p>
+                  </div>
+                )}
+
+                {/* Post Image */}
+                {post.image && (
+                  <div className="w-full">
+                    <img src={post.image} alt="" className="w-full object-cover max-h-[500px]" />
+                  </div>
+                )}
+
+                {/* Engagement Stats */}
+                <div className="px-4 py-3 flex items-center gap-4 text-white/40 text-xs border-t border-white/5">
+                  {post.likes?.length > 0 && (
+                    <span>{post.likes.length} {post.likes.length === 1 ? 'like' : 'likes'}</span>
+                  )}
+                  {post.comments?.length > 0 && (
+                    <span>{post.comments.length} {post.comments.length === 1 ? 'comment' : 'comments'}</span>
+                  )}
+                </div>
+
+                {/* Action Buttons */}
+                <div className="px-4 py-2 flex items-center gap-1 border-t border-white/5">
+                  <button
+                    onClick={() => handleLike(post.id)}
+                    className={`flex-1 py-2.5 rounded-lg flex items-center justify-center gap-2 transition-colors ${
+                      post.likes?.includes(user.id) 
+                        ? 'text-[#9D1B27] bg-[#9D1B27]/10' 
+                        : 'text-white/50 hover:bg-white/5'
+                    }`}
+                  >
+                    <svg className="w-5 h-5" fill={post.likes?.includes(user.id) ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                    </svg>
+                    <span className="text-sm" style={{ fontFamily: "'Outfit', sans-serif" }}>Like</span>
+                  </button>
+                  
+                  <button
+                    onClick={() => toggleComments(post.id)}
+                    className="flex-1 py-2.5 rounded-lg flex items-center justify-center gap-2 text-white/50 hover:bg-white/5 transition-colors"
+                  >
+                    <MessageCircle size={18} />
+                    <span className="text-sm" style={{ fontFamily: "'Outfit', sans-serif" }}>Comment</span>
+                  </button>
+                  
+                  <button
+                    className="flex-1 py-2.5 rounded-lg flex items-center justify-center gap-2 text-white/50 hover:bg-white/5 transition-colors"
+                  >
+                    <Share2 size={18} />
+                    <span className="text-sm" style={{ fontFamily: "'Outfit', sans-serif" }}>Share</span>
+                  </button>
+                </div>
+
+                {/* Comments Section */}
+                {expandedComments[post.id] && (
+                  <div className="px-4 py-3 border-t border-white/5 bg-black/20">
+                    {/* Existing Comments */}
+                    {post.comments?.length > 0 && (
+                      <div className="space-y-3 mb-4">
+                        {post.comments.map((comment, idx) => (
+                          <div key={comment.id || idx} className="flex gap-2">
+                            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#BD00FF] to-[#9D1B27] flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                              {comment.username?.[0]?.toUpperCase() || 'U'}
+                            </div>
+                            <div className="flex-1 bg-white/5 rounded-xl px-3 py-2">
+                              <p className="text-white text-xs font-medium">{comment.username}</p>
+                              <p className="text-white/70 text-sm">{comment.text}</p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Add Comment */}
+                    <div className="flex gap-2">
+                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#D4AF37] to-[#9D1B27] flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                        {user.username?.[0]?.toUpperCase() || 'U'}
+                      </div>
+                      <div className="flex-1 flex gap-2">
+                        <input
+                          type="text"
+                          value={commentTexts[post.id] || ''}
+                          onChange={(e) => setCommentTexts({ ...commentTexts, [post.id]: e.target.value })}
+                          onKeyPress={(e) => e.key === 'Enter' && handleComment(post.id)}
+                          placeholder="Write a comment..."
+                          className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white text-sm placeholder:text-white/30 outline-none focus:border-[#D4AF37]"
+                          style={{ fontFamily: "'Outfit', sans-serif" }}
+                        />
+                        <button
+                          onClick={() => handleComment(post.id)}
+                          className="px-3 py-2 bg-[#D4AF37] rounded-xl text-black"
+                        >
+                          <Send size={16} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </motion.div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <BottomToolbar currentPage="/feed" />
+    </div>
   );
 };
 
@@ -3411,8 +3767,8 @@ const SignUpPage = () => {
       // Save user to localStorage
       localStorage.setItem('assapp_user', JSON.stringify(response.data));
       
-      // Redirect to profile to complete setup
-      navigate('/profile');
+      // Redirect to FaceFuck feed after signup
+      navigate('/feed');
     } catch (err) {
       setError(err.response?.data?.detail || 'Error creating account. Please try again.');
     } finally {
@@ -3615,8 +3971,8 @@ const LoginPage = () => {
       // Save user to localStorage
       localStorage.setItem('assapp_user', JSON.stringify(response.data.user));
       
-      // Redirect to profile
-      navigate('/profile');
+      // Redirect to FaceFuck feed after login
+      navigate('/feed');
     } catch (err) {
       setError(err.response?.data?.detail || 'Invalid email or password');
     } finally {
@@ -4689,6 +5045,7 @@ function App() {
     <div className="App">
       <Routes>
         <Route path="/" element={<HomePage />} />
+        <Route path="/feed" element={<FaceFuckPage />} />
         <Route path="/signup" element={<SignUpPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/verified" element={<DarkStarVerifiedPage />} />

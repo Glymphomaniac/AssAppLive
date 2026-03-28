@@ -1618,6 +1618,105 @@ async def get_tiers():
         }
     ]
 
+# ============== FACEFUCK SOCIAL FEED ==============
+class FeedPost(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    username: str
+    user_avatar: Optional[str] = None
+    content: str = ""
+    image: Optional[str] = None  # Base64 image
+    likes: List[str] = []  # List of user IDs who liked
+    comments: List[dict] = []  # List of {user_id, username, text, created_at}
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+class CreatePostInput(BaseModel):
+    user_id: str
+    username: str
+    user_avatar: Optional[str] = None
+    content: str = ""
+    image: Optional[str] = None
+
+class CommentInput(BaseModel):
+    user_id: str
+    username: str
+    text: str
+
+@api_router.get("/feed/posts")
+async def get_feed_posts(limit: int = 50):
+    """Get all feed posts, sorted by newest first"""
+    posts = await db.feed_posts.find({}, {"_id": 0}).sort("created_at", -1).limit(limit).to_list(limit)
+    return posts
+
+@api_router.post("/feed/posts")
+async def create_feed_post(post: CreatePostInput):
+    """Create a new feed post"""
+    new_post = FeedPost(
+        user_id=post.user_id,
+        username=post.username,
+        user_avatar=post.user_avatar,
+        content=post.content,
+        image=post.image
+    )
+    doc = new_post.model_dump()
+    await db.feed_posts.insert_one(doc)
+    return {"message": "Post created", "post_id": new_post.id}
+
+@api_router.post("/feed/posts/{post_id}/like")
+async def like_feed_post(post_id: str, user_id: str):
+    """Like or unlike a post"""
+    post = await db.feed_posts.find_one({"id": post_id})
+    if not post:
+        raise HTTPException(status_code=404, detail="Post not found")
+    
+    likes = post.get("likes", [])
+    if user_id in likes:
+        # Unlike
+        likes.remove(user_id)
+        action = "unliked"
+    else:
+        # Like
+        likes.append(user_id)
+        action = "liked"
+    
+    await db.feed_posts.update_one({"id": post_id}, {"$set": {"likes": likes}})
+    return {"message": f"Post {action}", "likes_count": len(likes)}
+
+@api_router.post("/feed/posts/{post_id}/comment")
+async def comment_on_post(post_id: str, comment: CommentInput):
+    """Add a comment to a post"""
+    post = await db.feed_posts.find_one({"id": post_id})
+    if not post:
+        raise HTTPException(status_code=404, detail="Post not found")
+    
+    new_comment = {
+        "id": str(uuid.uuid4()),
+        "user_id": comment.user_id,
+        "username": comment.username,
+        "text": comment.text,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.feed_posts.update_one(
+        {"id": post_id}, 
+        {"$push": {"comments": new_comment}}
+    )
+    return {"message": "Comment added", "comment": new_comment}
+
+@api_router.delete("/feed/posts/{post_id}")
+async def delete_feed_post(post_id: str, user_id: str):
+    """Delete a post (only by owner)"""
+    post = await db.feed_posts.find_one({"id": post_id})
+    if not post:
+        raise HTTPException(status_code=404, detail="Post not found")
+    if post["user_id"] != user_id:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    await db.feed_posts.delete_one({"id": post_id})
+    return {"message": "Post deleted"}
+
+
+
 # Include router
 app.include_router(api_router)
 
