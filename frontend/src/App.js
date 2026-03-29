@@ -2887,11 +2887,10 @@ const TheaterPage = () => {
               Submit Your Video
             </h3>
             
-            <div className="relative border border-dashed border-white/20 rounded-xl p-6 text-center mb-4 bg-black/30">
+            <label className="relative border border-dashed border-white/20 rounded-xl p-6 text-center mb-4 bg-black/30 cursor-pointer hover:border-[#D4AF37]/50 hover:bg-white/5 transition-all block">
               <input
                 type="file"
                 accept="video/*"
-                
                 onChange={handleVideoSelect}
                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
                 style={{ fontSize: '16px' }}
@@ -2902,12 +2901,12 @@ const TheaterPage = () => {
                 <>
                   <Film className="mx-auto text-white/30 mb-4" size={40} />
                   <p className="text-white/50 text-sm" style={{ fontFamily: "'Outfit', sans-serif" }}>
-                    Tap to select your video
+                    Tap to select video from your device
                   </p>
-                  <p className="text-white/30 text-xs mt-2">Max 50MB</p>
+                  <p className="text-white/30 text-xs mt-2">MP4, MOV, AVI up to 50MB</p>
                 </>
               )}
-            </div>
+            </label>
 
             <div className="flex gap-3">
               <button
