@@ -1730,6 +1730,206 @@ async def delete_feed_post(post_id: str, user_id: str):
     return {"message": "Post deleted"}
 
 
+# ============== CCBILL PAYMENT INTEGRATION ==============
+import hashlib
+import hmac
+
+# CCBill Configuration
+CCBILL_ACCOUNT = os.environ.get('CCBILL_ACCOUNT_NUMBER', '')
+CCBILL_SUBACCOUNT = os.environ.get('CCBILL_SUBACCOUNT_NUMBER', '')
+CCBILL_FLEX_FORM_ID = os.environ.get('CCBILL_FLEX_FORM_ID', '')
+CCBILL_SALT = os.environ.get('CCBILL_SALT', '')
+
+# Membership Tiers and Pricing
+MEMBERSHIP_TIERS = {
+    "dark_star_monthly": {
+        "name": "Dark Star Verified - Monthly",
+        "price": 29.99,
+        "currency": "USD",
+        "period": 30,
+        "tier": "dark_star_verified"
+    },
+    "dark_star_yearly": {
+        "name": "Dark Star Verified - Annual",
+        "price": 199.99,
+        "currency": "USD",
+        "period": 365,
+        "tier": "dark_star_verified"
+    },
+    "just_the_tip_monthly": {
+        "name": "Just the Tip - Monthly",
+        "price": 9.99,
+        "currency": "USD",
+        "period": 30,
+        "tier": "just_the_tip"
+    }
+}
+
+class PaymentRecord(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    subscription_id: Optional[str] = None
+    transaction_id: Optional[str] = None
+    tier: str
+    amount: float
+    currency: str = "USD"
+    status: str = "pending"  # pending, active, cancelled, expired
+    payment_provider: str = "ccbill"
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    expires_at: Optional[str] = None
+
+@api_router.get("/payments/tiers")
+async def get_membership_tiers():
+    """Get available membership tiers and pricing"""
+    return MEMBERSHIP_TIERS
+
+@api_router.get("/payments/checkout-url")
+async def get_checkout_url(user_id: str, tier_id: str):
+    """Generate CCBill checkout URL for a user and tier"""
+    if tier_id not in MEMBERSHIP_TIERS:
+        raise HTTPException(status_code=400, detail="Invalid tier")
+    
+    tier = MEMBERSHIP_TIERS[tier_id]
+    
+    # Check if CCBill is configured
+    if not CCBILL_FLEX_FORM_ID:
+        # Return mock URL for development
+        return {
+            "checkout_url": f"/membership/success?mock=true&user_id={user_id}&tier={tier_id}",
+            "tier": tier,
+            "note": "CCBill not configured - using mock checkout"
+        }
+    
+    # Build CCBill FlexForms URL with dynamic pricing
+    base_url = f"https://api.ccbill.com/wap-frontflex/flexforms/{CCBILL_FLEX_FORM_ID}"
+    
+    # Price in cents
+    price_in_cents = int(tier["price"] * 100)
+    
+    # Custom variables to pass through
+    params = {
+        "clientAccnum": CCBILL_ACCOUNT,
+        "clientSubacc": CCBILL_SUBACCOUNT,
+        "formPrice": f"{tier['price']:.2f}",
+        "formPeriod": str(tier["period"]),
+        "currencyCode": "840",  # USD
+        "X-user_id": user_id,
+        "X-tier_id": tier_id
+    }
+    
+    query_string = "&".join([f"{k}={v}" for k, v in params.items()])
+    checkout_url = f"{base_url}?{query_string}"
+    
+    return {
+        "checkout_url": checkout_url,
+        "tier": tier
+    }
+
+@api_router.post("/payments/ccbill-webhook")
+async def ccbill_webhook(request: Request):
+    """Handle CCBill webhook notifications (postback URL)"""
+    try:
+        # Get data from webhook
+        content_type = request.headers.get("content-type", "")
+        
+        if "application/json" in content_type:
+            data = await request.json()
+        else:
+            # URL encoded form data
+            form = await request.form()
+            data = dict(form)
+        
+        logging.info(f"CCBill webhook received: {data}")
+        
+        # Extract key fields
+        event_type = data.get("eventType", data.get("eventGroupType", ""))
+        transaction_id = data.get("transactionId", data.get("subscription_id", ""))
+        subscription_id = data.get("subscriptionId", data.get("subscription_id", ""))
+        user_id = data.get("X-user_id", data.get("x_user_id", ""))
+        tier_id = data.get("X-tier_id", data.get("x_tier_id", ""))
+        amount = float(data.get("billedAmount", data.get("initialPrice", 0)))
+        
+        # Handle different event types
+        if event_type in ["NewSaleSuccess", "NewSaleSuccess", "RenewalSuccess"]:
+            # Successful payment - upgrade user
+            if user_id and tier_id and tier_id in MEMBERSHIP_TIERS:
+                tier_info = MEMBERSHIP_TIERS[tier_id]
+                
+                # Calculate expiration
+                expires_at = (datetime.now(timezone.utc) + timedelta(days=tier_info["period"])).isoformat()
+                
+                # Update user tier
+                await db.users.update_one(
+                    {"id": user_id},
+                    {"$set": {
+                        "tier": tier_info["tier"],
+                        "subscription_id": subscription_id,
+                        "subscription_expires": expires_at,
+                        "payment_active": True
+                    }}
+                )
+                
+                # Record payment
+                payment = PaymentRecord(
+                    user_id=user_id,
+                    subscription_id=subscription_id,
+                    transaction_id=transaction_id,
+                    tier=tier_info["tier"],
+                    amount=amount,
+                    status="active",
+                    expires_at=expires_at
+                )
+                await db.payments.insert_one(payment.model_dump())
+                
+                logging.info(f"User {user_id} upgraded to {tier_info['tier']}")
+        
+        elif event_type in ["Cancellation", "Chargeback", "Refund"]:
+            # Subscription cancelled - downgrade user
+            if subscription_id:
+                await db.users.update_many(
+                    {"subscription_id": subscription_id},
+                    {"$set": {
+                        "tier": "taint",  # Free tier
+                        "payment_active": False
+                    }}
+                )
+                
+                # Update payment record
+                await db.payments.update_one(
+                    {"subscription_id": subscription_id},
+                    {"$set": {"status": "cancelled"}}
+                )
+                
+                logging.info(f"Subscription {subscription_id} cancelled")
+        
+        return {"status": "ok"}
+    
+    except Exception as e:
+        logging.error(f"CCBill webhook error: {str(e)}")
+        return {"status": "error", "message": str(e)}
+
+@api_router.get("/payments/user/{user_id}")
+async def get_user_payments(user_id: str):
+    """Get payment history for a user"""
+    payments = await db.payments.find({"user_id": user_id}, {"_id": 0}).sort("created_at", -1).to_list(50)
+    return payments
+
+@api_router.get("/payments/status/{user_id}")
+async def get_subscription_status(user_id: str):
+    """Check if user has active subscription"""
+    user = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    return {
+        "tier": user.get("tier", "taint"),
+        "payment_active": user.get("payment_active", False),
+        "subscription_expires": user.get("subscription_expires"),
+        "is_premium": user.get("tier") in ["dark_star_verified", "just_the_tip"]
+    }
+
+
+
 
 # Include router
 app.include_router(api_router)

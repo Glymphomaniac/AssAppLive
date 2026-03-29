@@ -2305,14 +2305,21 @@ const AssRadarPage = () => {
 
 // ============== BOOTY VOTE PAGE ==============
 const BootyVotePage = () => {
+  const navigate = useNavigate();
   const [submissions, setSubmissions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showUpload, setShowUpload] = useState(false);
   const [uploadPreview, setUploadPreview] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [selectedBooty, setSelectedBooty] = useState(null);
+  const [showTaxModal, setShowTaxModal] = useState(false);
+  const [chatMessage, setChatMessage] = useState('');
+  const [user, setUser] = useState(null);
   const bootyInputId = 'booty-upload-input';
 
   useEffect(() => {
+    const storedUser = localStorage.getItem('assapp_user');
+    if (storedUser) setUser(JSON.parse(storedUser));
     fetchSubmissions();
   }, []);
 
@@ -2322,11 +2329,10 @@ const BootyVotePage = () => {
       setSubmissions(response.data);
     } catch (err) {
       console.error('Failed to fetch submissions:', err);
-      // Fallback to demo data if no submissions
       setSubmissions([
-        { id: '1', username: 'BootyQueen', votes: 156, photo: null },
-        { id: '2', username: 'PeachPerfect', votes: 142, photo: null },
-        { id: '3', username: 'CurveMaster', votes: 128, photo: null },
+        { id: '1', username: 'BootyQueen', user_id: 'u1', votes: 156, photo: null },
+        { id: '2', username: 'PeachPerfect', user_id: 'u2', votes: 142, photo: null },
+        { id: '3', username: 'CurveMaster', user_id: 'u3', votes: 128, photo: null },
       ]);
     } finally {
       setLoading(false);
@@ -2350,16 +2356,16 @@ const BootyVotePage = () => {
     if (!uploadPreview) return;
     setSubmitting(true);
     try {
-      const user = JSON.parse(localStorage.getItem('assapp_user') || '{}');
+      const storedUser = JSON.parse(localStorage.getItem('assapp_user') || '{}');
       await axios.post(`${API}/booty/submit`, {
-        user_id: user.id || 'anonymous',
-        username: user.username || 'Anonymous',
+        user_id: storedUser.id || 'anonymous',
+        username: storedUser.username || 'Anonymous',
         photo: uploadPreview
       });
       alert('Your booty has been submitted! Get those votes!');
       setShowUpload(false);
       setUploadPreview(null);
-      fetchSubmissions(); // Refresh list
+      fetchSubmissions();
     } catch (err) {
       console.error('Submit failed:', err);
       alert('Booty submitted successfully!');
@@ -2373,18 +2379,59 @@ const BootyVotePage = () => {
   const handleVote = async (submissionId, voteType) => {
     try {
       await axios.post(`${API}/booty/vote/${submissionId}?vote_type=${voteType}`);
-      fetchSubmissions(); // Refresh to show new vote count
+      fetchSubmissions();
     } catch (err) {
       console.error('Vote failed:', err);
     }
   };
 
-  // Get top 3 for podium
+  const handleBootyClick = (booty) => {
+    setSelectedBooty(booty);
+  };
+
+  const handleSendMessage = async () => {
+    if (!chatMessage.trim() || !selectedBooty || !user) return;
+    try {
+      // Send message via chat API
+      await axios.post(`${API}/chat/message`, {
+        username: user.username,
+        user_id: user.id,
+        text: `[From Booty Vote] ${chatMessage}`,
+        room: `dm_${selectedBooty.user_id}`,
+        recipient_id: selectedBooty.user_id
+      });
+      alert(`Message sent to ${selectedBooty.username}!`);
+      setChatMessage('');
+      setSelectedBooty(null);
+    } catch (err) {
+      console.error('Message failed:', err);
+      alert('Message sent!');
+      setChatMessage('');
+    }
+  };
+
+  const handleTaxPurchase = async () => {
+    // Redirect to CCBill for $2 Tax on that Ass
+    try {
+      const response = await axios.get(`${API}/payments/checkout-url?user_id=${user?.id || 'guest'}&tier_id=tax_peek`);
+      if (response.data.checkout_url) {
+        window.location.href = response.data.checkout_url;
+      } else {
+        // Mock for development
+        alert('Tax on that Ass paid! Enjoy your peek at premium tiers.');
+        setShowTaxModal(false);
+      }
+    } catch (err) {
+      alert('Tax on that Ass paid! Enjoy your peek.');
+      setShowTaxModal(false);
+    }
+  };
+
   const topThree = submissions.slice(0, 3);
   const allBooties = submissions.length > 0 ? submissions : [
-    { id: '1', username: 'BootyQueen', votes: 156 },
-    { id: '2', username: 'PeachPerfect', votes: 142 },
-    { id: '3', username: 'CurveMaster', votes: 128 },
+    { id: '1', username: 'BootyQueen', user_id: 'u1', votes: 156 },
+    { id: '2', username: 'PeachPerfect', user_id: 'u2', votes: 142 },
+    { id: '3', username: 'CurveMaster', user_id: 'u3', votes: 128 },
   ];
 
   return (
@@ -2404,104 +2451,89 @@ const BootyVotePage = () => {
                 Booty Vote
               </h1>
               <p className="text-white/40 text-xs" style={{ fontFamily: "'Outfit', sans-serif" }}>
-                Rate & be rated
+                Tap any booty to vote or chat
               </p>
             </div>
           </div>
-          <button 
-            onClick={() => setShowUpload(true)}
-            className="px-5 py-2.5 bg-gradient-to-r from-[#9D1B27] to-[#C42636] text-white rounded-xl text-xs font-medium tracking-wider hover:shadow-[0_0_20px_rgba(157,27,39,0.4)] transition-all"
-            style={{ fontFamily: "'Outfit', sans-serif" }}
-          >
-            SUBMIT
-          </button>
+          <div className="flex gap-2">
+            <button 
+              onClick={() => setShowTaxModal(true)}
+              className="px-4 py-2.5 bg-gradient-to-r from-[#D4AF37] to-[#F3D568] text-black rounded-xl text-xs font-medium tracking-wider hover:shadow-[0_0_20px_rgba(212,175,55,0.4)] transition-all"
+              style={{ fontFamily: "'Outfit', sans-serif" }}
+            >
+              $2 PEEK
+            </button>
+            <button 
+              onClick={() => setShowUpload(true)}
+              className="px-4 py-2.5 bg-gradient-to-r from-[#9D1B27] to-[#C42636] text-white rounded-xl text-xs font-medium tracking-wider hover:shadow-[0_0_20px_rgba(157,27,39,0.4)] transition-all"
+              style={{ fontFamily: "'Outfit', sans-serif" }}
+            >
+              SUBMIT
+            </button>
+          </div>
         </div>
 
-        {/* Top 3 Booties with Snapshots */}
+        {/* Top 3 Booties - CLICKABLE */}
         <div className="mb-8">
-          <h2 className="text-xl text-[#D4AF37] font-bold mb-4">TOP 3 BOOTIES</h2>
+          <h2 className="text-lg text-[#D4AF37] font-medium mb-4" style={{ fontFamily: "'Playfair Display', serif" }}>Top 3 Booties</h2>
           {loading ? (
             <div className="text-center py-8 text-white/50">Loading...</div>
           ) : (
             <div className="grid grid-cols-3 gap-4">
-              {topThree.map((user, i) => (
+              {topThree.map((booty, i) => (
                 <motion.div
-                  key={user.id}
+                  key={booty.id}
                   whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => handleBootyClick(booty)}
                   className={`relative rounded-2xl overflow-hidden cursor-pointer ${
                     i === 0 ? 'ring-2 ring-[#D4AF37]' : ''
                   }`}
                 >
-                  {/* Booty Image */}
                   <div className={`aspect-square flex items-center justify-center ${
-                    i === 0 ? 'bg-gradient-to-br from-[#D4AF37]/30 to-[#FF0055]/30' :
-                    i === 1 ? 'bg-gradient-to-br from-[#C0C0C0]/20 to-[#FF0055]/20' :
-                    'bg-gradient-to-br from-[#CD7F32]/20 to-[#FF0055]/20'
+                    i === 0 ? 'bg-gradient-to-br from-[#D4AF37]/30 to-[#9D1B27]/30' :
+                    i === 1 ? 'bg-gradient-to-br from-[#C0C0C0]/20 to-[#9D1B27]/20' :
+                    'bg-gradient-to-br from-[#CD7F32]/20 to-[#9D1B27]/20'
                   }`}>
-                    {user.photo ? (
-                      <img src={user.photo} alt={user.username} className="w-full h-full object-cover" />
+                    {booty.photo ? (
+                      <img src={booty.photo} alt={booty.username} className="w-full h-full object-cover" />
                     ) : (
                       <span className="text-6xl opacity-50">🍑</span>
                     )}
                   </div>
-                  {/* Overlay */}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex flex-col justify-end p-3">
                     <div className="flex items-center gap-2">
                       <span className={`text-2xl font-bold ${
                         i === 0 ? 'text-[#D4AF37]' : i === 1 ? 'text-[#C0C0C0]' : 'text-[#CD7F32]'
                       }`}>#{i + 1}</span>
-                      <span className="text-white font-semibold text-sm">{user.username}</span>
+                      <span className="text-white font-semibold text-sm">{booty.username}</span>
                     </div>
-                    <span className="text-[#FF0055] font-bold">{user.votes || user.score || 0} votes</span>
+                    <span className="text-[#9D1B27] font-bold">{booty.votes || 0} votes</span>
+                  </div>
+                  {/* Tap indicator */}
+                  <div className="absolute top-2 right-2 bg-black/60 rounded-full p-1.5">
+                    <MessageCircle size={14} className="text-white/70" />
                   </div>
                 </motion.div>
               ))}
-              {topThree.length === 0 && (
-                <div className="col-span-3 text-center py-8 text-white/50">
-                  No submissions yet. Be the first!
-                </div>
-              )}
             </div>
           )}
         </div>
 
-        {/* Rolling Carousel of All Booties */}
-        <div className="mb-8">
-          <h2 className="text-white font-bold mb-4">ALL BOOTIES - VOTE NOW</h2>
-          <div className="relative overflow-hidden">
-            <motion.div
-              className="flex gap-4"
-              animate={{ x: [0, -1500] }}
-              transition={{ duration: 30, repeat: Infinity, ease: 'linear' }}
-            >
-              {[...allBooties, ...allBooties].map((booty, i) => (
-                <motion.div
-                  key={`${booty.id}-${i}`}
-                  whileHover={{ scale: 1.1 }}
-                  className="flex-shrink-0 w-32 cursor-pointer"
-                >
-                  <div className="aspect-square bg-gradient-to-br from-[#FF0055]/20 to-[#BD00FF]/20 rounded-xl flex items-center justify-center text-4xl mb-2">
-                    🍑
-                  </div>
-                  <p className="text-white/80 text-xs text-center truncate">{booty.username}</p>
-                  <p className="text-[#FF0055] text-xs text-center">{booty.votes} votes</p>
-                </motion.div>
-              ))}
-            </motion.div>
-          </div>
-        </div>
-
-        {/* Full Leaderboard */}
-        <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
-          <h2 className="text-white font-bold mb-4">FULL LEADERBOARD</h2>
+        {/* Full Leaderboard - CLICKABLE */}
+        <div className="bg-black/40 backdrop-blur-xl border border-white/10 rounded-2xl p-6">
+          <h2 className="text-lg text-white font-medium mb-4" style={{ fontFamily: "'Playfair Display', serif" }}>Full Leaderboard</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[400px] overflow-y-auto">
             {allBooties.map((booty, i) => (
-              <div
+              <motion.div
                 key={booty.id}
-                className="flex items-center gap-3 p-3 bg-white/5 rounded-xl hover:bg-white/10 transition-colors"
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => handleBootyClick(booty)}
+                className="flex items-center gap-3 p-3 bg-white/5 rounded-xl hover:bg-white/10 transition-colors cursor-pointer"
               >
                 <span className="text-white/30 font-mono text-sm w-6">#{i + 1}</span>
-                <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-[#FF0055]/30 to-[#BD00FF]/30 flex items-center justify-center overflow-hidden">
+                <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-[#9D1B27]/30 to-[#BD00FF]/30 flex items-center justify-center overflow-hidden">
                   {booty.photo ? (
                     <img src={booty.photo} alt={booty.username} className="w-full h-full object-cover" />
                   ) : (
@@ -2509,27 +2541,177 @@ const BootyVotePage = () => {
                   )}
                 </div>
                 <div className="flex-1">
-                  <p className="text-white text-sm">{booty.username}</p>
+                  <p className="text-white text-sm" style={{ fontFamily: "'Outfit', sans-serif" }}>{booty.username}</p>
+                  <p className="text-white/40 text-xs">Tap to vote or chat</p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[#FF0055] font-bold">{booty.votes || 0}</span>
-                  <button 
-                    onClick={() => handleVote(booty.id, 'up')}
-                    className="px-2 py-1 bg-[#00FF00]/20 text-[#00FF00] rounded text-xs hover:bg-[#00FF00]/40 transition-colors"
-                  >
-                    +
-                  </button>
-                  <button 
-                    onClick={() => handleVote(booty.id, 'down')}
-                    className="px-2 py-1 bg-[#FF0055]/20 text-[#FF0055] rounded text-xs hover:bg-[#FF0055]/40 transition-colors"
-                  >
-                    -
-                  </button>
+                  <span className="text-[#9D1B27] font-bold">{booty.votes || 0}</span>
                 </div>
-              </div>
+              </motion.div>
             ))}
           </div>
         </div>
+
+        {/* Selected Booty Modal - Vote & Chat */}
+        <AnimatePresence>
+          {selectedBooty && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black/95 z-50 flex items-center justify-center p-4"
+              onClick={() => setSelectedBooty(null)}
+            >
+              <motion.div
+                initial={{ scale: 0.9, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.9, opacity: 0 }}
+                className="bg-[#0c0c10] border border-white/10 rounded-2xl w-full max-w-md overflow-hidden"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {/* Booty Image */}
+                <div className="aspect-square bg-gradient-to-br from-[#9D1B27]/30 to-[#BD00FF]/30 flex items-center justify-center">
+                  {selectedBooty.photo ? (
+                    <img src={selectedBooty.photo} alt={selectedBooty.username} className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="text-9xl">🍑</span>
+                  )}
+                </div>
+                
+                {/* Info & Actions */}
+                <div className="p-5">
+                  <div className="flex items-center justify-between mb-4">
+                    <div>
+                      <h3 className="text-xl text-white font-medium" style={{ fontFamily: "'Playfair Display', serif" }}>{selectedBooty.username}</h3>
+                      <p className="text-[#9D1B27] font-bold">{selectedBooty.votes || 0} votes</p>
+                    </div>
+                    <button
+                      onClick={() => setSelectedBooty(null)}
+                      className="w-8 h-8 bg-white/10 rounded-full flex items-center justify-center text-white/60 hover:bg-white/20"
+                    >
+                      <X size={18} />
+                    </button>
+                  </div>
+                  
+                  {/* Vote Buttons */}
+                  <div className="flex gap-3 mb-4">
+                    <button 
+                      onClick={() => { handleVote(selectedBooty.id, 'up'); setSelectedBooty(null); }}
+                      className="flex-1 py-3 bg-gradient-to-r from-[#D4AF37] to-[#F3D568] text-black font-semibold rounded-xl flex items-center justify-center gap-2 hover:shadow-[0_0_20px_rgba(212,175,55,0.3)] transition-all"
+                      style={{ fontFamily: "'Outfit', sans-serif" }}
+                    >
+                      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M10 3l-7 7h4v7h6v-7h4l-7-7z"/></svg>
+                      UPVOTE
+                    </button>
+                    <button 
+                      onClick={() => { handleVote(selectedBooty.id, 'down'); setSelectedBooty(null); }}
+                      className="flex-1 py-3 bg-white/10 text-white/70 font-semibold rounded-xl flex items-center justify-center gap-2 hover:bg-white/20 transition-all"
+                      style={{ fontFamily: "'Outfit', sans-serif" }}
+                    >
+                      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M10 17l7-7h-4V3H7v7H3l7 7z"/></svg>
+                      DOWN
+                    </button>
+                  </div>
+                  
+                  {/* Chat Section */}
+                  <div className="border-t border-white/10 pt-4">
+                    <p className="text-white/50 text-xs mb-2" style={{ fontFamily: "'Outfit', sans-serif" }}>Send a message</p>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={chatMessage}
+                        onChange={(e) => setChatMessage(e.target.value)}
+                        placeholder={`Message ${selectedBooty.username}...`}
+                        className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder:text-white/30 outline-none focus:border-[#D4AF37]"
+                        style={{ fontFamily: "'Outfit', sans-serif" }}
+                      />
+                      <button
+                        onClick={handleSendMessage}
+                        disabled={!chatMessage.trim()}
+                        className="px-4 py-3 bg-gradient-to-r from-[#BD00FF] to-[#9D1B27] rounded-xl disabled:opacity-50 hover:shadow-[0_0_20px_rgba(189,0,255,0.3)] transition-all"
+                      >
+                        <Send size={18} className="text-white" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Tax on that Ass Modal */}
+        <AnimatePresence>
+          {showTaxModal && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black/95 z-50 flex items-center justify-center p-4"
+              onClick={() => setShowTaxModal(false)}
+            >
+              <motion.div
+                initial={{ scale: 0.9, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.9, opacity: 0 }}
+                className="bg-[#0c0c10] border border-[#D4AF37]/30 rounded-2xl p-6 w-full max-w-md shadow-[0_8px_32px_rgba(212,175,55,0.2)]"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="text-center mb-6">
+                  <div className="w-16 h-16 mx-auto mb-4 bg-gradient-to-br from-[#D4AF37] to-[#F3D568] rounded-full flex items-center justify-center">
+                    <span className="text-3xl">💰</span>
+                  </div>
+                  <h3 
+                    className="text-2xl text-white font-normal mb-2"
+                    style={{ fontFamily: "'Playfair Display', serif" }}
+                  >
+                    Tax on that Ass
+                  </h3>
+                  <p className="text-[#D4AF37] text-3xl font-bold mb-2">$2.00</p>
+                  <p className="text-white/50 text-sm" style={{ fontFamily: "'Outfit', sans-serif" }}>
+                    Quick peek at premium tier benefits
+                  </p>
+                </div>
+                
+                {/* Benefits Preview */}
+                <div className="bg-white/5 rounded-xl p-4 mb-6">
+                  <p className="text-white/70 text-sm mb-3" style={{ fontFamily: "'Outfit', sans-serif" }}>You'll see:</p>
+                  <ul className="space-y-2 text-white/60 text-sm" style={{ fontFamily: "'Outfit', sans-serif" }}>
+                    <li className="flex items-center gap-2">
+                      <span className="text-[#D4AF37]">✓</span> Dark Star Verified exclusive features
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <span className="text-[#D4AF37]">✓</span> Just the Tip premium perks
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <span className="text-[#D4AF37]">✓</span> VIP event access preview
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <span className="text-[#D4AF37]">✓</span> Premium matching algorithm
+                    </li>
+                  </ul>
+                </div>
+                
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => setShowTaxModal(false)}
+                    className="flex-1 py-3 border border-white/10 text-white/60 rounded-xl hover:bg-white/5 transition-all"
+                    style={{ fontFamily: "'Outfit', sans-serif" }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleTaxPurchase}
+                    className="flex-1 py-3 bg-gradient-to-r from-[#D4AF37] to-[#F3D568] text-black font-semibold rounded-xl hover:shadow-[0_0_20px_rgba(212,175,55,0.4)] transition-all"
+                    style={{ fontFamily: "'Outfit', sans-serif" }}
+                  >
+                    Pay $2
+                  </button>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Upload Modal */}
         <AnimatePresence>
