@@ -1762,6 +1762,14 @@ MEMBERSHIP_TIERS = {
         "currency": "USD",
         "period": 30,
         "tier": "just_the_tip"
+    },
+    "tax_peek": {
+        "name": "Tax on that Ass - One-Time Peek",
+        "price": 2.00,
+        "currency": "USD",
+        "period": 1,  # Single view access
+        "tier": "tax_peek",
+        "is_one_time": True
     }
 }
 
